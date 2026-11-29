@@ -40,6 +40,7 @@ type BenchmarkRun = {
   median_ns: number | null;
   input_sha256: string | null;
   completed_at: string | null;
+  error?: string | null;
 };
 type Preview = {
   name: string;
@@ -1026,6 +1027,11 @@ export function TeamRoundPanel({
                 {r.completed_at
                   ? ` · ${new Date(r.completed_at).toLocaleString()}`
                   : ""}
+                {r.error ? (
+                  <span className="block break-words text-slate-600">
+                    {r.error.slice(0, 1000)}
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>
