@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { trendPoints, trendTeams } from "@/lib/benchmarkTrend";
 import { useOrgRole } from "@/lib/client/useOrgRole";
 import {
   DRAW_METHODS,
@@ -37,7 +38,10 @@ type BenchmarkRun = {
   team: string;
   revision: number;
   status: string;
+  pending_remeasurement?: boolean;
+  superseded?: boolean;
   median_ns: number | null;
+  iqr_ns?: number | null;
   input_sha256: string | null;
   completed_at: string | null;
   error?: string | null;
@@ -46,6 +50,141 @@ type Preview = {
   name: string;
   parts: { label: string; title: string; warnings: string[] }[];
 };
+function TrendChart({
+  runs,
+  currentInput,
+}: {
+  runs: BenchmarkRun[];
+  currentInput: string | null | undefined;
+}) {
+  const teams = trendTeams(runs, currentInput);
+  const [picked, setPicked] = useState("");
+  const team = teams.includes(picked) ? picked : (teams[0] ?? "");
+  const pts = team ? trendPoints(runs, team, currentInput) : [];
+  const ms = (n: number) => n / 1e6;
+  const W = 480;
+  const H = 180;
+  const pad = 36;
+  const lo = Math.min(
+    ...pts.map((p) => ms(p.median_ns! - (p.iqr_ns ?? 0) / 2)),
+  );
+  const hi = Math.max(
+    ...pts.map((p) => ms(p.median_ns! + (p.iqr_ns ?? 0) / 2)),
+  );
+  const r0 = pts[0]?.revision ?? 0;
+  const rSpan = (pts[pts.length - 1]?.revision ?? 0) - r0 || 1;
+  const x = (rev: number) => pad + ((rev - r0) / rSpan) * (W - 2 * pad);
+  const y = (v: number) =>
+    H - pad - ((v - lo) / (hi - lo || 1)) * (H - 2 * pad);
+  return (
+    <div className="space-y-2">
+      {teams.length ? (
+        <label className="block text-sm">
+          Team
+          <select
+            className={input}
+            value={team}
+            onChange={(e) => setPicked(e.target.value)}
+          >
+            {teams.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {!pts.length ? (
+        <p className="text-sm text-slate-600">
+          No completed runs on the current input
+        </p>
+      ) : (
+        <>
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            role="img"
+            aria-label={`Median benchmark time in ms by revision for ${team}, ${pts.length} runs, from ${ms(pts[0].median_ns!).toFixed(3)} to ${ms(pts[pts.length - 1].median_ns!).toFixed(3)} ms`}
+            className="w-full text-slate-700"
+          >
+            <path
+              d={`M${pad} ${pad / 2}V${H - pad}H${W - pad / 2}`}
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity="0.4"
+            />
+            <text x={2} y={pad / 2 + 4} fontSize="10" fill="currentColor">
+              {hi.toFixed(2)} ms
+            </text>
+            <text x={2} y={H - pad} fontSize="10" fill="currentColor">
+              {lo.toFixed(2)} ms
+            </text>
+            <text x={pad} y={H - 8} fontSize="10" fill="currentColor">
+              rev {pts[0].revision}
+            </text>
+            <text
+              x={W - pad}
+              y={H - 8}
+              fontSize="10"
+              textAnchor="end"
+              fill="currentColor"
+            >
+              rev {pts[pts.length - 1].revision}
+            </text>
+            <polyline
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              points={pts
+                .map((p) => `${x(p.revision)},${y(ms(p.median_ns!))}`)
+                .join(" ")}
+            />
+            {pts.map((p) => {
+              const m = ms(p.median_ns!);
+              const h = p.iqr_ns == null ? 0 : ms(p.iqr_ns) / 2;
+              return (
+                <g key={p.revision}>
+                  {p.iqr_ns != null ? (
+                    <path
+                      d={`M${x(p.revision)} ${y(m - h)}V${y(m + h)}M${x(p.revision) - 3} ${y(m - h)}h6M${x(p.revision) - 3} ${y(m + h)}h6`}
+                      stroke="currentColor"
+                      strokeOpacity="0.6"
+                      fill="none"
+                    />
+                  ) : null}
+                  <circle
+                    cx={x(p.revision)}
+                    cy={y(m)}
+                    r="3"
+                    fill="currentColor"
+                  />
+                </g>
+              );
+            })}
+          </svg>
+          <table className="text-sm">
+            <caption className="sr-only">Benchmark trend for {team}</caption>
+            <thead>
+              <tr>
+                <th className="pr-4 text-left">Revision</th>
+                <th className="pr-4 text-left">Median (ms)</th>
+                <th className="text-left">IQR (ms)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pts.map((p) => (
+                <tr key={p.revision}>
+                  <td>{p.revision}</td>
+                  <td>{ms(p.median_ns!).toFixed(3)}</td>
+                  <td>{p.iqr_ns == null ? "n/a" : ms(p.iqr_ns).toFixed(3)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </div>
+  );
+}
 const input =
   "mt-1 block w-full rounded border border-slate-300 bg-white p-2 text-sm text-slate-900";
 const button =
@@ -1012,29 +1151,35 @@ export function TeamRoundPanel({
         ) : !runs.length ? (
           <p className="text-sm text-slate-600">No benchmark runs yet.</p>
         ) : (
-          <ul className="space-y-1 text-sm">
-            {runs.map((r) => (
-              <li key={r.uid}>
-                {r.team} · Revision {r.revision} · {r.status} ·{" "}
-                {r.median_ns === null
-                  ? "no median"
-                  : `${(r.median_ns / 1e6).toFixed(3)} ms median`}{" "}
-                ·{" "}
-                {r.input_sha256 &&
-                r.input_sha256 === round?.benchmark?.input_sha256
-                  ? "current input"
-                  : "other input"}
-                {r.completed_at
-                  ? ` · ${new Date(r.completed_at).toLocaleString()}`
-                  : ""}
-                {r.error ? (
-                  <span className="block break-words text-slate-600">
-                    {r.error.slice(0, 1000)}
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <>
+            <TrendChart
+              runs={runs}
+              currentInput={round?.benchmark?.input_sha256}
+            />
+            <ul className="space-y-1 text-sm">
+              {runs.map((r) => (
+                <li key={r.uid}>
+                  {r.team} · Revision {r.revision} · {r.status} ·{" "}
+                  {r.median_ns === null
+                    ? "no median"
+                    : `${(r.median_ns / 1e6).toFixed(3)} ms median`}{" "}
+                  ·{" "}
+                  {r.input_sha256 &&
+                  r.input_sha256 === round?.benchmark?.input_sha256
+                    ? "current input"
+                    : "other input"}
+                  {r.completed_at
+                    ? ` · ${new Date(r.completed_at).toLocaleString()}`
+                    : ""}
+                  {r.error ? (
+                    <span className="block break-words text-slate-600">
+                      {r.error.slice(0, 1000)}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </fieldset>
     </section>
