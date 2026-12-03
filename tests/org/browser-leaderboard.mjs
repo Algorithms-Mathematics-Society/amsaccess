@@ -46,6 +46,7 @@ await page.route('**/*',async route=>{
    ]:[]);
   }finally{activeEvidence--;}
  }
+ if(url.pathname.endsWith('/team-round/teams'))return await ok([]);
  throw new Error('Unexpected API '+url.pathname);
 });
 const order=()=>page.locator('tbody tr td:nth-child(2) button').allTextContents();

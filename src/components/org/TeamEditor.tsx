@@ -123,7 +123,10 @@ export function TeamEditor({
       </div>
 
       {frozenReason && (
-        <p role="status" className="rounded bg-slate-100 p-3 text-sm text-slate-700">
+        <p
+          role="status"
+          className="rounded bg-slate-100 p-3 text-sm text-slate-700"
+        >
           {frozenReason} Composition can no longer change.
         </p>
       )}
@@ -136,6 +139,9 @@ export function TeamEditor({
       <div className="grid gap-3 md:grid-cols-2">
         {teams.map((team) => {
           const short = team.members.length !== teamSize;
+          const rankSum = team.members.every((m) => m.seed_rank !== null)
+            ? team.members.reduce((sum, m) => sum + (m.seed_rank ?? 0), 0)
+            : "not available";
           return (
             <article
               key={team.uid}
@@ -179,17 +185,16 @@ export function TeamEditor({
                     </button>
                   </form>
                 ) : (
-                  <h4 className="font-medium text-slate-900">
-                    {team.name}
-                    <span className="ml-1.5 text-xs font-normal text-slate-400">
-                      #{team.number}
-                    </span>
-                    <span
-                      className={`ml-2 text-xs font-normal ${short ? "text-amber-700" : "text-slate-500"}`}
+                  <div>
+                    <h4 className="font-medium text-slate-900">
+                      {team.name} · Rank sum {rankSum}
+                    </h4>
+                    <p
+                      className={`text-xs ${short ? "text-amber-700" : "text-slate-500"}`}
                     >
-                      {team.members.length} of {teamSize}
-                    </span>
-                  </h4>
+                      Team #{team.number} · {team.members.length} of {teamSize}
+                    </p>
+                  </div>
                 )}
                 {!locked && renaming !== team.uid && (
                   <span className="flex shrink-0 items-center gap-1">
@@ -232,11 +237,8 @@ export function TeamEditor({
                     className="flex items-center justify-between gap-2"
                   >
                     <span className="text-slate-700">
-                      {m.display_name}
-                      <span className="ml-1.5 text-xs text-slate-400">
-                        rank {m.seed_rank ?? "—"}
-                        {m.part_label ? ` · part ${m.part_label}` : ""}
-                      </span>
+                      {m.display_name} · Rank {m.seed_rank ?? "not available"} ·
+                      Part {m.part_label ?? "not chosen"}
                     </span>
                     {!locked && (
                       <button

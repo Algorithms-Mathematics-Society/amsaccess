@@ -33,6 +33,7 @@ async function scenario(run, count = 4) {
     if (url.pathname.endsWith('/participants')) return respond(state.roster);
     if (url.pathname.endsWith('/submissions/summary')) return respond({ total: 0, pending: 0, verdicts: {} });
     if (url.pathname.endsWith('/invigilation')) return respond(url.searchParams.get('view') === 'sessions' ? state.sessions : []);
+    if (url.pathname.endsWith('/team-round/teams')) return respond([]);
     errors.push(`Unexpected API ${url.pathname}`); return respond({ error: 'Unmocked request' }, 500);
   });
   const hold = () => { const g = gate(); releases.push(g.release); return g; };

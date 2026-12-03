@@ -179,7 +179,11 @@ async function scenario(run) {
         no_email: 0,
         no_email_names: [],
       });
-    if (path.endsWith("/invigilation") || path === "/api/org/support")
+    if (
+      path.endsWith("/invigilation") ||
+      path.endsWith("/team-round/teams") ||
+      path === "/api/org/support"
+    )
       return reply([]);
     errors.push(`Unexpected GET ${path}`);
     return reply([]);
