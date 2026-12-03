@@ -45,6 +45,9 @@ type Preview = {
   name: string;
   parts: { label: string; title: string; warnings: string[] }[];
 };
+import { TeamEditor } from "@/components/org/TeamEditor";
+import { drawFrozenReason } from "@/lib/teamRoundStages";
+
 const input =
   "mt-1 block w-full rounded border border-slate-300 bg-white p-2 text-sm text-slate-900";
 const button =
@@ -841,26 +844,18 @@ export function TeamRoundPanel({
           Rank-sum spread: {round?.rank_sum_spread ?? "not available"} ·{" "}
           {round?.published_at ? "Teams published" : "Teams unpublished"}
         </p>
-        <div className="grid gap-3 md:grid-cols-2">
-          {teams.map((t) => (
-            <article className="rounded border p-3" key={t.uid}>
-              <h4 className="font-medium">
-                {t.name} · Rank sum{" "}
-                {t.members.every((m) => m.seed_rank !== null)
-                  ? t.members.reduce((sum, m) => sum + (m.seed_rank ?? 0), 0)
-                  : "not available"}
-              </h4>
-              <ul>
-                {t.members.map((m) => (
-                  <li key={m.user_uid}>
-                    {m.display_name} · Rank {m.seed_rank ?? "not available"} ·
-                    Part {m.part_label ?? "not chosen"}
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
+        <TeamEditor
+          contestUid={contestUid}
+          teams={teams}
+          teamSize={round?.team_size ?? 0}
+          canWrite={canWrite}
+          frozenReason={drawFrozenReason(
+            round ?? null,
+            teams.some((t) => t.members.some((m) => m.part_label)),
+            rosterError,
+          )}
+          onChanged={() => action(refresh)}
+        />
         <div className="flex flex-wrap gap-3">
           <button
             className={button}

@@ -48,11 +48,16 @@ async function handle(request: Request, context: Context) {
     );
   }
   let body: Record<string, unknown> | null = null;
+  // Only the shapes that actually carry a body. A bodyless PUT (placing one
+  // member) must not be parsed as JSON, or it 400s before it is ever sent.
   if (
-    request.method === "PUT" ||
+    (request.method === "PUT" && suffix === "") ||
     suffix === "/seed" ||
     suffix === "/seed/preview" ||
-    suffix.endsWith("/absent")
+    suffix.endsWith("/absent") ||
+    suffix.endsWith("/members") ||
+    (request.method === "PATCH" && /^\/teams\/[0-9a-f-]+$/i.test(suffix)) ||
+    (request.method === "POST" && suffix === "/teams")
   ) {
     try {
       body = validateTeamBody(suffix, await request.json());
@@ -93,3 +98,5 @@ function reply(res: { ok: boolean; status: number; data: unknown }) {
 export const GET = handle;
 export const PUT = handle;
 export const POST = handle;
+export const PATCH = handle;
+export const DELETE = handle;

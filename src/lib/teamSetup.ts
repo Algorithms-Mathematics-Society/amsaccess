@@ -28,12 +28,48 @@ export function teamAction(method: string, action: string[]): string | null {
     action[4] === "absent"
   )
     return `/teams/${action[1]}/members/${action[3]}/absent`;
+  // Composition: a drawn round is edited here rather than in the database.
+  if (
+    action.length === 2 &&
+    action[0] === "teams" &&
+    UUID.test(action[1]) &&
+    ["PATCH", "DELETE"].includes(method)
+  )
+    return `/teams/${action[1]}`;
+  if (
+    method === "POST" &&
+    action.length === 3 &&
+    action[0] === "teams" &&
+    UUID.test(action[1]) &&
+    action[2] === "rejudge"
+  )
+    return `/teams/${action[1]}/rejudge`;
+  if (
+    method === "POST" &&
+    action.length === 3 &&
+    action[0] === "teams" &&
+    UUID.test(action[1]) &&
+    action[2] === "members"
+  )
+    return `/teams/${action[1]}/members`;
+  if (
+    action.length === 4 &&
+    action[0] === "teams" &&
+    UUID.test(action[1]) &&
+    action[2] === "members" &&
+    UUID.test(action[3]) &&
+    ["PUT", "DELETE"].includes(method)
+  )
+    return `/teams/${action[1]}/members/${action[3]}`;
   if (action.length !== 1) return null;
   if (
     method === "GET" &&
-    ["teams", "board", "voice-events", "benchmarks"].includes(action[0])
+    ["teams", "board", "voice-events", "benchmarks", "unplaced"].includes(
+      action[0],
+    )
   )
     return "/" + action[0];
+  if (method === "POST" && action[0] === "teams") return "/teams";
   if (
     method === "POST" &&
     [
@@ -54,6 +90,24 @@ export function validateTeamBody(
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Expected an object.");
   const b = value as Record<string, unknown>;
+  if (/^\/teams(\/[0-9a-f-]+)?$/i.test(action)) {
+    if (Object.keys(b).join() !== "name" || typeof b.name !== "string")
+      throw new Error("Expected only a team name.");
+    const name = b.name.trim();
+    if (!name || name.length > 120)
+      throw new Error("A team name must be 1 to 120 characters.");
+    return { name };
+  }
+  if (/\/members$/.test(action)) {
+    if (Object.keys(b).join() !== "user_uids" || !Array.isArray(b.user_uids))
+      throw new Error("Expected only user_uids.");
+    const uids = b.user_uids;
+    if (!uids.length || uids.length > 512)
+      throw new Error("Choose between 1 and 512 people.");
+    if (uids.some((u) => typeof u !== "string" || !UUID.test(u)))
+      throw new Error("Every entry must be a user UID.");
+    return { user_uids: uids };
+  }
   if (action.endsWith("/absent")) {
     if (Object.keys(b).join() !== "absent" || typeof b.absent !== "boolean")
       throw new Error("Expected only absent: true or false.");
