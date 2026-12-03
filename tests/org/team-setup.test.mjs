@@ -52,11 +52,63 @@ test("proxy route allowlist excludes traversal and unsupported operations", () =
   for (const action of [
     ["seed", "preview", "extra"],
     [".."],
-    ["teams", uid, "rejudge"],
     ["seed/../../end"],
   ])
     assert.equal(teamAction("POST", action), null);
   assert.equal(teamAction("DELETE", []), null);
+});
+test("composition routes are reachable, and only in their own shapes", () => {
+  // Editing a drawn round used to mean raw SQL. These are the controls that
+  // replaced it, so each one is pinned to the method it belongs to.
+  const other = "6d1f1a0e-21bb-4f6b-9f1a-3f7d2c5b8e44";
+  assert.equal(teamAction("POST", ["teams"]), "/teams");
+  assert.equal(teamAction("PATCH", ["teams", uid]), `/teams/${uid}`);
+  assert.equal(teamAction("DELETE", ["teams", uid]), `/teams/${uid}`);
+  assert.equal(teamAction("GET", ["unplaced"]), "/unplaced");
+  assert.equal(
+    teamAction("POST", ["teams", uid, "rejudge"]),
+    `/teams/${uid}/rejudge`,
+  );
+  assert.equal(
+    teamAction("POST", ["teams", uid, "members"]),
+    `/teams/${uid}/members`,
+  );
+  assert.equal(
+    teamAction("PUT", ["teams", uid, "members", other]),
+    `/teams/${uid}/members/${other}`,
+  );
+  assert.equal(
+    teamAction("DELETE", ["teams", uid, "members", other]),
+    `/teams/${uid}/members/${other}`,
+  );
+  // Wrong method, or anything that is not a UUID where one belongs.
+  assert.equal(teamAction("GET", ["teams", uid]), null);
+  assert.equal(teamAction("POST", ["teams", uid]), null);
+  assert.equal(teamAction("PATCH", ["teams", ".."]), null);
+  assert.equal(teamAction("DELETE", ["teams", uid, "members", ".."]), null);
+  assert.equal(teamAction("PATCH", ["teams", uid, "members", other]), null);
+  assert.equal(teamAction("POST", ["unplaced"]), null);
+});
+test("composition bodies are checked before they leave the proxy", () => {
+  assert.deepEqual(validateTeamBody("/teams", { name: "  Spare  Parts " }), {
+    name: "Spare  Parts",
+  });
+  assert.deepEqual(validateTeamBody(`/teams/${uid}`, { name: "Reserves" }), {
+    name: "Reserves",
+  });
+  for (const bad of [{}, { name: "" }, { name: "x".repeat(121) }, { name: 7 }])
+    assert.throws(() => validateTeamBody("/teams", bad));
+  assert.deepEqual(
+    validateTeamBody(`/teams/${uid}/members`, { user_uids: [uid] }),
+    { user_uids: [uid] },
+  );
+  for (const bad of [
+    { user_uids: [] },
+    { user_uids: ["nope"] },
+    { user_uids: [uid], extra: 1 },
+    { user_uids: uid },
+  ])
+    assert.throws(() => validateTeamBody(`/teams/${uid}/members`, bad));
 });
 test("seeding supports 136 players while rejecting ambiguous input", () => {
   const body = {

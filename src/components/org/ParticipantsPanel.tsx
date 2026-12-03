@@ -23,6 +23,7 @@ import {
   type RosterView,
 } from "@/lib/client/rosterViews";
 import { PeopleFilters } from "@/components/org/PeopleFilters";
+import { useTeamRoster } from "@/lib/client/useTeamRoster";
 import {
   NO_FILTER,
   applyPeopleFilter,
@@ -1335,6 +1336,8 @@ const RosterTable = memo(function RosterTable({
   // Opened over the contest instead of navigating away: /org/participants
   // belongs to the Students section, so Back from there abandons the contest.
   const overflowHintId = useId();
+  const assignId = useId();
+  const teamFilterId = useId();
   const tableScroll = useRef<HTMLDivElement>(null);
   const [tableOverflows, setTableOverflows] = useState(false);
   useEffect(() => {
@@ -1356,6 +1359,12 @@ const RosterTable = memo(function RosterTable({
   const pending = useRef(new Set<string>());
   const reissueLock = useRef(false);
 
+  // Which team each person sits on. A team contest's roster is read as
+  // "who is on Hercules", and until this was here the answer lived on
+  // another tab entirely.
+  const teamRoster = useTeamRoster(contestUid);
+  const [teamFilter, setTeamFilter] = useState("");
+  const [assignTo, setAssignTo] = useState("");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkSummary, setBulkSummary] = useState("");
@@ -1410,6 +1419,7 @@ const RosterTable = memo(function RosterTable({
   const resetFilters = () => {
     setFilter(NO_FILTER);
     setView("all");
+    setTeamFilter("");
     setFilterKey((key) => key + 1);
   };
 
@@ -1447,10 +1457,19 @@ const RosterTable = memo(function RosterTable({
         ],
         os: (row) => row.device_os,
         college: (row) => row.college,
-      }).filter((row) =>
-        matchesRosterView(row, participantEntered(entered, row), view),
-      ),
-    [ordered, filter, entered, view],
+      })
+        .filter((row) =>
+          matchesRosterView(row, participantEntered(entered, row), view),
+        )
+        .filter((row) => {
+          if (!teamFilter) return true;
+          const placed = teamRoster.byUser.get(row.user_uid);
+          // "none" is the one an organizer actually hunts for: the people a
+          // draw left out are invisible in a list of 127 otherwise.
+          if (teamFilter === "none") return !placed;
+          return placed?.uid === teamFilter;
+        }),
+    [ordered, filter, entered, view, teamFilter, teamRoster.byUser],
   );
 
   const viewCounts = useMemo(
@@ -1824,6 +1843,62 @@ const RosterTable = memo(function RosterTable({
     }
   };
 
+  /** Move everyone selected onto one team, in a single request.
+   *
+   * One call per person leaves a half-applied allocation when the fifth
+   * fails, and no way to see which four landed. The API takes the whole
+   * selection or none of it.
+   */
+  const assignSelected = async () => {
+    if (bulkLock.current || !assignTo) return;
+    const chosen = rows.filter((row) => selected.has(row.login_id));
+    const uids = [...new Set(chosen.map((row) => row.user_uid))].filter(
+      Boolean,
+    );
+    if (!uids.length) return;
+    const team = teamRoster.names.find((t) => t.uid === assignTo);
+    const ok = await confirm({
+      title: `Move ${uids.length} ${uids.length === 1 ? "person" : "people"} to ${team?.name ?? "this team"}?`,
+      body: (
+        <>
+          They leave whatever team they are on now. This is refused once anyone
+          has claimed a part, because from then on the draw is their work.
+        </>
+      ),
+      confirmLabel: "Move them",
+    });
+    if (!ok) return;
+    bulkLock.current = true;
+    setBulkBusy(true);
+    setBulkSummary("");
+    try {
+      const response = await fetch(
+        `/api/org/contests/${encodeURIComponent(contestUid)}/team-round/teams/${encodeURIComponent(assignTo)}/members`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ user_uids: uids }),
+        },
+      );
+      const data: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message =
+          (data as { error?: string } | null)?.error ??
+          "Those people could not be moved.";
+        setBulkSummary(message);
+        return;
+      }
+      setBulkSummary(`Moved ${uids.length} to ${team?.name ?? "the team"}.`);
+      setSelected(new Set());
+      await teamRoster.reload();
+    } catch {
+      setBulkSummary("Those people could not be moved.");
+    } finally {
+      bulkLock.current = false;
+      setBulkBusy(false);
+    }
+  };
+
   const exportSelected = () => {
     const chosen = rows.filter((row) => selected.has(row.login_id));
     download(
@@ -1878,6 +1953,11 @@ const RosterTable = memo(function RosterTable({
             reissueLocked={reissueLocked}
             credentialLocked={credentialLoginId === row.login_id}
             selected={selected.has(row.login_id)}
+            team={
+              teamRoster.any
+                ? (teamRoster.byUser.get(row.user_uid) ?? null)
+                : undefined
+            }
             onSelect={toggleSelected}
             onOpen={setOpenParticipant}
             onAction={rowAction}
@@ -1886,7 +1966,7 @@ const RosterTable = memo(function RosterTable({
         {visible.length === 0 && (
           <tr>
             <td
-              colSpan={7}
+              colSpan={teamRoster.any ? 8 : 7}
               className="px-4 py-10 text-center text-sm text-slate-500"
             >
               Nobody matches that. {rows.length} people are on the roster. Try
@@ -1908,6 +1988,10 @@ const RosterTable = memo(function RosterTable({
       rows.length,
       selected,
       toggleSelected,
+      // Without these the table keeps its first render, so the Team column
+      // stays empty for the whole session once the roster arrives late.
+      teamRoster.any,
+      teamRoster.byUser,
     ],
   );
 
@@ -1955,18 +2039,41 @@ const RosterTable = memo(function RosterTable({
           failure.
         </p>
       )}
-      <div className="mb-2 flex items-center justify-between text-xs text-slate-600">
+      <div className="mb-2 flex items-center justify-between gap-3 text-xs text-slate-600">
         <span>
           View: {ROSTER_VIEWS.find(([key]) => key === view)?.[1]} · Chip counts
           cover the full roster.
         </span>
-        <button
-          type="button"
-          onClick={resetFilters}
-          className="min-h-8 rounded border px-3"
-        >
-          Reset all filters
-        </button>
+        <span className="flex items-center gap-2">
+          {teamRoster.any && (
+            <>
+              <label htmlFor={teamFilterId} className="text-slate-600">
+                Team
+              </label>
+              <select
+                id={teamFilterId}
+                value={teamFilter}
+                onChange={(e) => setTeamFilter(e.target.value)}
+                className="min-h-8 rounded border border-slate-300 bg-white px-2 text-xs"
+              >
+                <option value="">Any team</option>
+                <option value="none">On no team</option>
+                {teamRoster.names.map((team) => (
+                  <option key={team.uid} value={team.uid}>
+                    {team.number}. {team.name}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="min-h-8 rounded border px-3"
+          >
+            Reset all filters
+          </button>
+        </span>
       </div>
       <RosterFilters
         key={filterKey}
@@ -2041,6 +2148,35 @@ const RosterTable = memo(function RosterTable({
         >
           Export selected
         </button>
+        {teamRoster.any && (
+          <span className="flex items-center gap-1.5">
+            <label htmlFor={assignId} className="sr-only">
+              Team to move the selection to
+            </label>
+            <select
+              id={assignId}
+              value={assignTo}
+              disabled={bulkBusy || selected.size === 0}
+              onChange={(e) => setAssignTo(e.target.value)}
+              className="min-h-8 rounded border border-slate-300 bg-white px-2 text-sm disabled:opacity-50"
+            >
+              <option value="">Move to team…</option>
+              {teamRoster.names.map((team) => (
+                <option key={team.uid} value={team.uid}>
+                  {team.number}. {team.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={bulkBusy || selected.size === 0 || !assignTo}
+              onClick={() => void assignSelected()}
+              className="min-h-8 rounded bg-slate-900 px-3 font-medium text-white disabled:opacity-50"
+            >
+              Move
+            </button>
+          </span>
+        )}
         {bulkSummary && (
           <p role="status" className="w-full">
             {bulkSummary}
@@ -2094,6 +2230,7 @@ const RosterTable = memo(function RosterTable({
               </th>
               <th className="px-4 py-2.5">Name</th>
               <th className="px-4 py-2.5">Handle</th>
+              {teamRoster.any && <th className="px-4 py-2.5">Team</th>}
               <th className="px-4 py-2.5">Status</th>
               <th className="px-4 py-2.5">Email</th>
               <th className="px-4 py-2.5">Credential email</th>
@@ -2139,6 +2276,7 @@ const RosterRow = memo(
     reissueLocked,
     credentialLocked,
     selected,
+    team,
     onSelect,
     onOpen,
     onAction,
@@ -2152,6 +2290,13 @@ const RosterRow = memo(
     reissueLocked: boolean;
     credentialLocked: boolean;
     selected: boolean;
+    /** undefined when the contest has no teams, null when this person has none. */
+    team?: {
+      uid: string;
+      name: string;
+      number: number;
+      part_label: string | null;
+    } | null;
     onSelect: (loginId: string) => void;
     onOpen: (uid: string) => void;
     onAction: (loginId: string, action: RowAction) => void;
@@ -2193,6 +2338,25 @@ const RosterRow = memo(
           {row.login_id}
           <span className="text-slate-400">@access</span>
         </td>
+        {team !== undefined && (
+          <td className="whitespace-nowrap px-4 py-2.5 text-sm">
+            {team ? (
+              <>
+                <span className="font-medium text-slate-900">{team.name}</span>
+                <span className="ml-1.5 text-xs text-slate-400">
+                  #{team.number}
+                </span>
+                {team.part_label && (
+                  <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
+                    part {team.part_label}
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="text-xs text-amber-700">no team</span>
+            )}
+          </td>
+        )}
         <td className="px-4 py-2.5">
           {row.revoked ? (
             <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs text-slate-600">

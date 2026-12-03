@@ -15,6 +15,8 @@ import {
 } from "@/lib/client/peopleFilter.ts";
 import { ParticipantModal } from "@/components/org/ParticipantModal";
 import { Download, Lock, RefreshCw } from "lucide-react";
+import { TeamStandings } from "@/components/org/TeamStandings";
+import { useTeamRoster } from "@/lib/client/useTeamRoster";
 
 /**
  * Where the contest actually stands.
@@ -108,6 +110,19 @@ function LeaderboardContent({
   // belongs to the Students section, so Back from there abandons the contest.
   const [openParticipant, setOpenParticipant] = useState<string | null>(null);
   const [filter, setFilter] = useState<PeopleFilter>(NO_FILTER);
+  // A team contest's scoreboard is the team table; the individual one is
+  // still wanted, so this picks between them rather than replacing either.
+  const teamRoster = useTeamRoster(contestUid);
+  const [mode, setMode] = useState<"individual" | "teams">("individual");
+  // Default to teams exactly once, when we learn there are any: flipping on
+  // every poll would fight an organizer who deliberately chose individuals.
+  const [modePicked, setModePicked] = useState(false);
+  useEffect(() => {
+    if (!modePicked && teamRoster.loaded && teamRoster.any) {
+      setMode("teams");
+      setModePicked(true);
+    }
+  }, [modePicked, teamRoster.loaded, teamRoster.any]);
   // The standings carry scores, not people. College and OS live on the
   // roster, so they are fetched alongside and joined by uid -- without them
   // the two tabs would offer different filters over the same candidates.
@@ -208,15 +223,43 @@ function LeaderboardContent({
         handle={openParticipant}
         onClose={() => setOpenParticipant(null)}
       />
-      <PeopleFilters
-        value={filter}
-        onChange={setFilter}
-        osOptions={osOptions}
-        collegeOptions={collegeOptions}
-        showing={rows.length}
-        total={grouped.length}
-      />
+      {mode === "individual" && (
+        <PeopleFilters
+          value={filter}
+          onChange={setFilter}
+          osOptions={osOptions}
+          collegeOptions={collegeOptions}
+          showing={rows.length}
+          total={grouped.length}
+        />
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
+        {teamRoster.any && (
+          <div
+            role="group"
+            aria-label="Scoreboard view"
+            className="inline-flex rounded-lg border border-slate-300 p-0.5"
+          >
+            {(["teams", "individual"] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={mode === value}
+                onClick={() => {
+                  setMode(value);
+                  setModePicked(true);
+                }}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  mode === value
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {value === "teams" ? "Teams" : "Individuals"}
+              </button>
+            ))}
+          </div>
+        )}
         {board.frozen && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-800">
             <Lock className="h-3.5 w-3.5" />
@@ -246,108 +289,122 @@ function LeaderboardContent({
         </a>
       </div>
 
-      {error && (
-        <p className="mb-3 text-xs text-amber-700">
-          {error} Showing the last board.
-        </p>
-      )}
+      {mode === "teams" ? (
+        <TeamStandings
+          contestUid={contestUid}
+          live={live}
+          onOpenParticipant={setOpenParticipant}
+        />
+      ) : (
+        <>
+          {error && (
+            <p className="mb-3 text-xs text-amber-700">
+              {error} Showing the last board.
+            </p>
+          )}
 
-      <p role="status" className="mb-3 text-xs text-slate-500">
-        Green names have entered this contest and appear first, numbered by
-        their standing among them. The rest are on the roster but never sat it,
-        so they are listed without a position.
-        {!entryLoaded && !entryError && " Checking entry status…"}
-        {entryError && (
-          <>
-            {" "}
-            {entryError}{" "}
-            {entryLoaded
-              ? "Showing last confirmed entries."
-              : "Entry is unconfirmed; showing scoring order."}{" "}
-            Use Refresh to retry.
-          </>
-        )}
-      </p>
+          <p role="status" className="mb-3 text-xs text-slate-500">
+            Green names have entered this contest and appear first, numbered by
+            their standing among them. The rest are on the roster but never sat
+            it, so they are listed without a position.
+            {!entryLoaded && !entryError && " Checking entry status…"}
+            {entryError && (
+              <>
+                {" "}
+                {entryError}{" "}
+                {entryLoaded
+                  ? "Showing last confirmed entries."
+                  : "Entry is unconfirmed; showing scoring order."}{" "}
+                Use Refresh to retry.
+              </>
+            )}
+          </p>
 
-      {board.rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-sm text-slate-500">
-          No leaderboard entries yet.
-        </p>
-      ) : rows.length === 0 ? (
-        /* Said separately from "no entries": one means the contest has not
+          {board.rows.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-sm text-slate-500">
+              No leaderboard entries yet.
+            </p>
+          ) : rows.length === 0 ? (
+            /* Said separately from "no entries": one means the contest has not
            started and the other means you filtered everyone out, and reading
            the first when you meant the second wastes real time. */
-        <p className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-sm text-slate-500">
-          Nobody matches that. {board.rows.length} candidates are on the board.
-        </p>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th
-                  className="w-14 px-4 py-2.5 text-right"
-                  title="Scoring rank; entrants are grouped first"
-                >
-                  Rank
-                </th>
-                <th className="px-4 py-2.5">Candidate</th>
-                <th className="px-3 py-2.5 text-right">Solved</th>
-                <th className="px-3 py-2.5 text-right">Score</th>
-                <th className="px-3 py-2.5 text-right">Penalty</th>
-                {problemLabels.map((label) => (
-                  <th key={label} className="px-3 py-2.5 text-center">
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {rows.map(({ row, entered: hasEntered }) => (
-                <tr key={row.user_uid} className="hover:bg-slate-50">
-                  <td className="px-4 py-2 text-right font-medium tabular-nums text-slate-500">
-                    {standing.get(row.user_uid) ?? ""}
-                  </td>
-                  <td className="px-4 py-2">
-                    <button
-                      type="button"
-                      onClick={() => setOpenParticipant(row.username)}
-                      className={`text-left font-medium hover:underline ${hasEntered ? "text-emerald-700" : "text-slate-900"}`}
+            <p className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-sm text-slate-500">
+              Nobody matches that. {board.rows.length} candidates are on the
+              board.
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+              <table className="w-full min-w-[640px] text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th
+                      className="w-14 px-4 py-2.5 text-right"
+                      title="Scoring rank; entrants are grouped first"
                     >
-                      {row.display_name}
-                      {hasEntered && (
-                        <span className="sr-only"> — Entered this contest</span>
-                      )}
-                    </button>
-                    <span className="ml-2 font-mono text-xs text-slate-400">
-                      {row.username}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {row.solved}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums font-medium">
-                    {row.score}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums text-slate-500">
-                    {row.penalty}
-                  </td>
-                  {problemLabels.map((label) => (
-                    <td key={label} className="px-3 py-2 text-center">
-                      <ProblemCell cell={row.cells[label]} />
-                    </td>
+                      Rank
+                    </th>
+                    <th className="px-4 py-2.5">Candidate</th>
+                    <th className="px-3 py-2.5 text-right">Solved</th>
+                    <th className="px-3 py-2.5 text-right">Score</th>
+                    <th className="px-3 py-2.5 text-right">Penalty</th>
+                    {problemLabels.map((label) => (
+                      <th key={label} className="px-3 py-2.5 text-center">
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {rows.map(({ row, entered: hasEntered }) => (
+                    <tr key={row.user_uid} className="hover:bg-slate-50">
+                      <td className="px-4 py-2 text-right font-medium tabular-nums text-slate-500">
+                        {standing.get(row.user_uid) ?? ""}
+                      </td>
+                      <td className="px-4 py-2">
+                        <button
+                          type="button"
+                          onClick={() => setOpenParticipant(row.username)}
+                          className={`text-left font-medium hover:underline ${hasEntered ? "text-emerald-700" : "text-slate-900"}`}
+                        >
+                          {row.display_name}
+                          {hasEntered && (
+                            <span className="sr-only">
+                              {" "}
+                              — Entered this contest
+                            </span>
+                          )}
+                        </button>
+                        <span className="ml-2 font-mono text-xs text-slate-400">
+                          {row.username}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {row.solved}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums font-medium">
+                        {row.score}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums text-slate-500">
+                        {row.penalty}
+                      </td>
+                      {problemLabels.map((label) => (
+                        <td key={label} className="px-3 py-2 text-center">
+                          <ProblemCell cell={row.cells[label]} />
+                        </td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-      <p className="mt-3 text-xs text-slate-400">
-        Updated {new Date(board.generated_at).toLocaleTimeString()}
-        {live && ", refreshing about every 20 seconds while visible"}
-      </p>
+          <p className="mt-3 text-xs text-slate-400">
+            Updated {new Date(board.generated_at).toLocaleTimeString()}
+            {live && ", refreshing about every 20 seconds while visible"}
+          </p>
+        </>
+      )}
     </div>
   );
 }

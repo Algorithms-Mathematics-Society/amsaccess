@@ -106,3 +106,38 @@ test("an unterminated fence still renders its contents", () => {
   const html = renderStatementHtml(["Example:", "```", "7 8"].join("\n"));
   assert.match(html, /7 8/);
 });
+
+test("renders the Match Desk behavior table with four events and three columns", () => {
+  const html = renderStatementHtml([
+    '| Event | Accept exactly when | Effect if accepted |',
+    '|---|---|---|',
+    '| `Point{team, amount}` | `amount > 0` | Add points |',
+    '| `Penalty{team, amount}` | score >= 0 | Subtract points |',
+    '| `Rename{team, name}` | ASCII letters | Replace name |',
+    '| `Reset{}` | Always | **Keep both names** |',
+    '', 'A rejected event changes nothing.',
+  ].join('\n'));
+  assert.equal((html.match(/<th scope="col"/g) ?? []).length, 3);
+  assert.equal((html.match(/<td /g) ?? []).length, 12);
+  assert.equal((html.match(/<tr>/g) ?? []).length, 5);
+  assert.match(html, /<strong>Keep both names<\/strong>/);
+  assert.match(html, /<\/table>.*<p[^>]*>A rejected event/);
+  assert.match(html, /overflow-x-auto/);
+});
+
+test("table cells preserve code pipes, escaped pipes, alignment and empty cells", () => {
+  const html = renderStatementHtml('Expr | Value | Note\n:--- | ---: | :---:\n`a | b` | 2 |\nx\\|y | | ok');
+  assert.equal((html.match(/<td /g) ?? []).length, 6);
+  assert.match(html, /a \| b<\/code>/);
+  assert.match(html, /x\|y/);
+  for (const alignment of ['text-left', 'text-right', 'text-center']) assert.ok(html.includes(alignment));
+});
+
+test("table-shaped code stays code, invalid separators stay text, and HTML is escaped", () => {
+  assert.ok(!renderStatementHtml('```cpp\n| A | B |\n|---|---|\n```').includes('<table'));
+  assert.ok(!renderStatementHtml('| A | B |\n|not|a separator|').includes('<table'));
+  const html = renderStatementHtml('| A | B |\n|---|---|\n| <script>alert(1)</script> | [bad](javascript:alert) |');
+  assert.ok(!html.includes('<script>'));
+  assert.ok(!html.includes('href="javascript:'));
+  assert.match(html, /&lt;script&gt;/);
+});

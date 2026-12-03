@@ -133,6 +133,35 @@ function inline(value: string) {
     );
 }
 
+/** Split table cells without treating escaped or inline-code pipes as borders. */
+function tableCells(line: string): string[] {
+  const cells: string[] = [];
+  let cell = "";
+  let ticks = 0;
+  const source = line.trim();
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (char === "\\" && source[i + 1] === "|") {
+      cell += "|";
+      i++;
+    } else if (char === "`") {
+      let count = 1;
+      while (source[i + count] === "`") count++;
+      if (!ticks) ticks = count;
+      else if (ticks === count) ticks = 0;
+      cell += "`".repeat(count);
+      i += count - 1;
+    } else if (char === "|" && !ticks) {
+      cells.push(cell.trim());
+      cell = "";
+    } else cell += char;
+  }
+  cells.push(cell.trim());
+  if (source.startsWith("|") && cells[0] === "") cells.shift();
+  if (source.endsWith("|") && cells.at(-1) === "") cells.pop();
+  return cells;
+}
+
 /**
  * Markdown to HTML, light theme, with copyable sample blocks.
  *
@@ -169,7 +198,8 @@ export function renderStatementHtml(md: string): string {
     code = [];
   };
 
-  for (const line of lines) {
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
     if (line.trim().startsWith("```")) {
       closeList();
       if (inCode) flushCode();
@@ -182,6 +212,30 @@ export function renderStatementHtml(md: string): string {
     }
     if (!line.trim()) {
       closeList();
+      continue;
+    }
+
+    const header = tableCells(line);
+    const separator = tableCells(lines[index + 1] ?? "");
+    if (line.includes("|") && header.length > 0 && header.length === separator.length &&
+        separator.every((cell) => /^:?-+:?$/.test(cell))) {
+      closeList();
+      const alignments = separator.map((cell) =>
+        cell.startsWith(":") && cell.endsWith(":") ? "text-center"
+          : cell.endsWith(":") ? "text-right" : "text-left",
+      );
+      const row = (cells: string[], tag: "th" | "td") =>
+        `<tr>${header.map((_, column) =>
+          `<${tag}${tag === "th" ? ' scope="col"' : ""} class="border border-slate-200 px-3 py-2 align-top ${alignments[column]}${tag === "th" ? " bg-slate-50 font-semibold text-slate-900" : " text-slate-700"}">${inline(cells[column] ?? "")}</${tag}>`,
+        ).join("")}</tr>`;
+      html.push('<div class="my-4 max-w-full overflow-x-auto" role="region" aria-label="Statement table" tabindex="0"><table class="w-full border-collapse text-sm leading-relaxed">');
+      html.push(`<thead>${row(header, "th")}</thead><tbody>`);
+      index++;
+      while (index + 1 < lines.length && lines[index + 1].trim() && lines[index + 1].includes("|") &&
+             !/^\s*(```|#{1,4}\s)/.test(lines[index + 1])) {
+        html.push(row(tableCells(lines[++index]), "td"));
+      }
+      html.push("</tbody></table></div>");
       continue;
     }
 
