@@ -143,6 +143,7 @@ await page.route("**/*", async (route) => {
     ]);
   }
   // Link prefetches are documents, not APIs; no unexpected service reads permitted.
+  if (url.pathname.endsWith("/team-round/teams")) return await ok([]);
   throw new Error("Unexpected API " + url.pathname);
 });
 try {

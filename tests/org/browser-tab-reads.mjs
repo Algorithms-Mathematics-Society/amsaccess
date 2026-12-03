@@ -41,6 +41,7 @@ async function scenario(run) {
     // Judging can request recent scaling actions in addition to fleet status.
     if(url.pathname.endsWith('/scale')) return respond({});
     if(url.pathname.endsWith('/runs')) return respond([]);
+    if(url.pathname.endsWith('/team-round/teams'))return respond([]);
     errors.push('Unexpected API '+url.pathname+url.search); return respond({error:'Unmocked request'},500);
   });
   const tab = (name) =>
