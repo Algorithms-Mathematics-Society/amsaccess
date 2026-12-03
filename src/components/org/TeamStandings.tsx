@@ -4,6 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { startOrgPolling } from "@/lib/client/orgPolling";
 import { SkeletonTable } from "@/components/org/Skeleton";
+import {
+  INTEGRATION_TONES,
+  integrationState,
+} from "@/lib/teamIntegrationState";
 
 /**
  * How the teams are doing, which is the whole question in a team round.
@@ -24,6 +28,7 @@ type Performance = {
   score: number;
   rank: number | null;
   median_ns: number | null;
+  iqr_ns: number | null;
   pending: boolean;
 } | null;
 
@@ -36,9 +41,16 @@ type TeamRow = {
   solved: number;
   penalty: number;
   integration_passed: boolean;
+  /** What the suite said, as distinct from what it earned. */
+  integration_verdict: string | null;
+  /** Parts that ran on the setter's reference instead of the team's work. */
+  integration_substituted: string[];
+  integration_failing_parts: string[];
+  integration_tests: { passed: number; total: number } | null;
   revision: number | null;
   performance: Performance;
 };
+
 
 type IndividualRow = {
   rank: number;
@@ -136,6 +148,8 @@ export function TeamStandings({
   const teams = board?.teams ?? [];
   const individuals = board?.individuals ?? [];
   const benched = teams.some((t) => t.performance);
+  // The fastest median in the round: what every other team is chasing.
+  const best = board?.benchmark?.best_median_ns ?? null;
 
   return (
     <div className="space-y-6">
@@ -206,35 +220,51 @@ export function TeamStandings({
                     {team.penalty}
                   </td>
                   <td className="px-4 py-2.5">
-                    {team.integration_passed ? (
-                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
-                        passing
-                      </span>
-                    ) : team.revision ? (
-                      <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs text-red-700">
-                        failing
-                      </span>
-                    ) : (
-                      <span className="text-xs text-slate-400">
-                        nothing submitted
-                      </span>
-                    )}
+                    {(() => {
+                      const state = integrationState(team);
+                      return (
+                        <div className="flex flex-col gap-0.5">
+                          <span
+                            className={`w-fit rounded-full border px-2 py-0.5 text-xs ${INTEGRATION_TONES[state.tone]}`}
+                          >
+                            {state.label}
+                          </span>
+                          {state.reason && (
+                            <span className="text-xs leading-snug text-slate-500">
+                              {state.reason}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </td>
                   {benched && (
                     <td className="px-4 py-2.5 text-right text-xs">
                       {team.performance?.pending ? (
                         <span className="text-slate-400">running…</span>
                       ) : team.performance?.median_ns ? (
-                        <>
+                        <div className="flex flex-col items-end gap-0.5">
                           <span className="font-medium text-slate-900">
                             {duration(team.performance.median_ns)}
+                            {team.performance.rank !== null && (
+                              <span className="ml-1 font-normal text-slate-400">
+                                #{team.performance.rank}
+                              </span>
+                            )}
                           </span>
-                          {team.performance.rank && (
-                            <span className="ml-1 text-slate-400">
-                              #{team.performance.rank}
+                          {/* The spread, because a median alone does not say
+                              whether the number is worth chasing. */}
+                          {team.performance.iqr_ns !== null && (
+                            <span className="text-xs text-slate-400">
+                              IQR {duration(team.performance.iqr_ns)}
                             </span>
                           )}
-                        </>
+                          {best !== null && team.performance.median_ns > best && (
+                            <span className="text-xs text-slate-400">
+                              {(team.performance.median_ns / best).toFixed(2)}× fastest
+                            </span>
+                          )}
+                        </div>
                       ) : (
                         <span className="text-slate-400">—</span>
                       )}
