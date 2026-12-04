@@ -12,12 +12,7 @@
  * each re-derive it from a different subset of the same four timestamps.
  */
 
-export type StageId =
-  | "project"
-  | "settings"
-  | "draw"
-  | "publish"
-  | "benchmark";
+export type StageId = "project" | "settings" | "draw" | "publish" | "benchmark";
 
 export type StageState = "done" | "current" | "blocked" | "todo";
 
@@ -56,7 +51,8 @@ export type RunPhase =
   | "ended";
 
 const ms = (value: string | null) => (value ? Date.parse(value) : NaN);
-const at = (value: string | null) => (Number.isNaN(ms(value)) ? null : ms(value));
+const at = (value: string | null) =>
+  Number.isNaN(ms(value)) ? null : ms(value);
 
 export function runPhase(
   round: RoundFacts | null,
@@ -75,15 +71,18 @@ export function runPhase(
   return "choosing";
 }
 
-/** Teams cannot be redrawn once anyone holds a part: that is their work. */
+/** Teams cannot be redrawn once anyone has claimed a part: that is their work. */
 export function drawFrozenReason(
   round: RoundFacts | null,
   hasClaims: boolean,
   rosterError: string,
 ): string {
-  if (round?.published_at) return "Teams are published. Unpublish first to redraw.";
-  if (hasClaims) return "A member already holds a part, so the roster is frozen.";
-  if (rosterError) return "The roster could not be read, so a redraw is unsafe.";
+  if (round?.published_at)
+    return "Teams are published. Unpublish first to redraw.";
+  if (hasClaims)
+    return "A part has already been claimed, so the roster is frozen.";
+  if (rosterError)
+    return "The roster could not be read, so a redraw is unsafe.";
   return "";
 }
 
@@ -121,16 +120,21 @@ export function stages(
       summary: "Team size, discussion length, and when each phase begins.",
       state: !hasProject ? "blocked" : scheduled && sized ? "done" : "current",
       detail: hasProject
-        ? `Team size ${round?.team_size}` + (scheduled ? " · lobby time set" : "")
+        ? `Team size ${round?.team_size}` +
+          (scheduled ? " · lobby time set" : "")
         : "",
-      blockedBy: hasProject ? "" : "Bind a project first; team size follows its part count.",
+      blockedBy: hasProject
+        ? ""
+        : "Bind a project first; team size follows its part count.",
     },
     {
       id: "draw",
       title: "Draw teams",
       summary: "Rank participants from an earlier contest and group them.",
       state: !sized ? "blocked" : seeded ? "done" : "current",
-      detail: seeded ? `${teamCount} ${teamCount === 1 ? "team" : "teams"} drawn` : "",
+      detail: seeded
+        ? `${teamCount} ${teamCount === 1 ? "team" : "teams"} drawn`
+        : "",
       blockedBy: !hasProject
         ? "Bind a project first."
         : !sized
@@ -162,10 +166,13 @@ export function nextAction(all: Stage[], phase: RunPhase): string {
   if (phase === "ended") return "The contest has ended.";
   const current = all.find((s) => s.state === "current");
   if (current) return `Next: ${current.title.toLowerCase()}.`;
-  if (phase === "before-lobby") return "Ready. The lobby opens at its scheduled time.";
+  if (phase === "before-lobby")
+    return "Ready. The lobby opens at its scheduled time.";
   if (phase === "discussion" || phase === "choosing")
     return "Teams are choosing parts. Lock allocation early if everyone is ready.";
   if (phase === "locked") return "Parts are locked. Watch submissions in Run.";
   const optional = all.find((s) => s.state === "todo");
-  return optional ? `Optional: ${optional.title.toLowerCase()}.` : "Set up and published.";
+  return optional
+    ? `Optional: ${optional.title.toLowerCase()}.`
+    : "Set up and published.";
 }

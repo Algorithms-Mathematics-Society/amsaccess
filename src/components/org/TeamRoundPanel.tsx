@@ -27,6 +27,8 @@ type Round = {
   submit_deadline: string | null;
   seeded_at: string | null;
   published_at: string | null;
+  // Server truth: frozen once any part was ever claimed, even if released.
+  roster_frozen?: boolean;
   allocation_locked_at: string | null;
   rank_sum_spread: number | null;
   project: { uid: string; name: string } | null;
@@ -385,7 +387,9 @@ export function TeamRoundPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const frozen = Boolean(round?.seeded_at);
-  const hasClaims = teams.some((t) => t.members.some((m) => m.part_label));
+  const hasClaims =
+    Boolean(round?.roster_frozen) ||
+    teams.some((t) => t.members.some((m) => m.part_label));
   const allocationLocked = Boolean(
     round?.allocation_locked_at ||
     (round?.allocation_locks_at &&
@@ -989,11 +993,7 @@ export function TeamRoundPanel({
           teams={teams}
           teamSize={round?.team_size ?? 0}
           canWrite={canWrite}
-          frozenReason={drawFrozenReason(
-            round ?? null,
-            teams.some((t) => t.members.some((m) => m.part_label)),
-            rosterError,
-          )}
+          frozenReason={drawFrozenReason(round ?? null, hasClaims, rosterError)}
           onChanged={() => action(refresh)}
         />
         <div className="flex flex-wrap gap-3">

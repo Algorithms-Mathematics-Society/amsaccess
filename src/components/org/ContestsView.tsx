@@ -5,13 +5,22 @@ import { useApiQuery, invalidate } from "@/lib/client/useApiQuery";
 import { SkeletonText } from "@/components/org/Skeleton";
 import { useConfirm } from "@/components/org/ConfirmDialog";
 import Link from "next/link";
-import { Archive, CalendarDays, Plus, Square, Trash2, Undo2, Users } from "lucide-react";
+import {
+  Archive,
+  CalendarDays,
+  Plus,
+  Square,
+  Trash2,
+  Undo2,
+  Users,
+} from "lucide-react";
 import type { Contest } from "@/lib/orgTypes";
 import { formatWhen, relativeWhen, statusClass } from "@/lib/orgTypes";
 
 async function json<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string }).error ?? "Request failed.");
+  if (!res.ok)
+    throw new Error((data as { error?: string }).error ?? "Request failed.");
   return data as T;
 }
 
@@ -25,25 +34,41 @@ export function ContestsView() {
   const [creating, setCreating] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
 
-  const url = showArchived ? "/api/org/contests?archived=1" : "/api/org/contests";
-  const { data: contests, error, refresh } = useApiQuery<Contest[]>(url, () =>
-    fetch(url, { cache: "no-store" }).then((res) => json<Contest[]>(res)), { staleMs: 0 });
-  const load = () => { invalidate("/api/org/contests"); return refresh(); };
+  const url = showArchived
+    ? "/api/org/contests?archived=1"
+    : "/api/org/contests";
+  const {
+    data: contests,
+    error,
+    refresh,
+  } = useApiQuery<Contest[]>(
+    url,
+    () => fetch(url, { cache: "no-store" }).then((res) => json<Contest[]>(res)),
+    { staleMs: 0 },
+  );
+  const load = () => {
+    invalidate("/api/org/contests");
+    return refresh();
+  };
 
   return (
     <div className="px-8 py-6">
       <div className="mb-6 flex items-center justify-between">
         <p className="text-sm text-slate-500">
-          {contests === null
-            ? <SkeletonText className="w-24" />
-            : `${contests.length} contest${contests.length === 1 ? "" : "s"}`}
+          {contests === null ? (
+            <SkeletonText className="w-24" />
+          ) : (
+            `${contests.length} contest${contests.length === 1 ? "" : "s"}`
+          )}
         </p>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
             className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
-              showArchived ? "bg-slate-100 text-slate-900" : "text-slate-500 hover:text-slate-900"
+              showArchived
+                ? "bg-slate-100 text-slate-900"
+                : "text-slate-500 hover:text-slate-900"
             }`}
           >
             <Archive className="h-4 w-4" />
@@ -78,7 +103,9 @@ export function ContestsView() {
       {contests !== null && contests.length === 0 && !creating && (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
           <CalendarDays className="mx-auto h-8 w-8 text-slate-300" />
-          <p className="mt-3 text-sm font-medium text-slate-700">No contests yet</p>
+          <p className="mt-3 text-sm font-medium text-slate-700">
+            No contests yet
+          </p>
           <p className="mt-1 text-sm text-slate-500">
             Schedule one, add problems, and share the invite code.
           </p>
@@ -108,7 +135,13 @@ export function ContestsView() {
  * known here, and a vague invented warning is the kind people learn to click
  * straight through.
  */
-function ContestCard({ contest: c, onChanged }: { contest: Contest; onChanged: () => void }) {
+function ContestCard({
+  contest: c,
+  onChanged,
+}: {
+  contest: Contest;
+  onChanged: () => void;
+}) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [confirmPurge, setConfirmPurge] = useState(false);
@@ -137,18 +170,27 @@ function ContestCard({ contest: c, onChanged }: { contest: Contest; onChanged: (
   async function endNow() {
     const ok = await confirm({
       title: `End ${c.title} now?`,
-      body: (
+      body: c.is_practice ? (
+        <p>
+          Practice ends for everyone inside. Use Restore under Show archived to
+          reopen it.
+        </p>
+      ) : (
         <>
           <p>Submissions close for everyone immediately. Results are kept.</p>
-          <p>This can’t be undone. To give more time instead, use Reschedule on the contest page.</p>
+          <p>
+            This can’t be undone. To give more time instead, use Reschedule on
+            the contest page.
+          </p>
         </>
       ),
-      confirmLabel: "End contest",
+      confirmLabel: c.is_practice ? "End practice" : "End contest",
       cancelLabel: "Keep running",
       danger: true,
-      typeToConfirm: "END",
+      typeToConfirm: c.is_practice ? undefined : "END",
     });
-    if (ok) act("end", `/api/org/contests/${c.uid}/lifecycle?action=end`, "POST");
+    if (ok)
+      act("end", `/api/org/contests/${c.uid}/lifecycle?action=end`, "POST");
   }
 
   async function remove() {
@@ -156,27 +198,41 @@ function ContestCard({ contest: c, onChanged }: { contest: Contest; onChanged: (
       confirmPurge
         ? {
             title: `Destroy ${c.title} and every result in it?`,
-            body: <p>Submissions, results, sessions and statistics are deleted with it. There is no undo. Archive it instead if anyone really sat it.</p>,
+            body: (
+              <p>
+                Submissions, results, sessions and statistics are deleted with
+                it. There is no undo. Archive it instead if anyone really sat
+                it.
+              </p>
+            ),
             confirmLabel: "Delete contest and results",
             danger: true,
             typeToConfirm: "DELETE",
           }
         : {
             title: `Delete ${c.title}?`,
-            body: <p>Its roster, invite code and problem list are removed. This only works if nobody has submitted; otherwise the server refuses and you can archive it.</p>,
+            body: (
+              <p>
+                Its roster, invite code and problem list are removed. This only
+                works if nobody has submitted; otherwise the server refuses and
+                you can archive it.
+              </p>
+            ),
             confirmLabel: "Delete contest",
             danger: true,
           },
     );
-    if (ok) act("delete", `/api/org/contests/${c.uid}${confirmPurge ? "?purge=1" : ""}`, "DELETE");
+    if (ok)
+      act(
+        "delete",
+        `/api/org/contests/${c.uid}${confirmPurge ? "?purge=1" : ""}`,
+        "DELETE",
+      );
   }
 
   const archived = c.status === "archived";
-  // A practice contest reports "running" for ever by design — its window is
-  // whatever the organiser happened to type. Treating that as live would leave
-  // the contests most in need of clearing out as the only ones with no
-  // actions at all.
-  const live = c.status === "running" && !c.is_practice;
+  const running = c.status === "running";
+  const runningGraded = running && !c.is_practice;
 
   return (
     <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-5 transition hover:border-slate-400">
@@ -205,7 +261,9 @@ function ContestCard({ contest: c, onChanged }: { contest: Contest; onChanged: (
           {c.problems.length} problem{c.problems.length === 1 ? "" : "s"}
         </span>
         {c.invite_code && (
-          <span className="font-mono tracking-widest text-slate-700">{c.invite_code}</span>
+          <span className="font-mono tracking-widest text-slate-700">
+            {c.invite_code}
+          </span>
         )}
         {c.is_practice && <span className="text-slate-400">practice</span>}
       </div>
@@ -217,7 +275,7 @@ function ContestCard({ contest: c, onChanged }: { contest: Contest; onChanged: (
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3">
-        {live && (
+        {running && (
           <CardAction
             icon={<Square className="h-3.5 w-3.5" />}
             label={busy === "end" ? "Ending…" : "End now"}
@@ -234,27 +292,41 @@ function ContestCard({ contest: c, onChanged }: { contest: Contest; onChanged: (
             hint="Put it back in the working list."
             disabled={Boolean(busy)}
             onClick={() =>
-              act("unarchive", `/api/org/contests/${c.uid}/lifecycle?action=unarchive`, "POST")
+              act(
+                "unarchive",
+                `/api/org/contests/${c.uid}/lifecycle?action=unarchive`,
+                "POST",
+              )
             }
           />
         ) : (
-          !live && (
+          !runningGraded && (
             <CardAction
               icon={<Archive className="h-3.5 w-3.5" />}
               label={busy === "archive" ? "Archiving…" : "Archive"}
               hint="File it away, keeping every result. Reversible."
               disabled={Boolean(busy)}
               onClick={() =>
-                act("archive", `/api/org/contests/${c.uid}/lifecycle?action=archive`, "POST")
+                act(
+                  "archive",
+                  `/api/org/contests/${c.uid}/lifecycle?action=archive`,
+                  "POST",
+                )
               }
             />
           )
         )}
 
-        {!live && (
+        {!runningGraded && (
           <CardAction
             icon={<Trash2 className="h-3.5 w-3.5" />}
-            label={busy === "delete" ? "Deleting…" : confirmPurge ? "Delete anyway" : "Delete"}
+            label={
+              busy === "delete"
+                ? "Deleting…"
+                : confirmPurge
+                  ? "Delete anyway"
+                  : "Delete"
+            }
             hint={
               confirmPurge
                 ? "Destroy the contest and every result in it. There is no undo."
@@ -327,7 +399,8 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const invalidRange = Boolean(startsAt && endsAt) && new Date(endsAt) <= new Date(startsAt);
+  const invalidRange =
+    Boolean(startsAt && endsAt) && new Date(endsAt) <= new Date(startsAt);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -353,16 +426,24 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
       );
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create the contest.");
+      setError(
+        err instanceof Error ? err.message : "Could not create the contest.",
+      );
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit} className="mb-6 space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+    <form
+      onSubmit={submit}
+      className="mb-6 space-y-4 rounded-xl border border-slate-200 bg-white p-5"
+    >
       <div>
-        <label htmlFor="new-contest-title" className="block text-sm font-medium text-slate-700">
+        <label
+          htmlFor="new-contest-title"
+          className="block text-sm font-medium text-slate-700"
+        >
           Title
         </label>
         <input
@@ -378,7 +459,10 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="new-contest-starts" className="block text-sm font-medium text-slate-700">
+          <label
+            htmlFor="new-contest-starts"
+            className="block text-sm font-medium text-slate-700"
+          >
             Starts
           </label>
           <input
@@ -390,7 +474,10 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
           />
         </div>
         <div>
-          <label htmlFor="new-contest-ends" className="block text-sm font-medium text-slate-700">
+          <label
+            htmlFor="new-contest-ends"
+            className="block text-sm font-medium text-slate-700"
+          >
             Ends
           </label>
           <input
@@ -403,14 +490,19 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
             }`}
           />
           {invalidRange && (
-            <p className="mt-1 text-xs text-red-600">Must be after the start time.</p>
+            <p className="mt-1 text-xs text-red-600">
+              Must be after the start time.
+            </p>
           )}
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="new-contest-freeze" className="block text-sm font-medium text-slate-700">
+          <label
+            htmlFor="new-contest-freeze"
+            className="block text-sm font-medium text-slate-700"
+          >
             Freeze scoreboard (minutes before end)
           </label>
           <input
@@ -421,10 +513,15 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
             onChange={(e) => setFreeze(Number(e.target.value))}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
           />
-          <p className="mt-1 text-xs text-slate-500">0 means the scoreboard never freezes.</p>
+          <p className="mt-1 text-xs text-slate-500">
+            0 means the scoreboard never freezes.
+          </p>
         </div>
         <div>
-          <label htmlFor="new-contest-judges" className="block text-sm font-medium text-slate-700">
+          <label
+            htmlFor="new-contest-judges"
+            className="block text-sm font-medium text-slate-700"
+          >
             Judges
           </label>
           <input
@@ -437,7 +534,8 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
           />
           <p className="mt-1 text-xs text-slate-500">
-            Leave blank and the headcount decides. They start an hour before the contest.
+            Leave blank and the headcount decides. They start an hour before the
+            contest.
           </p>
         </div>
         <div>
@@ -457,8 +555,8 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
           />
           <p className="mt-1 text-xs text-slate-500">
-            Set this if the roster is not imported yet. Without it a contest with an
-            empty roster warms one judge.
+            Set this if the roster is not imported yet. Without it a contest
+            with an empty roster warms one judge.
           </p>
         </div>
       </div>
@@ -475,8 +573,8 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
         </label>
         {practice && (
           <p className="text-xs text-amber-700">
-            Practice contests never start judges. Submissions go to the always-on judge, however
-            many are set above.
+            Practice contests never start judges. Submissions go to the
+            always-on judge, however many are set above.
           </p>
         )}
       </div>

@@ -13,7 +13,7 @@ import type { MonitorTeam } from "@/lib/teamMonitor";
  * it was SQL against contest.team_members. That is how a 126-person round
  * ended up with one team of three and no record of why.
  *
- * Every control here is refused by the server once a member holds a part,
+ * Every control here is refused by the server once anyone has claimed a part,
  * which is the point at which the draw stops being a plan and becomes
  * somebody's work. The panel says so rather than letting the button fail.
  */
