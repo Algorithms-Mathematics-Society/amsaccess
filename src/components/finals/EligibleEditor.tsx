@@ -45,7 +45,7 @@ export default function EligibleEditor() {
   return (
     <form onSubmit={save} className="mt-4 space-y-4">
       <label htmlFor="eligible-emails" className="block text-sm text-ams-muted">
-        The full finalist list (one email per line, or comma/space separated). Edit here and save — this box is the complete list, so remove a line to drop someone.
+        The full finalist list, one per line (or comma/space separated). Use the login id from the contest slip, for example amritesh-jagannathan. A staff email works too. This box is the complete list, so remove a line to drop someone.
       </label>
       <textarea
         id="eligible-emails"

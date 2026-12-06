@@ -84,11 +84,20 @@ export async function getEligible(): Promise<string[]> {
   }
 }
 
+/** The allowlist holds whatever identifies a finalist to us.
+ *
+ *  Staff sign in through Cognito and are known by email. Finalists sign in
+ *  with the printed credential from their slip, and that login id is the
+ *  only thing we learn about them: the participant login returns a uid, a
+ *  display name and a username, and no endpoint will give a participant's
+ *  email to the portal. So the list takes either, and an entry is matched
+ *  against whichever identifier the signed-in person actually has.
+ */
 export function normalizeEmails(emails: unknown[]): string[] {
   const clean = emails
     .filter((e): e is string => typeof e === "string")
     .map((e) => e.trim().toLowerCase())
-    .filter((e) => e.includes("@"));
+    .filter((e) => e.length > 0 && !/\s/.test(e));
   return [...new Set(clean)].sort();
 }
 
@@ -100,6 +109,16 @@ export async function setEligible(emails: string[]): Promise<void> {
 export async function isEligible(email: string | null): Promise<boolean> {
   if (!email) return false;
   return (await getEligible()).includes(email.trim().toLowerCase());
+}
+
+/** True when the list names any one of the identifiers this person has. */
+export async function isAnyEligible(
+  identifiers: ReadonlyArray<string | null>,
+): Promise<boolean> {
+  const list = await getEligible();
+  return identifiers.some(
+    (id) => !!id && list.includes(id.trim().toLowerCase()),
+  );
 }
 
 export type InterviewState = {

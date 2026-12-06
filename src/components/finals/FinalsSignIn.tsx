@@ -6,8 +6,14 @@ import { useState } from "react";
 const INPUT =
   "w-full rounded-lg border border-ams-border bg-ams-field px-4 py-3 text-ams-heading focus:border-ams-accent focus:outline-none focus:ring-2 focus:ring-ams-accent/30";
 
-/** Finalist sign-in (Cognito, field `email`) or organizer sign-in (field `user`). */
-export default function FinalsSignIn({ endpoint, userField }: { endpoint: string; userField: "email" | "user" }) {
+/** Finalist sign-in (slip credential, field `login_id`) or organizer sign-in (field `user`). */
+export default function FinalsSignIn({
+  endpoint,
+  userField,
+}: {
+  endpoint: string;
+  userField: "email" | "user" | "login_id";
+}) {
   const router = useRouter();
   const [identity, setIdentity] = useState("");
   const [password, setPassword] = useState("");
@@ -42,7 +48,7 @@ export default function FinalsSignIn({ endpoint, userField }: { endpoint: string
     <form onSubmit={submit} className="mt-8 space-y-4">
       <div>
         <label htmlFor="identity" className="mb-1 block text-sm text-ams-muted">
-          {userField === "email" ? "Email" : "Username"}
+          {userField === "email" ? "Email" : userField === "login_id" ? "Login ID" : "Username"}
         </label>
         <input
           id="identity"
