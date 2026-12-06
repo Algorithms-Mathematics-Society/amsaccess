@@ -234,6 +234,10 @@ function ContestContent({ contestUid }: { contestUid: string }) {
   const [submissions, setSubmissions] = useState<ContestSubmission[] | null>(
     null,
   );
+  // Runs and submissions are two lists, never one. A run is unscored
+  // feedback a contestant fired at their own code; a submission is what
+  // they stood behind. Mixing them reads as a judging queue gone mad.
+  const [feed, setFeed] = useState<"submissions" | "runs">("submissions");
   const [submissionError, setSubmissionError] = useState("");
   const [submissionsRefreshing, setSubmissionsRefreshing] = useState(false);
   const [summary, setSummary] = useState<SubmissionSummary | null>(null);
@@ -491,7 +495,8 @@ function ContestContent({ contestUid }: { contestUid: string }) {
       const promise = (async () => {
         try {
           const page = await readConsoleJson<ContestSubmission[]>(
-            `/api/org/contests/${contestUid}/submissions?limit=${SUBMISSION_PAGE}`,
+            `/api/org/contests/${contestUid}/submissions?limit=${SUBMISSION_PAGE}` +
+              (feed === "runs" ? "&mode=run" : ""),
             controller,
             () => {
               if (mounted.current && !readCancelled(controller))
@@ -521,7 +526,7 @@ function ContestContent({ contestUid }: { contestUid: string }) {
       });
       return promise;
     },
-    [contestUid],
+    [contestUid, feed],
   );
 
   useEffect(() => {
@@ -576,8 +581,11 @@ function ContestContent({ contestUid }: { contestUid: string }) {
 
   useEffect(() => {
     if (tab !== "submissions" || sessionReset) return;
-    void loadSubmissions();
-  }, [tab, loadSubmissions, sessionReset]);
+    // Drop the rows on the way over: a run list wearing submission rows
+    // for even one frame is a staff member reading the wrong thing.
+    setSubmissions(null);
+    void loadSubmissions(true);
+  }, [tab, feed, loadSubmissions, sessionReset]);
   useEffect(() => {
     if (tab !== "submissions" || sessionReset) return;
     return startOrgPolling(loadSubmissions, pollMs, { immediate: false });
@@ -641,7 +649,7 @@ function ContestContent({ contestUid }: { contestUid: string }) {
   // Over the whole contest when the API can say, over the loaded page when
   // it cannot. `total` carries which, so the table can be honest about it.
   const counts: Record<string, number> =
-    summary !== null
+    summary !== null && feed === "submissions"
       ? {
           ...summary.verdicts,
           ...(summary.pending > 0 ? { judging: summary.pending } : {}),
@@ -651,7 +659,10 @@ function ContestContent({ contestUid }: { contestUid: string }) {
           acc[key] = (acc[key] ?? 0) + 1;
           return acc;
         }, {});
-  const total = summary?.total ?? submissions?.length ?? 0;
+  const total =
+    feed === "runs"
+      ? (submissions?.length ?? 0)
+      : (summary?.total ?? submissions?.length ?? 0);
 
   return (
     <div
@@ -891,13 +902,37 @@ function ContestContent({ contestUid }: { contestUid: string }) {
               Submissions CSV
             </a>
           </div>
+          <div
+            role="tablist"
+            aria-label="Submissions or runs"
+            className="flex items-center gap-1 border-b border-slate-200 bg-white px-4 sm:px-6 md:px-8"
+          >
+            {(["submissions", "runs"] as const).map((which) => (
+              <button
+                key={which}
+                type="button"
+                role="tab"
+                aria-selected={feed === which}
+                onClick={() => setFeed(which)}
+                className={
+                  "min-h-[36px] border-b-2 px-3 py-2 text-sm transition-colors [@media(pointer:coarse)]:min-h-[44px] " +
+                  (feed === which
+                    ? "border-slate-900 font-medium text-slate-900"
+                    : "border-transparent text-slate-500 hover:text-slate-900")
+                }
+              >
+                {which === "runs" ? "Runs" : "Submissions"}
+              </button>
+            ))}
+          </div>
           <div className="px-4 pt-5 sm:px-6 md:px-8 md:pt-6">
             <SubmissionsTab
               submissions={submissions}
               error={submissionError}
               refreshing={submissionsRefreshing}
               onRetry={() => void loadSubmissions()}
-              summaryAvailable={summary !== null}
+              noun={feed === "runs" ? "runs" : "submissions"}
+              summaryAvailable={summary !== null && feed === "submissions"}
               counts={counts}
               total={total}
               pending={pending}
@@ -1508,9 +1543,12 @@ function SubmissionsTab({
   pending,
   contestUid,
   live,
+  noun = "submissions",
 }: {
   contestUid: string;
   live: boolean;
+  /** What this list holds, so the empty and partial copy can say it. */
+  noun?: string;
   submissions: ContestSubmission[] | null;
   error: string;
   refreshing: boolean;
@@ -1539,7 +1577,7 @@ function SubmissionsTab({
       <div>
         {refreshing && (
           <p role="status" className="mb-2 text-xs text-slate-500">
-            Refreshing submissions…
+            Refreshing {noun}…
           </p>
         )}
         {error && (
@@ -1551,7 +1589,7 @@ function SubmissionsTab({
           </p>
         )}
         <p className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-sm text-slate-500">
-          No submissions yet.
+          No {noun} yet.
         </p>
       </div>
     );
@@ -1561,7 +1599,7 @@ function SubmissionsTab({
     <div>
       {refreshing && (
         <p role="status" className="mb-2 text-xs text-slate-500">
-          Refreshing submissions…
+          Refreshing {noun}…
         </p>
       )}
       {error && (

@@ -23,6 +23,8 @@ export async function GET(
     );
   const query = new URLSearchParams({ limit });
   if (userUid !== null) query.set("user_uid", userUid);
+  // Runs are a separate list, never mixed into the submissions one.
+  if (search.get("mode") === "run") query.set("mode", "run");
 
   const res = await callAmsApi(
     "GET",
