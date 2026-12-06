@@ -908,17 +908,20 @@ function ContestContent({ contestUid }: { contestUid: string }) {
               Submissions CSV
             </a>
           </div>
+          {/* A filter over one tab's list, not a second set of page tabs:
+              naming these `tab` put two "Submissions" tabs on the page,
+              which is ambiguous to a screen reader and to anything else
+              that goes looking for the console's own tab by name. */}
           <div
-            role="tablist"
-            aria-label="Submissions or runs"
+            role="group"
+            aria-label="Show submissions or runs"
             className="flex items-center gap-1 border-b border-slate-200 bg-white px-4 sm:px-6 md:px-8"
           >
             {(["submissions", "runs"] as const).map((which) => (
               <button
                 key={which}
                 type="button"
-                role="tab"
-                aria-selected={feed === which}
+                aria-pressed={feed === which}
                 onClick={() => setFeed(which)}
                 className={
                   "min-h-[36px] border-b-2 px-3 py-2 text-sm transition-colors [@media(pointer:coarse)]:min-h-[44px] " +

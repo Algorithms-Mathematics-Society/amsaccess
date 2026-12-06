@@ -13,8 +13,14 @@ const memory = (globalThis.__amsFinalsStore ??= new Map<string, string>());
 
 let redis: Redis | null = null;
 function client(): Redis | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  // Upstash prints these as UPSTASH_REDIS_REST_URL/TOKEN, but the console
+  // also offers them without the REST, and a name that silently does not
+  // match leaves the store on its in-memory fallback: every write is lost
+  // on the next request, which reads as "nothing was ever saved".
+  const url =
+    process.env.UPSTASH_REDIS_REST_URL ?? process.env.UPSTASH_REDIS_URL;
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.UPSTASH_REDIS_TOKEN;
   if (!url || !token) return null;
   return (redis ??= new Redis({ url, token }));
 }
