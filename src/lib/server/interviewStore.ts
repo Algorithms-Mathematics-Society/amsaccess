@@ -65,6 +65,37 @@ export async function setMeetLink(lane: Lane, url: string): Promise<void> {
   await set(`finals:meet:${lane}`, url);
 }
 
+const ELIGIBLE_KEY = "finals:eligible";
+
+export async function getEligible(): Promise<string[]> {
+  const raw = await get(ELIGIBLE_KEY);
+  if (!raw) return [];
+  try {
+    const v: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return Array.isArray(v) ? normalizeEmails(v) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function normalizeEmails(emails: unknown[]): string[] {
+  const clean = emails
+    .filter((e): e is string => typeof e === "string")
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => e.includes("@"));
+  return [...new Set(clean)].sort();
+}
+
+export async function setEligible(emails: string[]): Promise<void> {
+  await set(ELIGIBLE_KEY, JSON.stringify(normalizeEmails(emails)));
+}
+
+/** Fails closed: an empty or unset list makes nobody eligible. */
+export async function isEligible(email: string | null): Promise<boolean> {
+  if (!email) return false;
+  return (await getEligible()).includes(email.trim().toLowerCase());
+}
+
 export type InterviewState = {
   slots: InterviewSlot[];
   taken: Record<string, boolean>;

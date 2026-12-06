@@ -35,3 +35,15 @@ test("meet links validate http(s)", async () => {
   assert.equal((await getMeetLinks()).A, "https://meet.google.com/abc");
   await assert.rejects(setMeetLink("B", "javascript:alert(1)"));
 });
+
+test("eligibility: normalizes, matches, and fails closed when empty", async () => {
+  const { setEligible, getEligible, isEligible } = await import("./interviewStore.ts");
+  assert.equal(await isEligible("a@x.com"), false);
+  await setEligible([" A@X.com ", "a@x.com", "b@y.org", "", "nope"]);
+  assert.deepEqual(await getEligible(), ["a@x.com", "b@y.org"]);
+  assert.equal(await isEligible("A@x.com"), true);
+  assert.equal(await isEligible("c@z.com"), false);
+  assert.equal(await isEligible(null), false);
+  await setEligible([]);
+  assert.equal(await isEligible("a@x.com"), false);
+});
