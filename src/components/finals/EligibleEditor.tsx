@@ -11,7 +11,12 @@ export default function EligibleEditor() {
   useEffect(() => {
     fetch("/api/finals/interviews/admin/eligible")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d: { emails: string[] }) => setSaved(d.emails))
+      .then((d: { emails: string[] }) => {
+        setSaved(d.emails);
+        // Prefill the box with the saved list so Save edits in place: pasting
+        // a partial list into an empty box would otherwise wipe everyone else.
+        setText(d.emails.join("\n"));
+      })
       .catch(() => setStatus("Could not load the current list."));
   }, []);
 
@@ -40,7 +45,7 @@ export default function EligibleEditor() {
   return (
     <form onSubmit={save} className="mt-4 space-y-4">
       <label htmlFor="eligible-emails" className="block text-sm text-ams-muted">
-        Paste finalist emails (one per line, or comma/space separated). Saving replaces the whole list.
+        The full finalist list (one email per line, or comma/space separated). Edit here and save — this box is the complete list, so remove a line to drop someone.
       </label>
       <textarea
         id="eligible-emails"
