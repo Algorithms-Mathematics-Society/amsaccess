@@ -1515,3 +1515,38 @@ input:-webkit-autofill:active {
 .firms-theme .ams-grid-faint {
   background: rgb(var(--firms-bg));
 }
+
+
+/* The org console previews a statement on white. The shared .markdown-preview
+   rules are written for the dark authoring surface, so only colour is
+   overridden here; spacing and headings stay shared. */
+.markdown-preview-light,
+.markdown-preview-light p,
+.markdown-preview-light li,
+.markdown-preview-light td,
+.markdown-preview-light th {
+  color: rgb(51 65 85);
+}
+.markdown-preview-light h1,
+.markdown-preview-light h2,
+.markdown-preview-light h3,
+.markdown-preview-light strong {
+  color: rgb(15 23 42);
+}
+.markdown-preview-light pre,
+.markdown-preview-light code {
+  background: rgb(248 250 252);
+  color: rgb(15 23 42);
+  border: 1px solid rgb(226 232 240);
+}
+.markdown-preview-light table {
+  border-collapse: collapse;
+}
+.markdown-preview-light th,
+.markdown-preview-light td {
+  border: 1px solid rgb(226 232 240);
+  padding: 0.375rem 0.625rem;
+}
+.markdown-preview-light a {
+  color: rgb(29 78 216);
+}

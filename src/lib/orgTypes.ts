@@ -82,6 +82,10 @@ export type ContestProblem = {
   title: string;
   time_limit_ms: number;
   memory_limit_mb: number;
+  /** The contest's own projection, which is what the room was served.
+   *  Older payloads omit it, so both of these stay optional. */
+  statement_md?: string;
+  samples?: { label?: string; input: string; output: string }[];
 };
 
 export type ContestStatus =

@@ -17,7 +17,13 @@ import {
   Trash2,
   Megaphone,
 } from "lucide-react";
-import type { Contest, ContestSubmission, Problem } from "@/lib/orgTypes";
+import type {
+  Contest,
+  ContestProblem,
+  ContestSubmission,
+  Problem,
+} from "@/lib/orgTypes";
+import { ContestProblemModal } from "./ContestProblemModal";
 import { formatWhen, relativeWhen, statusClass } from "@/lib/orgTypes";
 import { verdictClassLight } from "@/lib/contestTypes";
 import { invalidate } from "@/lib/client/useApiQuery";
@@ -1305,6 +1311,9 @@ function ProblemsTab({
   onChange: () => void;
 }) {
   const [adding, setAdding] = useState(false);
+  // Staff read the statement far more often than they edit the row, so the
+  // title opens what the room was served.
+  const [preview, setPreview] = useState<ContestProblem | null>(null);
 
   return (
     <div>
@@ -1356,7 +1365,15 @@ function ProblemsTab({
                   <td className="px-4 py-3 font-semibold text-slate-900">
                     {p.label}
                   </td>
-                  <td className="px-4 py-3 text-slate-700">{p.title}</td>
+                  <td className="px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => setPreview(p)}
+                      className="text-left text-slate-700 underline decoration-slate-300 underline-offset-2 hover:text-slate-900 hover:decoration-slate-900"
+                    >
+                      {p.title}
+                    </button>
+                  </td>
                   <td className="px-4 py-3 text-slate-500">
                     {p.time_limit_ms ? `${p.time_limit_ms} ms` : "default"} ·{" "}
                     {p.memory_limit_mb ? `${p.memory_limit_mb} MB` : "default"}
@@ -1376,6 +1393,12 @@ function ProblemsTab({
             </tbody>
           </table>
         </div>
+      )}
+      {preview && (
+        <ContestProblemModal
+          problem={preview}
+          onClose={() => setPreview(null)}
+        />
       )}
     </div>
   );

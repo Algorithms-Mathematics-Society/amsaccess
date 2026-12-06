@@ -2,6 +2,8 @@ import { extractMath } from "@/lib/katex-render";
 
 type MarkdownPreviewProps = {
   value: string;
+  /** The authoring surfaces are dark; the org console is not. */
+  tone?: "dark" | "light";
 };
 
 function escapeHtml(value: string) {
@@ -121,13 +123,20 @@ function renderMarkdown(value: string) {
   return html.join("\n");
 }
 
-export function MarkdownPreview({ value }: MarkdownPreviewProps) {
+export function MarkdownPreview({
+  value,
+  tone = "dark",
+}: MarkdownPreviewProps) {
   // Pull math out before the markdown pass (so `$` survives escaping), then
   // re-inject the rendered KaTeX into the final HTML.
   const { masked, reinject } = extractMath(value || "");
   return (
     <div
-      className="markdown-preview rounded border border-white/10 bg-black/25 p-4 text-sm leading-relaxed text-white/75"
+      className={
+        tone === "light"
+          ? "markdown-preview markdown-preview-light text-sm leading-relaxed text-slate-700"
+          : "markdown-preview rounded border border-white/10 bg-black/25 p-4 text-sm leading-relaxed text-white/75"
+      }
       dangerouslySetInnerHTML={{ __html: reinject(renderMarkdown(masked)) }}
     />
   );
