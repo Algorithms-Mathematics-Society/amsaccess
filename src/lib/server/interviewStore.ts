@@ -1,9 +1,15 @@
 import { Redis } from "@upstash/redis";
 import { INTERVIEW_SLOTS, LANES, type InterviewSlot, type Lane } from "./interviewSlots.ts";
 
-// Redis when Upstash env is set. Otherwise module-level Maps: per-instance
-// only, so real deployments must set UPSTASH_REDIS_REST_URL/TOKEN.
-const memory = new Map<string, string>();
+// Redis when Upstash env is set. Otherwise an in-memory Map: per-instance
+// only, so real deployments must set UPSTASH_REDIS_REST_URL/TOKEN. Hung off
+// globalThis (like rateLimit.ts) so it survives dev module reloads and isn't
+// re-created per module instance.
+declare global {
+  // eslint-disable-next-line no-var
+  var __amsFinalsStore: Map<string, string> | undefined;
+}
+const memory = (globalThis.__amsFinalsStore ??= new Map<string, string>());
 
 let redis: Redis | null = null;
 function client(): Redis | null {
