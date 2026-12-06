@@ -43,13 +43,26 @@ function inlineMarkdown(value: string) {
     .replace(/`([^`]+)`/g, '<code class="rounded bg-white/10 px-1 py-0.5">$1</code>');
 }
 
+/** A GFM table divider, the `|---|---|` under the header row. */
+function isTableDivider(line: string) {
+  const t = line.trim();
+  if (!t.includes("-") || !t.includes("|")) return false;
+  return /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/.test(t);
+}
+
+function tableCells(line: string) {
+  const t = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  return t.split("|").map((cell) => cell.trim());
+}
+
 function renderMarkdown(value: string) {
   const lines = escapeHtml(value || "Nothing to preview yet.").split("\n");
   const html: string[] = [];
   let inCode = false;
   let listOpen = false;
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
     if (line.trim().startsWith("```")) {
       if (listOpen) {
         html.push("</ul>");
@@ -112,6 +125,35 @@ function renderMarkdown(value: string) {
     if (listOpen) {
       html.push("</ul>");
       listOpen = false;
+    }
+
+    // A table is the one block here that needs the line below it: a row is
+    // only a row because a divider follows. Statements lean on these for
+    // field and error tables, and without this they rendered as pipes.
+    if (
+      line.includes("|") &&
+      i + 1 < lines.length &&
+      isTableDivider(lines[i + 1])
+    ) {
+      const head = tableCells(line);
+      const body: string[][] = [];
+      let j = i + 2;
+      while (j < lines.length && lines[j].includes("|") && lines[j].trim()) {
+        body.push(tableCells(lines[j]));
+        j += 1;
+      }
+      html.push('<table class="my-3 w-full text-left">');
+      html.push("<thead><tr>");
+      for (const cell of head) html.push(`<th>${inlineMarkdown(cell)}</th>`);
+      html.push("</tr></thead><tbody>");
+      for (const row of body) {
+        html.push("<tr>");
+        for (const cell of row) html.push(`<td>${inlineMarkdown(cell)}</td>`);
+        html.push("</tr>");
+      }
+      html.push("</tbody></table>");
+      i = j - 1;
+      continue;
     }
 
     html.push(`<p>${inlineMarkdown(line)}</p>`);
