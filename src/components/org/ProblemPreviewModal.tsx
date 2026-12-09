@@ -116,9 +116,24 @@ export function ProblemPreviewModal({
   const sections = useMemo(() => splitProblemDescription(markdown), [markdown]);
   const tabs = useMemo(() => getAvailableProblemTabs(sections), [sections]);
   const tab = tabs.includes(selectedTab) ? selectedTab : "statement";
+  // A statement image is a path relative to the statement ("figure.png"),
+  // stored as an asset at "statement/figure.png" and served by its hash.
+  const assets = projection?.assets;
+  const resolveImage = useCallback(
+    (path: string) => {
+      const clean = path.replace(/^\.\//, "");
+      const asset = (assets ?? []).find(
+        (a) => a.path === clean || a.path === `statement/${clean}`,
+      );
+      return asset
+        ? `/api/org/problems/${problem.uid}/versions/${versionUid}/assets/${asset.sha256}`
+        : null;
+    },
+    [assets, problem.uid, versionUid],
+  );
   const bodyHtml = useMemo(
-    () => renderStatementHtml(sections[tab]),
-    [sections, tab],
+    () => renderStatementHtml(sections[tab], resolveImage),
+    [sections, tab, resolveImage],
   );
 
   useEffect(() => {

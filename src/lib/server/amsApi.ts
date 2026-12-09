@@ -345,3 +345,50 @@ export async function downloadFromAmsApi(
     },
   });
 }
+
+/**
+ * A binary GET (a statement image), passed through byte for byte.
+ *
+ * `downloadFromAmsApi` reads the body as text, which is right for CSV and
+ * corrupts a PNG. Only the content type and caching travel with it.
+ */
+export async function binaryFromAmsApi(
+  path: string,
+  subject: string | null,
+  timeoutMs = 20_000,
+): Promise<NextResponse> {
+  const secret = process.env.AMS_INTERNAL_API_SECRET ?? "";
+  if (!secret) {
+    return NextResponse.json({ error: "Server is not configured." }, { status: 503 });
+  }
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${secret}`,
+    "X-Request-ID": crypto.randomUUID(),
+  };
+  if (subject) headers["X-Auth-Subject"] = subject;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${baseUrl()}${path}`, {
+      headers,
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return NextResponse.json({ error: "Not found." }, { status: res.status });
+    }
+    const body = await res.arrayBuffer();
+    return new NextResponse(body, {
+      status: 200,
+      headers: {
+        "Content-Type": res.headers.get("content-type") ?? "application/octet-stream",
+        "Cache-Control": "private, max-age=86400, immutable",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch {
+    return NextResponse.json({ error: "Cannot reach the API." }, { status: 502 });
+  } finally {
+    clearTimeout(timer);
+  }
+}
