@@ -39,8 +39,11 @@ test("meet links validate http(s)", async () => {
 test("eligibility: normalizes, matches, and fails closed when empty", async () => {
   const { setEligible, getEligible, isEligible } = await import("./interviewStore.ts");
   assert.equal(await isEligible("a@x.com"), false);
-  await setEligible([" A@X.com ", "a@x.com", "b@y.org", "", "nope"]);
-  assert.deepEqual(await getEligible(), ["a@x.com", "b@y.org"]);
+  // A finalist is known by their slip's login id, not an email, so a bare
+  // id ("ams-0412") is kept; blanks and anything with whitespace are not.
+  await setEligible([" A@X.com ", "a@x.com", "b@y.org", "", "AMS-0412", "two words"]);
+  assert.deepEqual(await getEligible(), ["a@x.com", "ams-0412", "b@y.org"]);
+  assert.equal(await isEligible("ams-0412"), true);
   assert.equal(await isEligible("A@x.com"), true);
   assert.equal(await isEligible("c@z.com"), false);
   assert.equal(await isEligible(null), false);
