@@ -27,6 +27,10 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ uid: stri
     freeze_minutes_before_end?: number;
     judge_instances?: number;
     expected_candidates?: number;
+    scoring_mode?: "ams" | "icpc" | "ioi";
+    penalty_minutes?: number;
+    /** An empty list resets to the platform default set. */
+    languages?: string[];
   };
   try {
     body = await request.json();

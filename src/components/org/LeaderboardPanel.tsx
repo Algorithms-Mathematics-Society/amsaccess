@@ -39,6 +39,8 @@ type Cell = {
   partial: number;
   penalty_minutes: number;
   solved_at_minutes: number | null;
+  /** IOI contests: best points on this problem. */
+  score?: number;
 };
 
 type Row = {
@@ -55,6 +57,7 @@ type Row = {
 
 type Scoreboard = {
   contest_uid: string;
+  scoring_mode?: string;
   frozen: boolean;
   generated_at: string;
   rows: Row[];
@@ -389,7 +392,10 @@ function LeaderboardContent({
                       </td>
                       {problemLabels.map((label) => (
                         <td key={label} className="px-3 py-2 text-center">
-                          <ProblemCell cell={row.cells[label]} />
+                          <ProblemCell
+                            cell={row.cells[label]}
+                            ioi={board.scoring_mode === "ioi"}
+                          />
                         </td>
                       ))}
                     </tr>
@@ -417,9 +423,26 @@ function LeaderboardContent({
  * count, so a row of 7s on one column says the problem is wrong long before
  * anybody files a complaint.
  */
-function ProblemCell({ cell }: { cell: Cell | undefined }) {
+function ProblemCell({ cell, ioi = false }: { cell: Cell | undefined; ioi?: boolean }) {
   if (!cell || (cell.attempts === 0 && !cell.solved)) {
     return <span className="text-slate-300">·</span>;
+  }
+  if (ioi) {
+    // IOI: the points are the result; attempts are context.
+    return (
+      <span className="inline-flex flex-col leading-tight">
+        <span
+          className={`font-medium tabular-nums ${
+            cell.solved ? "text-emerald-700" : (cell.score ?? 0) > 0 ? "text-amber-700" : "text-red-600"
+          }`}
+        >
+          {cell.score ?? 0}
+        </span>
+        <span className="text-[11px] text-slate-400 tabular-nums">
+          {cell.attempts} {cell.attempts === 1 ? "try" : "tries"}
+        </span>
+      </span>
+    );
   }
   if (cell.solved) {
     return (

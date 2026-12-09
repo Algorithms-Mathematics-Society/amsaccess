@@ -30,6 +30,20 @@ export type ProblemProjection = {
   >;
   assets?: { path: string; content_type: string; sha256: string; size_bytes: number }[];
   starter?: { filename?: string; source?: string };
+  /** "cp" for a Polygon problem judged by cp-judge. */
+  judge?: string;
+  cp?: {
+    interactive?: boolean;
+    input_file?: string;
+    output_file?: string;
+    test_count?: number;
+    sample_count?: number;
+    subtasks?: { name: string; points: number | null; tests: number[] | number; dependencies?: string[] }[];
+    max_score?: number;
+    time_limit_ms?: number;
+    memory_limit_mb?: number;
+    languages?: { id: string; name: string; time_limit_ms: number }[];
+  };
 };
 
 /**

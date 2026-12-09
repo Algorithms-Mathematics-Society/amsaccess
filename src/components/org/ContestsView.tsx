@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { Contest } from "@/lib/orgTypes";
 import { formatWhen, relativeWhen, statusClass } from "@/lib/orgTypes";
+import { ContestFormatFields, DEFAULT_FORMAT, type ContestFormat } from "./ContestFormatFields";
 
 async function json<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({}));
@@ -396,6 +397,7 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
   // that needs. Judges is an override for when they want to say exactly.
   const [expected, setExpected] = useState("");
   const [practice, setPractice] = useState(false);
+  const [format, setFormat] = useState<ContestFormat>(DEFAULT_FORMAT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -421,6 +423,9 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
             judge_instances: judges.trim() === "" ? 0 : Number(judges),
             expected_candidates: expected.trim() === "" ? 0 : Number(expected),
             is_practice: practice,
+            scoring_mode: format.scoring_mode,
+            penalty_minutes: format.penalty_minutes,
+            languages: format.languages,
           }),
         }),
       );
@@ -560,6 +565,8 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
           </p>
         </div>
       </div>
+
+      <ContestFormatFields value={format} onChange={setFormat} idPrefix="new-contest" />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex items-center gap-2 text-sm text-slate-700">

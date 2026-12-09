@@ -13,7 +13,94 @@ export type ProblemVersion = {
   notes: string;
   has_package: boolean;
   created_at: string;
+  /** "cxxprobe" for a .cxxpkg, "cp" for a Polygon package judged by cp-judge. */
+  judge_kind?: "cxxprobe" | "cp" | string;
+  /** cp only. Contestants can submit only once this is "ready". */
+  build_status?: CpBuildStatus | null;
+  build_report?: CpBuildReport | null;
+  cp?: CpInfo | null;
 };
+
+export type CpBuildStatus = "pending" | "building" | "ready" | "failed" | string;
+
+export type CpSubtask = {
+  name: string;
+  points: number | null;
+  tests: number[] | number;
+  dependencies?: string[];
+  policy?: string;
+};
+
+export type CpInfo = {
+  interactive: boolean;
+  input_file: string;
+  output_file: string;
+  test_count: number;
+  sample_count: number;
+  subtasks: CpSubtask[];
+  max_score: number;
+  time_limit_ms: number;
+  memory_limit_mb: number;
+};
+
+export type CpSolutionCheck = {
+  name: string;
+  tag: string;
+  language: string;
+  verdict: string;
+  expected?: string[];
+  ok: boolean | null;
+  failed_test?: number | null;
+  max_time_ms?: number;
+  max_memory_kb?: number;
+  score?: number;
+  max_score?: number;
+  note?: string;
+};
+
+export type CpBuildReport = {
+  ok: boolean;
+  errors: string[];
+  warnings: string[];
+  tests?: number;
+  samples?: number;
+  interactive?: boolean;
+  answers_generated?: number;
+  max_score?: number;
+  solutions?: CpSolutionCheck[];
+  duration_s?: number;
+};
+
+/** Languages a Polygon (cp) problem can be solved in. Mirrors ams-api. */
+export const CP_LANGUAGES: { id: string; name: string; note?: string }[] = [
+  { id: "cpp17", name: "C++17 (GCC 13)" },
+  { id: "cpp20", name: "C++20 (GCC 13)" },
+  { id: "cpp23", name: "C++23 (GCC 13)" },
+  { id: "c", name: "C17 (GCC 13)" },
+  { id: "python3", name: "Python 3.12", note: "3x time limit" },
+  { id: "pypy3", name: "PyPy 3", note: "2x time limit" },
+  { id: "java21", name: "Java 21", note: "1.5x time limit" },
+];
+
+export type ScoringMode = "ams" | "icpc" | "ioi";
+
+export const SCORING_MODES: { id: ScoringMode; name: string; blurb: string }[] = [
+  {
+    id: "ams",
+    name: "AMS classic",
+    blurb: "Weighted score, then solved, then partial credit, then penalty.",
+  },
+  {
+    id: "icpc",
+    name: "ICPC",
+    blurb: "Solved count, then penalty time. A wrong attempt adds penalty minutes.",
+  },
+  {
+    id: "ioi",
+    name: "IOI",
+    blurb: "Subtask points; each problem keeps its best submission. Ties go to whoever got there first.",
+  },
+];
 
 /** A person in the directory — one row however many contests they enter. */
 export type Student = {
@@ -72,6 +159,15 @@ export type PackageInspection = {
   has_generator: boolean;
   symbolic_rules: number;
   warnings: string[];
+  /** "polygon" when the zip is a Polygon full package. */
+  kind?: "cxxpkg" | "polygon" | string;
+  interactive?: boolean;
+  sample_count?: number;
+  subtasks?: CpSubtask[];
+  max_score?: number;
+  input_file?: string;
+  output_file?: string;
+  image_count?: number;
 };
 
 export type ContestProblem = {
@@ -86,6 +182,10 @@ export type ContestProblem = {
    *  Older payloads omit it, so both of these stay optional. */
   statement_md?: string;
   samples?: { label?: string; input: string; output: string }[];
+  judge_kind?: string;
+  build_status?: CpBuildStatus | null;
+  interactive?: boolean;
+  max_score?: number;
 };
 
 export type ContestStatus =
@@ -110,6 +210,10 @@ export type Contest = {
   judge_instances: number | null;
   /** Null when no estimate was given, leaving the roster as the only headcount. */
   expected_candidates: number | null;
+  scoring_mode?: ScoringMode | string;
+  penalty_minutes?: number;
+  /** Polygon problems only; null means the platform default set. */
+  languages?: string[] | null;
 };
 
 export type ContestSubmission = {

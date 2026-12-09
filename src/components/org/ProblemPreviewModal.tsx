@@ -156,7 +156,10 @@ export function ProblemPreviewModal({
   }, []);
 
   const limits = projection?.limits ?? {};
-  const wallMs = limits.wall_time_ms ?? 0;
+  const cp = projection?.judge === "cp" ? projection.cp ?? {} : null;
+  // A Polygon limit is CPU time, the number the statement promises; the
+  // wall clock is only a backstop against a solution that sleeps.
+  const wallMs = cp ? limits.cpu_time_ms ?? cp.time_limit_ms ?? 0 : limits.wall_time_ms ?? 0;
   const memoryMb = limits.memory_mb ?? 0;
 
   const samples = projection?.samples ?? [];
@@ -271,10 +274,17 @@ export function ProblemPreviewModal({
                 value={memoryMb ? `${memoryMb} MB` : "not set"}
               />
               <Fact
-                label="Language"
-                value={`${projection.language ?? "cpp"} · ${projection.standard ?? "c++23"}`}
+                label={cp ? "Type" : "Language"}
+                value={
+                  cp
+                    ? `${cp.interactive ? "Interactive" : "Standard"} · ${
+                        cp.max_score ? `${cp.max_score} pts` : "pass / fail"
+                      }`
+                    : `${projection.language ?? "cpp"} · ${projection.standard ?? "c++23"}`
+                }
               />
             </div>
+            {cp && <CpFacts cp={cp} />}
 
             {projection.backfilled && (
               <div className="flex items-start justify-between gap-3 border-b border-amber-200 bg-amber-50 px-6 py-2.5 text-xs text-amber-800">
@@ -342,10 +352,47 @@ export function ProblemPreviewModal({
               </div>
             )}
 
-            <Families families={projection.families} />
+            {!cp && <Families families={projection.families} />}
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** What a candidate on a Polygon problem is told beyond the statement. */
+function CpFacts({ cp }: { cp: NonNullable<ProblemProjection["cp"]> }) {
+  const subtasks = (cp.subtasks ?? []).filter((g) => g.points);
+  return (
+    <div className="space-y-2 border-b border-slate-200 px-6 py-3 text-xs text-slate-600">
+      <p>
+        {cp.test_count ?? 0} tests, {cp.sample_count ?? 0} shown as samples.
+        {cp.input_file ? ` Reads ${cp.input_file}.` : ""}
+        {cp.output_file ? ` Writes ${cp.output_file}.` : ""}
+        {cp.interactive
+          ? " Interactive: the solution talks to the judge's interactor and must flush after every line."
+          : ""}
+      </p>
+      {subtasks.length > 0 && (
+        <table className="w-full max-w-sm text-left">
+          <thead className="text-slate-400">
+            <tr>
+              <th className="py-0.5 pr-3 font-normal">Subtask</th>
+              <th className="py-0.5 pr-3 font-normal">Points</th>
+              <th className="py-0.5 font-normal">Needs</th>
+            </tr>
+          </thead>
+          <tbody>
+            {subtasks.map((g) => (
+              <tr key={g.name} className="border-t border-slate-100">
+                <td className="py-0.5 pr-3">{g.name}</td>
+                <td className="py-0.5 pr-3 tabular-nums">{g.points}</td>
+                <td className="py-0.5">{(g.dependencies ?? []).join(", ") || "none"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }

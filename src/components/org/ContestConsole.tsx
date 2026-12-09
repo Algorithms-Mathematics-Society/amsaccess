@@ -12,6 +12,7 @@ import {
   Send,
   Loader2,
   CalendarClock,
+  Trophy,
   RefreshCw,
   Download,
   Trash2,
@@ -55,6 +56,8 @@ import {
   type ContestReadResource,
 } from "@/lib/client/contestReads";
 import { ContestOverview } from "./ContestOverview";
+import { ContestFormatFields, type ContestFormat } from "./ContestFormatFields";
+import { SCORING_MODES, type ScoringMode } from "@/lib/orgTypes";
 
 const loadTeamRound = () => import("./TeamRoundPanel");
 const TeamRoundPanel = dynamic(
@@ -725,6 +728,10 @@ function ContestContent({ contestUid }: { contestUid: string }) {
                 contest={contest}
                 onChanged={refreshContestAfterWrite}
               />
+              <FormatSettings
+                contest={contest}
+                onChanged={refreshContestAfterWrite}
+              />
             </div>
           </div>
 
@@ -1017,6 +1024,103 @@ function ContestContent({ contestUid }: { contestUid: string }) {
  * is creating another one — orphaning the invite code, the roster, and any
  * problems already attached.
  */
+/** Format, penalty and languages after creation.
+ *
+ * Changing the format of a running contest re-ranks everyone at once, so it
+ * is allowed (fixing a mistake is exactly when it is needed) but confirmed.
+ */
+function FormatSettings({ contest, onChanged }: { contest: Contest; onChanged: () => void }) {
+  const initial: ContestFormat = {
+    scoring_mode: ((contest.scoring_mode as ScoringMode) || "ams") as ScoringMode,
+    penalty_minutes: contest.penalty_minutes ?? 20,
+    languages: contest.languages ?? [],
+  };
+  const [open, setOpen] = useState(false);
+  const [format, setFormat] = useState<ContestFormat>(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [dialog, confirm] = useConfirm();
+  const label = SCORING_MODES.find((m) => m.id === initial.scoring_mode)?.name ?? "AMS classic";
+
+  async function save() {
+    if (
+      contest.status === "running" &&
+      format.scoring_mode !== initial.scoring_mode &&
+      !(await confirm({
+        title: "Change the format of a running contest?",
+        body: "Every row on the leaderboard is recomputed under the new rules at once.",
+        confirmLabel: "Change format",
+      }))
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await json(
+        await fetch(`/api/org/contests/${contest.uid}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            scoring_mode: format.scoring_mode,
+            penalty_minutes: format.penalty_minutes,
+            languages: format.languages,
+          }),
+        }),
+      );
+      setOpen(false);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the format.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setFormat(initial);
+          setOpen(true);
+        }}
+        className="inline-flex min-h-[24px] items-center gap-1.5 rounded px-2 py-0.5 text-xs text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 [@media(pointer:coarse)]:min-h-[44px]"
+        title="Scoring format and languages"
+      >
+        <Trophy className="h-3.5 w-3.5" />
+        {label}
+        {initial.scoring_mode === "icpc" ? ` · ${initial.penalty_minutes} min penalty` : ""}
+      </button>
+    );
+  }
+
+  return (
+    <div className="w-full max-w-2xl rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <ContestFormatFields value={format} onChange={setFormat} idPrefix={`fmt-${contest.uid}`} />
+      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      <div className="mt-3 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={save}
+          disabled={busy}
+          className="rounded bg-slate-900 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-40"
+        >
+          {busy ? "Saving…" : "Save format"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="rounded px-2.5 py-1 text-xs text-slate-500 hover:text-slate-900"
+        >
+          Cancel
+        </button>
+      </div>
+      {dialog}
+    </div>
+  );
+}
+
 function Reschedule({
   contest,
   onChanged,
