@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApiQuery, invalidate } from "@/lib/client/useApiQuery";
 import { SkeletonText } from "@/components/org/Skeleton";
 import {
@@ -17,6 +17,8 @@ import type { PackageInspection, Problem } from "@/lib/orgTypes";
 import { TopicPicker } from "./TopicPicker";
 import { ProblemPreviewModal } from "./ProblemPreviewModal";
 import { formatWhen } from "@/lib/orgTypes";
+import { CpVersionStatus } from "./CpVersionStatus";
+import { INSPECTABLE_BYTES, uploadPolygonPackage } from "@/lib/client/polygonUpload";
 
 async function json<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({}));
@@ -31,6 +33,19 @@ export function ProblemsView({ embedded = false }: { embedded?: boolean } = {}) 
   const { data: problems, error, refresh } = useApiQuery<Problem[]>(url, () =>
     fetch(url, { cache: "no-store" }).then((res) => json<Problem[]>(res)), { staleMs: 0 });
   const load = () => { invalidate("/api/org/problems"); return refresh(); };
+
+  // A Polygon version is verified on the judge after upload, which takes
+  // from a few seconds to a few minutes. Poll while any is in flight so the
+  // setter sees the verdict arrive without reloading.
+  const verifying = (problems ?? []).some((p) =>
+    p.versions.some((v) => v.judge_kind === "cp" && (v.build_status === "pending" || v.build_status === "building")),
+  );
+  useEffect(() => {
+    if (!verifying) return;
+    const timer = window.setInterval(() => void load(), 5000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verifying]);
 
   return (
     // The tabs above already supply the page padding; doubling it here
@@ -75,7 +90,8 @@ export function ProblemsView({ embedded = false }: { embedded?: boolean } = {}) 
           <p className="mt-3 text-sm font-medium text-slate-700">No problems yet</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
             Create one, then upload a <code className="rounded bg-slate-100 px-1">.cxxpkg</code>{" "}
-            built with <code className="rounded bg-slate-100 px-1">cxxprobe package</code>.
+            built with <code className="rounded bg-slate-100 px-1">cxxprobe package</code>, or a
+            Polygon package (Package, then Full, linux) for a competitive programming problem.
           </p>
         </div>
       )}
@@ -241,6 +257,9 @@ function ProblemCard({ problem, onChange }: { problem: Problem; onChange: () => 
                 onDone={onChange}
                 compact
               />
+              {v.judge_kind === "cp" && (
+                <CpVersionStatus problemUid={problem.uid} version={v} onChange={onChange} />
+              )}
               {v.notes && (
                 <p className="w-full text-xs text-amber-700" title={v.notes}>
                   {v.notes}
@@ -271,13 +290,34 @@ function PackageUploader({
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<PackageInspection | null>(null);
   const [phase, setPhase] = useState<"idle" | "inspecting" | "uploading">("idle");
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
+  const polygon = preview?.kind === "polygon";
 
   async function choose(f: File | null) {
     setFile(f);
     setPreview(null);
     setError("");
     if (!f) return;
+
+    if (f.size > INSPECTABLE_BYTES && f.name.toLowerCase().endsWith(".zip")) {
+      // Too large for a dry run through this site. The API reads it in full
+      // once it is in storage and the judge verifies it, so nothing is lost
+      // by skipping the preview; the setter just learns the details after.
+      setPreview({
+        kind: "polygon",
+        problem_name: f.name.replace(/\.zip$/i, ""),
+        time_limit_ms: 0,
+        memory_limit_mb: 0,
+        testcase_count: 0,
+        has_checker: true,
+        has_validator: false,
+        has_generator: false,
+        symbolic_rules: 0,
+        warnings: [],
+      });
+      return;
+    }
 
     setPhase("inspecting");
     try {
@@ -299,13 +339,18 @@ function PackageUploader({
   async function commit() {
     if (!file) return;
     setPhase("uploading");
+    setProgress(0);
     setError("");
     try {
-      const form = new FormData();
-      form.append("package", file);
-      await json(
-        await fetch(`/api/org/problems/${problemUid}/versions`, { method: "POST", body: form }),
-      );
+      if (polygon) {
+        await uploadPolygonPackage(problemUid, file, setProgress);
+      } else {
+        const form = new FormData();
+        form.append("package", file);
+        await json(
+          await fetch(`/api/org/problems/${problemUid}/versions`, { method: "POST", body: form }),
+        );
+      }
       setFile(null);
       setPreview(null);
       if (inputRef.current) inputRef.current.value = "";
@@ -351,7 +396,42 @@ function PackageUploader({
 
       {preview && file && (
         <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
-          <p className="font-medium text-slate-800">{preview.problem_name || file.name}</p>
+          <p className="flex items-center gap-2 font-medium text-slate-800">
+            {preview.problem_name || file.name}
+            {polygon && (
+              <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-xs font-medium text-indigo-700">
+                Polygon
+              </span>
+            )}
+          </p>
+          {polygon && preview.testcase_count === 0 ? (
+            <p className="mt-2 text-xs text-slate-600">
+              {(file.size / 1048576).toFixed(1)} MB. Large packages go straight to storage; the
+              statement, limits and tests are read after upload, and the judge then verifies the
+              checker, every test and every tagged solution.
+            </p>
+          ) : polygon ? (
+            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
+              <Fact label="Tests" value={`${preview.testcase_count} (${preview.sample_count ?? 0} samples)`} />
+              <Fact label="Limits" value={`${preview.time_limit_ms} ms · ${preview.memory_limit_mb} MB`} />
+              <Fact label="Type" value={preview.interactive ? "interactive" : "standard"} />
+              <Fact
+                label="Scoring"
+                value={
+                  preview.max_score
+                    ? `${preview.max_score} pts in ${(preview.subtasks ?? []).filter((g) => g.points).length} subtasks`
+                    : "pass / fail"
+                }
+              />
+              {(preview.input_file || preview.output_file) && (
+                <Fact
+                  label="Files"
+                  value={`${preview.input_file || "stdin"} → ${preview.output_file || "stdout"}`}
+                />
+              )}
+              {!!preview.image_count && <Fact label="Images" value={String(preview.image_count)} />}
+            </dl>
+          ) : (
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
             <Fact label="Testcases" value={String(preview.testcase_count)} />
             <Fact
@@ -369,6 +449,7 @@ function PackageUploader({
             )}
             {preview.has_generator && <Fact label="Generators" value="yes" />}
           </dl>
+          )}
 
           {preview.warnings.length > 0 && (
             <ul className="mt-3 space-y-1">
@@ -393,7 +474,13 @@ function PackageUploader({
               ) : (
                 <CheckCircle2 className="h-3.5 w-3.5" />
               )}
-              {phase === "uploading" ? "Uploading…" : "Create version"}
+              {phase === "uploading"
+                ? polygon && progress < 1
+                  ? `Uploading ${Math.round(progress * 100)}%`
+                  : polygon
+                    ? "Reading package…"
+                    : "Uploading…"
+                : "Create version"}
             </button>
             <button
               type="button"

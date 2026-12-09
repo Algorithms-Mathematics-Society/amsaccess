@@ -20,7 +20,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
 
   const file = form.get("package");
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: "Choose a .cxxpkg file." }, { status: 400 });
+    return NextResponse.json({ error: "Choose a .cxxpkg or a Polygon package (.zip)." }, { status: 400 });
   }
   if (file.size === 0) {
     return NextResponse.json({ error: "That file is empty." }, { status: 400 });
