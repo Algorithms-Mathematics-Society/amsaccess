@@ -45,8 +45,11 @@ export function useTeamRoster(contestUid: string, enabled = true) {
         { cache: "no-store" },
       );
       if (!response.ok) {
-        // 404 is the ordinary answer for a contest with no team round.
-        setTeams([]);
+        // 404 is the ordinary answer for a contest with no team round. Any
+        // other refusal is a read that failed, not a contest without teams:
+        // the last good list stays, or the Team column, its filter and the
+        // people it was showing all vanish on one bad poll.
+        if (response.status === 404) setTeams([]);
         setError(response.status === 404 ? "" : "Teams could not be read.");
         setLoaded(true);
         return;

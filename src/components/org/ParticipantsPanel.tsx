@@ -2039,6 +2039,14 @@ const RosterTable = memo(function RosterTable({
           failure.
         </p>
       )}
+      {teamRoster.error && (
+        <p role="status" className="mb-2 text-xs text-amber-700">
+          {teamRoster.error}
+          {teamRoster.any
+            ? " Showing the last team list."
+            : " Reload to see who is on which team."}
+        </p>
+      )}
       <div className="mb-2 flex items-center justify-between gap-3 text-xs text-slate-600">
         <span>
           View: {ROSTER_VIEWS.find(([key]) => key === view)?.[1]} · Chip counts
