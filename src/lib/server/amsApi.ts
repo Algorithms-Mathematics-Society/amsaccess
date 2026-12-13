@@ -378,10 +378,22 @@ export async function binaryFromAmsApi(
       return NextResponse.json({ error: "Not found." }, { status: res.status });
     }
     const body = await res.arrayBuffer();
+    // These bytes came out of an uploaded package and are served from the
+    // console's own origin. An image type is kept so the preview's <img>
+    // renders it; anything else is a download. An SVG is an image in an
+    // <img> and a script-running document in its own tab, so it and anything
+    // unrecognised are attachments: a subresource load ignores that, a
+    // navigation saves the file instead of opening it. The sandboxing CSP
+    // for this path is set in next.config.mjs, whose headers replace any
+    // CSP set here.
+    const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+    const image = /^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(type);
+    const inline = image && type !== "image/svg+xml";
     return new NextResponse(body, {
       status: 200,
       headers: {
-        "Content-Type": res.headers.get("content-type") ?? "application/octet-stream",
+        "Content-Type": image ? type : "application/octet-stream",
+        ...(inline ? {} : { "Content-Disposition": "attachment" }),
         "Cache-Control": "private, max-age=86400, immutable",
         "X-Content-Type-Options": "nosniff",
       },

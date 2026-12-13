@@ -16,13 +16,27 @@ const MAX_AGE_SECONDS = 12 * 60 * 60;
 export type Finalist = { uid: string; loginId: string; displayName: string };
 
 function signingKey(): string {
+  // `||`, not `??`: a secret set to the empty string is no secret.
   return (
-    process.env.AMS_SESSION_SECRET ?? process.env.AMS_INTERNAL_API_SECRET ?? ""
+    process.env.AMS_SESSION_SECRET || process.env.AMS_INTERNAL_API_SECRET || ""
   );
 }
 
-function sign(value: string): string {
-  return createHmac("sha256", signingKey()).update(value).digest("base64url");
+/** Null when there is no key: an HMAC under the empty string is one anybody
+ *  can compute, so without a key nothing is minted and nothing verifies.
+ *
+ *  The staff cookie is `<subject>.<expiry>.<signature>` under this same key,
+ *  the same shape as this one. Signed bare, a finalist's value pasted into
+ *  the staff cookie verified there as a session whose subject was the
+ *  payload. The prefix carries dots, which a staff subject cannot, so no
+ *  value the staff parser accepts can be signed over these bytes.
+ */
+function sign(value: string): string | null {
+  const key = signingKey();
+  if (!key) return null;
+  return createHmac("sha256", key)
+    .update(`finalist.v1.${value}`)
+    .digest("base64url");
 }
 
 /** `<base64url payload>.<expiry>.<signature>` */
@@ -30,7 +44,9 @@ export function mintFinalistValue(finalist: Finalist): string {
   const expiresAt = Math.floor(Date.now() / 1000) + MAX_AGE_SECONDS;
   const body = Buffer.from(JSON.stringify(finalist)).toString("base64url");
   const payload = `${body}.${expiresAt}`;
-  return `${payload}.${sign(payload)}`;
+  const signature = sign(payload);
+  if (!signature) throw new Error("Finalist sessions need a signing key.");
+  return `${payload}.${signature}`;
 }
 
 export function readFinalistValue(raw: string): Finalist | null {
@@ -39,6 +55,7 @@ export function readFinalistValue(raw: string): Finalist | null {
   const [body, expiry, signature] = parts;
 
   const expected = sign(`${body}.${expiry}`);
+  if (!expected) return null;
   // Constant-time: a timing oracle on the signature is the whole attack.
   const a = Buffer.from(signature);
   const b = Buffer.from(expected);

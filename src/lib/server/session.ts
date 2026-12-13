@@ -25,7 +25,12 @@ function signingKey(): string {
   // Reuses the internal API secret: both are server-side shared secrets with
   // the same blast radius, and one fewer secret to rotate is one fewer to
   // forget. Rotating it invalidates live sessions, which is acceptable.
-  return process.env.AMS_SESSION_SECRET ?? process.env.AMS_INTERNAL_API_SECRET ?? "";
+  //
+  // A session secret that is set but empty or blank is the unset case, not a
+  // key: `??` alone took "" as the key, and an HMAC under the empty string is
+  // one anybody can compute. A non-blank value is used exactly as written.
+  const own = process.env.AMS_SESSION_SECRET;
+  return (own?.trim() ? own : undefined) ?? process.env.AMS_INTERNAL_API_SECRET ?? "";
 }
 
 function sign(value: string): string {

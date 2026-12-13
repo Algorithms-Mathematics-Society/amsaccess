@@ -1,3 +1,12 @@
+import { objectStoreOrigins } from "./scripts/object-store-origins.mjs";
+
+// Exact origins of the bucket a large Polygon package is uploaded to. Read at
+// build time; see scripts/object-store-origins.mjs for the default and for
+// what to set when the deployment's bucket differs.
+const objectStore = objectStoreOrigins(
+  process.env.AMS_OBJECT_STORE_ORIGINS,
+).join(" ");
+
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "on" },
@@ -13,7 +22,10 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://storage.googleapis.com https://*.googleapis.com https://*.amsaccess.com wss://*.amsaccess.com",
+      // The last entries are the package bucket's two exact origins (global
+      // endpoint, and the regional host S3 may redirect to). Never a wildcard
+      // over amazonaws.com: that is every bucket and endpoint anyone runs there.
+      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://storage.googleapis.com https://*.googleapis.com https://*.amsaccess.com wss://*.amsaccess.com ${objectStore}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'"
@@ -72,6 +84,20 @@ const nextConfig = {
       {
         source: "/:path*",
         headers: securityHeaders
+      },
+      // A statement asset is bytes out of an uploaded package, served from
+      // this origin. Later rules replace earlier ones for the same header, so
+      // this swaps the page policy (which allows inline script) for one under
+      // which an SVG opened as a document can run nothing. A CSP set by the
+      // route handler would be replaced by the rule above; it has to be here.
+      {
+        source: "/api/org/problems/:uid/versions/:versionUid/assets/:sha256",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+          }
+        ]
       },
       ...publicRoutes.map((source) => ({
         source,

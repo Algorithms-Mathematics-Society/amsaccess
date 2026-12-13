@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSubject } from "@/lib/server/session";
 import { checkRequestRateLimitAsync } from "@/lib/server/rateLimit";
-import { getFinalistAccess } from "@/lib/server/finalsAccess";
+import { getAccess } from "@/lib/server/finalsAccess";
+import { getFinalist } from "@/lib/server/finalsSession";
 import { claimSlot, getParticipantState } from "@/lib/server/interviewStore";
 
 export const dynamic = "force-dynamic";
@@ -15,28 +16,48 @@ function limited(retryAfter: number) {
 
 const notFinalist = () => NextResponse.json({ error: "You are not on the finalist list." }, { status: 403 });
 
-export async function GET(request: NextRequest) {
+/** Who is calling, as the slot page sees them.
+ *
+ *  The page accepts a finalist's slip session as well as a staff one and keys
+ *  the booking by `access.key`. These handlers must answer to the same two
+ *  identities under the same key, or the page shows slots nobody can book.
+ *  The cookies are read first so an anonymous caller is refused, and a
+ *  signed-in one rate limited, before the allowlist or the API is consulted.
+ */
+async function caller() {
   const subject = await requireSubject();
-  if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  const rl = await checkRequestRateLimitAsync(request, "privateRead", ["finals-interviews"], subject);
+  const finalist = await getFinalist();
+  if (!subject && !finalist) return null;
+  return {
+    limitKey: finalist ? `participant:${finalist.uid}` : `subject:${subject}`,
+    access: () => getAccess(subject),
+  };
+}
+
+export async function GET(request: NextRequest) {
+  const who = await caller();
+  if (!who) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  const rl = await checkRequestRateLimitAsync(request, "privateRead", ["finals-interviews"], who.limitKey);
   if (rl.limited) return limited(rl.retryAfter);
-  if (!(await getFinalistAccess(subject)).eligible) return notFinalist();
-  return NextResponse.json(await getParticipantState(subject));
+  const access = await who.access();
+  if (!access?.eligible) return notFinalist();
+  return NextResponse.json(await getParticipantState(access.key));
 }
 
 export async function POST(request: NextRequest) {
-  const subject = await requireSubject();
-  if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  const rl = await checkRequestRateLimitAsync(request, "orgWrite", ["finals-interviews"], subject);
+  const who = await caller();
+  if (!who) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  const rl = await checkRequestRateLimitAsync(request, "orgWrite", ["finals-interviews"], who.limitKey);
   if (rl.limited) return limited(rl.retryAfter);
 
-  if (!(await getFinalistAccess(subject)).eligible) return notFinalist();
+  const access = await who.access();
+  if (!access?.eligible) return notFinalist();
 
   const body = (await request.json().catch(() => null)) as { slotId?: unknown } | null;
   if (typeof body?.slotId !== "string") {
     return NextResponse.json({ error: "Invalid slot." }, { status: 400 });
   }
-  const result = await claimSlot(subject, body.slotId);
+  const result = await claimSlot(access.key, body.slotId);
   if (result.ok) return NextResponse.json({ ok: true, slotId: result.slotId });
   if (result.reason === "taken") {
     return NextResponse.json({ error: "That slot was just taken — pick another." }, { status: 409 });
