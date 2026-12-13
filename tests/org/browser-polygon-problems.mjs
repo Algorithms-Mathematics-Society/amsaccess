@@ -33,6 +33,19 @@ const problem = (versions) => ({
   tags: [],
   versions,
 });
+const inspection = (name) => ({
+  kind: "cxxprobe",
+  problem_name: name,
+  time_limit_ms: 1000,
+  memory_limit_mb: 256,
+  testcase_count: 3,
+  has_checker: false,
+  has_validator: false,
+  has_generator: false,
+  symbolic_rules: 0,
+  warnings: [],
+});
+
 async function open(handle, storage) {
   const context = await browser.newContext();
   await context.addCookies([
@@ -114,7 +127,67 @@ try {
     await page.context().close();
   });
 
-  // 2. A package too large for a dry run goes from the browser to the
+  // 2. Two packages chosen in quick succession: the first inspection answers
+  // last. The preview must describe the file that Create version will send.
+  await check("a late inspection never replaces the chosen package", async () => {
+    let releaseAlpha;
+    const alphaHeld = new Promise((resolve) => {
+      releaseAlpha = resolve;
+    });
+    let alphaSeen;
+    const alphaArrived = new Promise((resolve) => {
+      alphaSeen = resolve;
+    });
+    const uploads = [];
+    const { page, errors } = await open(async ({ route, u, method, ok }) => {
+      const body = () =>
+        route.request().postDataBuffer()?.toString("latin1") ?? "";
+      if (u.pathname === "/api/org/problems" && method === "GET")
+        return ok([problem([])]);
+      if (u.pathname === "/api/org/problems/inspect" && method === "POST") {
+        if (body().includes('filename="alpha.cxxpkg"')) {
+          alphaSeen();
+          await alphaHeld;
+          return ok(inspection("Alpha package"));
+        }
+        return ok(inspection("Beta package"));
+      }
+      if (
+        u.pathname === `/api/org/problems/${uid}/versions` &&
+        method === "POST"
+      ) {
+        uploads.push(body().includes('filename="beta.cxxpkg"'));
+        return ok(version({}), 201);
+      }
+    });
+    await page.goto(`${base}/org/problems`);
+    await page.getByText("Grid paths").first().waitFor();
+    const input = page.locator(`#pkg-${uid}`);
+    const file = (name) => ({
+      name,
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from(name),
+    });
+    await input.setInputFiles(file("alpha.cxxpkg"));
+    await alphaArrived;
+    await input.setInputFiles(file("beta.cxxpkg"));
+    await page.getByText("Beta package").waitFor();
+    const late = page.waitForResponse(
+      (r) => r.url().endsWith("/api/org/problems/inspect") && r.ok(),
+    );
+    releaseAlpha();
+    await late;
+    await page.waitForTimeout(300);
+    assert.equal(await page.getByText("Alpha package").count(), 0);
+    assert.equal(await page.getByText("Beta package").count(), 1);
+    await page.getByRole("button", { name: "Create version" }).click();
+    await page.getByText("Beta package").waitFor({ state: "detached" });
+    assert.deepEqual(uploads, [true]);
+    assert.deepEqual(errors, []);
+    await page.context().close();
+  });
+
+  // 3. A package too large for a dry run goes from the browser to the
   // presigned S3 POST. The site's own CSP has to let that request leave.
   await check("large Polygon package reaches storage past the CSP", async () => {
     const key = "uploads/polygon/0123456789abcdef0123456789abcdef.zip";

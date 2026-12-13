@@ -293,11 +293,17 @@ function PackageUploader({
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const polygon = preview?.kind === "polygon";
+  // Which choice is current. An inspection takes a while, and a second file
+  // (or Cancel) can be chosen before the first answers; a late answer must
+  // not describe, clear or mislabel the file that Create version will send.
+  const choice = useRef(0);
 
   async function choose(f: File | null) {
+    const turn = ++choice.current;
     setFile(f);
     setPreview(null);
     setError("");
+    setPhase((current) => (current === "inspecting" ? "idle" : current));
     if (!f) return;
 
     if (f.size > INSPECTABLE_BYTES && f.name.toLowerCase().endsWith(".zip")) {
@@ -323,16 +329,16 @@ function PackageUploader({
     try {
       const form = new FormData();
       form.append("package", f);
-      setPreview(
-        await json<PackageInspection>(
-          await fetch("/api/org/problems/inspect", { method: "POST", body: form }),
-        ),
+      const inspected = await json<PackageInspection>(
+        await fetch("/api/org/problems/inspect", { method: "POST", body: form }),
       );
+      if (turn === choice.current) setPreview(inspected);
     } catch (err) {
+      if (turn !== choice.current) return;
       setError(err instanceof Error ? err.message : "Could not read that package.");
       setFile(null);
     } finally {
-      setPhase("idle");
+      if (turn === choice.current) setPhase("idle");
     }
   }
 
