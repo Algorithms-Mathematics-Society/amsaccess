@@ -77,6 +77,20 @@ const nextConfig = {
         source: "/:path*",
         headers: securityHeaders
       },
+      // A statement asset is bytes out of an uploaded package, served from
+      // this origin. Later rules replace earlier ones for the same header, so
+      // this swaps the page policy (which allows inline script) for one under
+      // which an SVG opened as a document can run nothing. A CSP set by the
+      // route handler would be replaced by the rule above; it has to be here.
+      {
+        source: "/api/org/problems/:uid/versions/:versionUid/assets/:sha256",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+          }
+        ]
+      },
       ...publicRoutes.map((source) => ({
         source,
         headers: publicCacheHeaders
