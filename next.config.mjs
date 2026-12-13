@@ -1,3 +1,12 @@
+import { objectStoreOrigins } from "./scripts/object-store-origins.mjs";
+
+// Exact origins of the bucket a large Polygon package is uploaded to. Read at
+// build time; see scripts/object-store-origins.mjs for the default and for
+// what to set when the deployment's bucket differs.
+const objectStore = objectStoreOrigins(
+  process.env.AMS_OBJECT_STORE_ORIGINS,
+).join(" ");
+
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "on" },
@@ -13,11 +22,10 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      // *.amazonaws.com: a large Polygon package goes from the browser straight
-      // to the presigned S3 POST that ams-api signs. The host is the bucket's
-      // virtual-hosted endpoint, global or regional, and S3 may redirect from
-      // one to the other, so no narrower host pattern covers it.
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://storage.googleapis.com https://*.googleapis.com https://*.amsaccess.com wss://*.amsaccess.com https://*.amazonaws.com",
+      // The last entries are the package bucket's two exact origins (global
+      // endpoint, and the regional host S3 may redirect to). Never a wildcard
+      // over amazonaws.com: that is every bucket and endpoint anyone runs there.
+      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://storage.googleapis.com https://*.googleapis.com https://*.amsaccess.com wss://*.amsaccess.com ${objectStore}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'"

@@ -6,7 +6,8 @@ const { chromium } = await import(
 const base = process.env.ORG_TEST_URL || "http://127.0.0.1:3124";
 const uid = "3fbf9cee-8b6e-4872-947f-c52b46bb572e";
 const versionUid = "8a1d3c1e-5f0b-4a43-9d1e-2b6f7c9a0e11";
-const bucket = "https://ams-packages.s3.ap-south-1.amazonaws.com";
+// The host ams-api signs by default; the CSP allows exactly this bucket.
+const bucket = "https://ams-prod-objects.s3.amazonaws.com";
 const browser = await chromium.launch({
   headless: true,
   executablePath:
