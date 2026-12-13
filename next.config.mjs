@@ -13,7 +13,11 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://storage.googleapis.com https://*.googleapis.com https://*.amsaccess.com wss://*.amsaccess.com",
+      // *.amazonaws.com: a large Polygon package goes from the browser straight
+      // to the presigned S3 POST that ams-api signs. The host is the bucket's
+      // virtual-hosted endpoint, global or regional, and S3 may redirect from
+      // one to the other, so no narrower host pattern covers it.
+      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://storage.googleapis.com https://*.googleapis.com https://*.amsaccess.com wss://*.amsaccess.com https://*.amazonaws.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'"
