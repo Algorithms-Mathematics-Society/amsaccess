@@ -54,7 +54,17 @@ export type ProblemProjection = {
  * to the statement. A statement with no headings at all falls back to the
  * whole document, which is why `statement` is never empty.
  */
-export function splitProblemDescription(md: string): Record<ProblemSectionKey, string> {
+/** A statement written on Windows arrives with CRLF. Every block rule below
+ *  matches to the end of a line, and a trailing carriage return defeats it:
+ *  headings and bullets fall through to paragraphs and copied samples carry
+ *  the stray character. The proctor's renderer does not care, so neither
+ *  may the preview. */
+function unixLines(md: string): string {
+  return md.replace(/\r\n?/g, "\n");
+}
+
+export function splitProblemDescription(source: string): Record<ProblemSectionKey, string> {
+  const md = unixLines(source);
   const sections: Record<ProblemSectionKey, string[]> = {
     statement: [],
     examples: [],
@@ -190,7 +200,7 @@ function tableCells(line: string): string[] {
  * difference between checking a statement and transcribing it.
  */
 export function renderStatementHtml(md: string, resolveImage?: ImageResolver): string {
-  const lines = escapeHtml(md || "").split("\n");
+  const lines = escapeHtml(unixLines(md || "")).split("\n");
   const html: string[] = [];
   let inCode = false;
   let code: string[] = [];

@@ -141,3 +141,38 @@ test("table-shaped code stays code, invalid separators stay text, and HTML is es
   assert.ok(!html.includes('href="javascript:'));
   assert.match(html, /&lt;script&gt;/);
 });
+
+test("a statement saved with Windows line endings renders the same blocks", () => {
+  const unix = [
+    "## Input",
+    "",
+    "- first line: `n`",
+    "- second line: the array",
+    "",
+    "| Field | Meaning |",
+    "| --- | --- |",
+    "| n | size |",
+    "",
+    "```",
+    "3",
+    "1 2 3",
+    "```",
+  ].join("\n");
+  const windows = unix.replace(/\n/g, "\r\n");
+  const html = renderStatementHtml(windows);
+  assert.equal(html, renderStatementHtml(unix));
+  assert.match(html, /<h2[^>]*>Input<\/h2>/);
+  assert.equal((html.match(/<li>/g) ?? []).length, 2);
+  // The copy button must hand over the sample without stray carriage returns.
+  assert.match(html, /data-copy-sample="3\n1 2 3"/);
+  assert.doesNotMatch(html, /\r/);
+
+  const sections = splitProblemDescription(
+    "Intro\r\n\r\n## Examples\r\n\r\nSample\r\n\r\n## Constraints\r\n\r\n1 <= n",
+  );
+  assert.equal(
+    getAvailableProblemTabs(sections).join(),
+    "statement,examples,constraints",
+  );
+  assert.doesNotMatch(Object.values(sections).join(""), /\r/);
+});
