@@ -128,6 +128,47 @@ try {
     await page.context().close();
   });
 
+  // 1b. The same panel when the lists are there but are not what the types
+  // say: subtasks that is not an array, and a hole in the solutions list.
+  await check("non-array subtasks and a null solution row render", async () => {
+    const { page, errors } = await open(({ u, method, ok }) => {
+      if (u.pathname === "/api/org/problems" && method === "GET")
+        return ok([
+          problem([
+            version({
+              judge_kind: "cp",
+              build_status: "ready",
+              build_report: {
+                ok: true,
+                errors: [],
+                warnings: [],
+                tests: 12,
+                solutions: [
+                  null,
+                  { name: "main.cpp", tag: "MA", language: "cpp.g++17", ok: true, verdict: "OK" },
+                ],
+              },
+              cp: {
+                max_score: 100,
+                test_count: 12,
+                sample_count: 2,
+                subtasks: { first: { points: 40 } },
+              },
+            }),
+          ]),
+        ]);
+    });
+    await page.goto(`${base}/org/problems`);
+    await page.getByText("verified", { exact: true }).waitFor();
+    await page.getByText("100 pts · 0 subtasks").waitFor();
+    await page.getByRole("button", { name: "Verification report" }).click();
+    await page.getByText("12 tests validated").waitFor();
+    assert.equal(await page.getByText("main.cpp").count(), 1);
+    assert.equal(await page.getByRole("row").count(), 2);
+    assert.deepEqual(errors, []);
+    await page.context().close();
+  });
+
   // 2. Two packages chosen in quick succession: the first inspection answers
   // last. The preview must describe the file that Create version will send.
   await check("a late inspection never replaces the chosen package", async () => {

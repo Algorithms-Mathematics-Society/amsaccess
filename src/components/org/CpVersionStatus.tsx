@@ -79,7 +79,7 @@ export function CpVersionStatus({
         )}
         {cp && cp.max_score > 0 && (
           <span className="rounded bg-sky-100 px-1.5 py-0.5 text-xs font-medium text-sky-700">
-            {cp.max_score} pts · {(cp.subtasks ?? []).filter((g) => g.points).length} subtasks
+            {cp.max_score} pts · {(Array.isArray(cp.subtasks) ? cp.subtasks : []).filter((g) => g?.points).length} subtasks
           </span>
         )}
         {cp && (
@@ -146,7 +146,10 @@ function StatusChip({ status }: { status: string }) {
 function Report({ report }: { report: CpBuildReport }) {
   const errors = lines(report.errors);
   const warnings = lines(report.warnings);
-  const solutions = Array.isArray(report.solutions) ? report.solutions : [];
+  // A hole in the list (null, a bare string) is skipped, not dereferenced.
+  const solutions = (Array.isArray(report.solutions) ? report.solutions : []).filter(
+    (s) => Boolean(s) && typeof s === "object",
+  );
   return (
     <div className="mt-2 rounded-lg border border-slate-200 bg-white p-3 text-xs">
       {errors.length > 0 && (
