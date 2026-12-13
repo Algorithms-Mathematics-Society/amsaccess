@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { withRetryAfter } from "@/lib/client/retryAfter";
 
 const INPUT =
   "w-full rounded-lg border border-ams-border bg-ams-field px-4 py-3 text-ams-heading focus:border-ams-accent focus:outline-none focus:ring-2 focus:ring-ams-accent/30";
@@ -33,7 +34,14 @@ export default function FinalsSignIn({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? "Could not sign you in.");
+        setError(
+          withRetryAfter(
+            data.error ?? "Could not sign you in.",
+            res.status === 429 || res.status === 503
+              ? res.headers.get("Retry-After")
+              : null,
+          ),
+        );
         return;
       }
       router.refresh();
