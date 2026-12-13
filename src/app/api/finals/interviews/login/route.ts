@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { callAmsApi } from "@/lib/server/amsApi";
 import { checkRequestRateLimitAsync } from "@/lib/server/rateLimit";
 import { finalistCookieOptions, mintFinalistValue, FINALIST_COOKIE } from "@/lib/server/finalsSession";
 
@@ -39,10 +39,28 @@ export async function POST(request: NextRequest) {
     null,
   );
   if (!res.ok) {
-    const status = res.status === 401 ? 401 : res.status;
+    // Anyone can reach this form and it prints what it is sent, so the words
+    // are chosen here. An upstream body can be a gateway's HTML, a validation
+    // trace or the name of a missing setting, none of it for a finalist.
+    // 422 is the API refusing the shape of the id: still not a match.
+    if (res.status === 401 || res.status === 422) {
+      return NextResponse.json(
+        { error: "That login id and password did not match." },
+        { status: 401 },
+      );
+    }
+    if (res.status === 429 || res.status === 503) {
+      return NextResponse.json(
+        { error: "Sign-in is busy. Wait a few seconds and try again." },
+        {
+          status: res.status,
+          headers: res.retryAfter ? { "Retry-After": res.retryAfter } : undefined,
+        },
+      );
+    }
     return NextResponse.json(
-      { error: res.status === 401 ? "That login id and password did not match." : errorMessage(res.data) },
-      { status },
+      { error: "Could not sign you in. Try again shortly." },
+      { status: 502 },
     );
   }
 
