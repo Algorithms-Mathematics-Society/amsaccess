@@ -12,6 +12,15 @@ import {
 } from "lucide-react";
 import type { CpBuildReport, ProblemVersion } from "@/lib/orgTypes";
 
+/** The report is whatever the judge wrote, and ams-api stores a bare
+ *  `{ok, errors}` when the judge sends nothing. A list that is missing is
+ *  read as empty rather than taking the whole problems page down with it. */
+function lines(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((line): line is string => typeof line === "string")
+    : [];
+}
+
 /** What a setter needs to know about a Polygon version at a glance.
  *
  * Verification runs on the judge after upload: checker and validators
@@ -70,7 +79,7 @@ export function CpVersionStatus({
         )}
         {cp && cp.max_score > 0 && (
           <span className="rounded bg-sky-100 px-1.5 py-0.5 text-xs font-medium text-sky-700">
-            {cp.max_score} pts · {cp.subtasks.filter((g) => g.points).length} subtasks
+            {cp.max_score} pts · {(cp.subtasks ?? []).filter((g) => g.points).length} subtasks
           </span>
         )}
         {cp && (
@@ -103,8 +112,8 @@ export function CpVersionStatus({
           </button>
         )}
       </div>
-      {status === "failed" && report && report.errors.length > 0 && !open && (
-        <p className="mt-1 text-xs text-red-700">{report.errors[0]}</p>
+      {status === "failed" && report && lines(report.errors).length > 0 && !open && (
+        <p className="mt-1 text-xs text-red-700">{lines(report.errors)[0]}</p>
       )}
       {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
       {open && report && <Report report={report} />}
@@ -135,22 +144,25 @@ function StatusChip({ status }: { status: string }) {
 }
 
 function Report({ report }: { report: CpBuildReport }) {
+  const errors = lines(report.errors);
+  const warnings = lines(report.warnings);
+  const solutions = Array.isArray(report.solutions) ? report.solutions : [];
   return (
     <div className="mt-2 rounded-lg border border-slate-200 bg-white p-3 text-xs">
-      {report.errors.length > 0 && (
+      {errors.length > 0 && (
         <ul className="mb-2 space-y-1">
-          {report.errors.map((e) => (
-            <li key={e} className="flex gap-1.5 text-red-700">
+          {errors.map((e, i) => (
+            <li key={i} className="flex gap-1.5 text-red-700">
               <XCircle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
               {e}
             </li>
           ))}
         </ul>
       )}
-      {report.warnings.length > 0 && (
+      {warnings.length > 0 && (
         <ul className="mb-2 space-y-1">
-          {report.warnings.map((w) => (
-            <li key={w} className="flex gap-1.5 text-amber-800">
+          {warnings.map((w, i) => (
+            <li key={i} className="flex gap-1.5 text-amber-800">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
               {w}
             </li>
@@ -160,9 +172,9 @@ function Report({ report }: { report: CpBuildReport }) {
       <p className="mb-2 text-slate-500">
         {report.tests ?? 0} tests validated
         {report.answers_generated ? ` · ${report.answers_generated} answers generated from the main solution` : ""}
-        {report.duration_s ? ` · ${report.duration_s.toFixed(1)} s` : ""}
+        {typeof report.duration_s === "number" && report.duration_s ? ` · ${report.duration_s.toFixed(1)} s` : ""}
       </p>
-      {report.solutions && report.solutions.length > 0 && (
+      {solutions.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead className="text-slate-400">
@@ -176,8 +188,8 @@ function Report({ report }: { report: CpBuildReport }) {
               </tr>
             </thead>
             <tbody>
-              {report.solutions.map((s) => (
-                <tr key={s.name} className="border-t border-slate-100">
+              {solutions.map((s, i) => (
+                <tr key={i} className="border-t border-slate-100">
                   <td className="py-1 pr-3 font-mono">{s.name}</td>
                   <td className="py-1 pr-3">{s.tag}</td>
                   <td className="py-1 pr-3">{s.language}</td>
@@ -195,8 +207,8 @@ function Report({ report }: { report: CpBuildReport }) {
                       {s.failed_test ? ` on test ${s.failed_test}` : ""}
                       {s.max_score ? ` · ${s.score}/${s.max_score}` : ""}
                     </span>
-                    {s.ok === false && s.expected && s.expected.length > 0 && (
-                      <span className="text-slate-400"> (expected {s.expected.join(" or ")})</span>
+                    {s.ok === false && lines(s.expected).length > 0 && (
+                      <span className="text-slate-400"> (expected {lines(s.expected).join(" or ")})</span>
                     )}
                   </td>
                   <td className="py-1 pr-3 tabular-nums">{s.max_time_ms ?? 0} ms</td>
