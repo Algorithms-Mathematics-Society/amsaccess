@@ -15,6 +15,11 @@ export const metadata: Metadata = {
 
 // Reviewed against the desktop repository's CHANGELOG.md for that exact version.
 const highlights: Record<string, string[]> = {
+  "v6.0.1": [
+    "The privacy policy inside the app now says which photos are sent during a proctored session, and when. 6.0.0 already sent them; the policy did not say so.",
+    "The policy also explains that there is no continuous recording, and that team voice goes live to teammates and is not recorded.",
+    "Nothing else changed. If you already have 6.0.0, you can keep using it.",
+  ],
   "v6.0.0": [
     "Your newest code is never replaced by an older copy. If Access cannot tell which is newer, it keeps both and offers Restore.",
     "Code keeps saving while you are offline and is sent when you are back.",
