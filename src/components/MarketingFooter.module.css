@@ -27,14 +27,16 @@
   text-decoration: none;
 }
 .brand > svg {
-  width: 30px;
+  width: auto;
   height: 30px;
-  color: var(--color-accent);
+  color: #000;
   flex-shrink: 0;
 }
 .brand small {
-  margin-left: 6px;
+  position: relative;
+  top: 9px;
   font-size: 11px;
+  line-height: 1;
   font-weight: 400;
   letter-spacing: 0;
   color: var(--color-text-secondary);

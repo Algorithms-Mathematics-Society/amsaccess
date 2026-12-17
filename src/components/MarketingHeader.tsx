@@ -11,6 +11,7 @@ import {
 } from "react";
 import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
+import { AccessLogo, AccessMark } from "./AccessLogo";
 import styles from "./MarketingHeader.module.css";
 
 const productLinks = [
@@ -248,23 +249,9 @@ export function MarketingHeader() {
           aria-label="Access by AMS home"
           onClick={close}
         >
-          <svg
-            viewBox="0 0 32 32"
-            fill="none"
-            aria-hidden="true"
-            className={styles.brandMark}
-          >
-            <path
-              d="M3 28 16 4 29 28"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span className={styles.brandName}>
-            Access<span className={styles.brandByline}>by AMS</span>
-          </span>
+          <AccessLogo className={styles.brandLogo} />
+          <AccessMark className={styles.brandMark} />
+          <span className={styles.brandByline}>by AMS</span>
         </Link>
 
         <nav aria-label="Main navigation" className={styles.desktopNav}>

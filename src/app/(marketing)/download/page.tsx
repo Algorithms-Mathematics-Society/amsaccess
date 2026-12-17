@@ -9,6 +9,7 @@ import { ORGANIZER_SIGN_IN_URL, RECRUITER_SIGN_IN_URL } from "@/lib/product-link
 import { fetchLatestRelease, fetchRecentRelease } from "@/lib/releases";
 import { DownloadChoices } from "./DownloadChoices";
 import { downloadOptions } from "./download-options";
+import { AccessLogo } from "@/components/AccessLogo";
 import styles from "./download.module.css";
 
 const WEBSITE = "https://www.amsaccess.com";
@@ -56,16 +57,7 @@ export default async function DownloadPage({ searchParams }: {
             className={styles.brand}
             aria-label="Access by AMS website"
           >
-            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <path
-                d="M3 28 16 4 29 28"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span>Access</span>
+            <AccessLogo />
             <small>by AMS</small>
           </a>
           <a

@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Users,
 } from "lucide-react";
+import { AccessLogo } from "@/components/AccessLogo";
 import { useEdgeMask } from "@/lib/client/useEdgeMask";
 import { useOrgRole } from "@/lib/client/useOrgRole";
 import { SessionExpiryNotice } from "./SessionExpiryNotice";
@@ -117,10 +118,8 @@ export function OrgShell({ children }: { children: React.ReactNode }) {
       </a>
       <aside className="hidden w-60 flex-shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
         <div className="px-5 py-6">
-          <p className="text-sm font-semibold tracking-tight text-slate-950">
-            AMS Access
-          </p>
-          <p className="text-xs text-slate-400">Organization</p>
+          <AccessLogo title="Access" className="h-[26px] w-auto text-black" />
+          <p className="mt-2 text-xs text-slate-500">Organization</p>
         </div>
 
         <nav aria-label="Organization" className="flex-1 space-y-1 px-3">
@@ -152,10 +151,8 @@ export function OrgShell({ children }: { children: React.ReactNode }) {
         className="sticky top-0 z-30 border-b border-slate-200 bg-white lg:hidden"
       >
         <div className="flex h-12 items-center px-4">
-          <p className="text-sm font-semibold tracking-tight text-slate-950">
-            AMS Access{" "}
-            <span className="font-normal text-slate-500">· Organization</span>
-          </p>
+          <AccessLogo title="Access" className="h-[25px] w-auto text-black" />
+          <p className="ml-3 text-sm text-slate-500">Organization</p>
         </div>
         <nav
           ref={mobileNavRef}

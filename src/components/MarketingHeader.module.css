@@ -70,23 +70,22 @@
   border-radius: var(--radius-element);
   white-space: nowrap;
 }
+.brandLogo,
 .brandMark {
-  width: 28px;
-  height: 28px;
+  width: auto;
+  height: 26px;
   flex-shrink: 0;
-  color: var(--color-accent);
+  color: #000;
 }
-.brandName {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  font-size: 23px;
-  font-weight: 500;
-  letter-spacing: -0.8px;
-  line-height: 1;
+.brandMark {
+  display: none;
 }
 .brandByline {
-  font-size: 10px;
+  /* Sits on the wordmark's baseline. */
+  position: relative;
+  top: 8px;
+  font-size: 11px;
+  line-height: 1;
   font-weight: 400;
   letter-spacing: 0;
   color: var(--color-text-secondary);
@@ -328,13 +327,8 @@
   .brand {
     gap: 8px;
   }
-  .brandMark {
-    width: 25px;
+  .brandLogo {
     height: 25px;
-  }
-  .brandName {
-    font-size: 21px;
-    letter-spacing: -0.6px;
   }
   .brandByline {
     display: none;
@@ -360,12 +354,11 @@
   .bar {
     gap: 8px;
   }
-  .brandMark {
-    width: 23px;
-    height: 23px;
+  .brandLogo {
+    display: none;
   }
-  .brandName {
-    font-size: 20px;
+  .brandMark {
+    display: block;
   }
   .appLink {
     padding-inline: 10px;

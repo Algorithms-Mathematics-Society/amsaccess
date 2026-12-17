@@ -33,7 +33,7 @@ All three surfaces should share the same core tokens: black background, Geist ty
 - Styling: Tailwind CSS plus global utility classes in `src/app/globals.css`.
 - Icons: `lucide-react`.
 - Fonts: Geist Sans for UI and JetBrains Mono for code, logs, metadata, and JSON-like surfaces.
-- Logo: `/public/AMS_ACCESS.svg`, rendered through `AMSLogo`.
+- Logo: `src/components/AccessLogo.tsx`, from the artwork in `public/brand/`.
 
 Prefer existing classes and patterns before adding new UI primitives.
 

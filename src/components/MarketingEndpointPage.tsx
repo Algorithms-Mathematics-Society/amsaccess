@@ -1,3 +1,4 @@
+import { AccessLogo } from "@/components/AccessLogo";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MarketingNavLinks } from "@/components/MarketingNavLinks";
@@ -14,11 +15,7 @@ export function MarketingHeader() {
           aria-label="Access by AMS home"
           className="inline-flex min-h-11 min-w-0 shrink-0 items-center gap-5"
         >
-          <img
-            src="/AMS_ACCESS.svg"
-            alt="AMS Access"
-            className="h-9 w-auto"
-          />
+          <AccessLogo title="Access" className="h-[26px] w-auto text-white" />
           <span className="hidden max-w-40 border-l border-white/25 pl-5 text-[11px] leading-4 text-[#fffcf5]/85 sm:block xl:max-w-none">
             Algorithms &amp; Mathematics Society
           </span>
