@@ -7,6 +7,8 @@ export type ProductMediaKey =
 
 export type ProductMedia = {
   src: string;
+  /** The same screen in dark mode, aligned to the pixel. App screens only. */
+  dark?: string;
   width: number;
   height: number;
   alt: string;
@@ -19,7 +21,8 @@ const APP = "Desktop app";
 const CONSOLE = "Organizer console";
 
 function screen(file: string, surface: string, title: string, caption: string, alt: string): ProductMedia {
-  return { src: `/product/v6/${file}.png`, width: 2880, height: 1800, surface, title, caption, alt };
+  const dark = surface === APP ? `/product/v6/dark/${file}.png` : undefined;
+  return { src: `/product/v6/${file}.png`, dark, width: 2880, height: 1800, surface, title, caption, alt };
 }
 
 export const productMedia: Record<ProductMediaKey, ProductMedia> = {

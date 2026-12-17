@@ -221,6 +221,10 @@
   color: var(--color-text-accent);
 }
 
+.themes {
+  padding-top: 0;
+}
+
 /* Candidates */
 .promises {
   display: grid;

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Expand, X, ZoomIn, ZoomOut } from "lucide-react";
 import styles from "./ProductImage.module.css";
 
@@ -15,10 +15,14 @@ type ProductImageProps = {
   sizes: string;
   priority?: boolean;
   surface?: string;
+  /** Shown when enlarged, if it differs from the inline picture. */
+  fullSrc?: string;
+  /** Drawn over the inline picture. */
+  children?: ReactNode;
 };
 
 export function ProductImage({
-  src, width, height, alt, title, caption, sizes, priority = false, surface = "Desktop app",
+  src, width, height, alt, title, caption, sizes, priority = false, surface = "Desktop app", fullSrc, children,
 }: ProductImageProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -56,7 +60,9 @@ export function ProductImage({
           priority={priority}
           quality={90}
           className={styles.image}
+          data-light-screen
         />
+        {children}
         <span className={styles.imageAction}>
           <Expand size={15} aria-hidden="true" />
         </span>
@@ -119,7 +125,7 @@ export function ProductImage({
             // available for zooming without adding it to initial page downloads.
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={src}
+              src={fullSrc ?? src}
               width={width}
               height={height}
               alt={alt}
