@@ -8,9 +8,23 @@ import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "Changelog — Access by AMS",
+  title: "Changelog · Access by AMS",
   description:
     "Public release notes for Access. Find current product guidance, setup documentation, and the Access app.",
+};
+
+// Reviewed against the desktop repository's CHANGELOG.md for that exact version.
+const highlights: Record<string, string[]> = {
+  "v6.0.0": [
+    "Your newest code is never replaced by an older copy. If Access cannot tell which is newer, it keeps both and offers Restore.",
+    "Code keeps saving while you are offline and is sent when you are back.",
+    "A Submit that is repeated after a dropped connection is matched to the first one.",
+    "Results name the failing test, and interactive problems that wait too long say so.",
+    "Resume takes you straight back into the round when the server allows it.",
+    "Each setup problem explains what went wrong and what to do next.",
+    "After Finish, proctoring stops and the screen shows what the server recorded.",
+    "If your sign-in expires during a Run or Submit, the message says exactly what is saved.",
+  ],
 };
 
 export const revalidate = 300;
@@ -52,8 +66,14 @@ export default async function ChangelogPage() {
                 <Link href="/docs/verify-download">Verify a download</Link>
                 <Link href="/docs/system-requirements">System requirements</Link>
               </div>
-              <p className={styles.releaseScope}>This entry documents release availability.
-                No additional feature or fix claims are included.</p>
+              {highlights[release.version] && (
+                <div data-release-highlights>
+                  <h3>What changed</h3>
+                  <ul className={styles.highlights}>
+                    {highlights[release.version].map(item => <li key={item}>{item}</li>)}
+                  </ul>
+                </div>
+              )}
             </article>
           ) : (
             <section className={styles.notice} aria-labelledby="release-status">

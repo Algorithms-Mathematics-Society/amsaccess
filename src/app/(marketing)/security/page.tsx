@@ -18,7 +18,7 @@ import { AMS_TEAM_EMAIL } from "@/lib/ams-contact";
 import { TrustLayout } from "@/components/TrustLayout";
 import styles from "@/components/TrustPages.module.css";
 export const metadata: Metadata = {
-  title: "Security & privacy — Access by AMS",
+  title: "Security & privacy · Access by AMS",
   description:
     "Understand Access assessment controls, device permissions, information used during a round, human review, and how to raise a security or privacy question.",
 };
@@ -203,9 +203,9 @@ export default function SecurityPage() {
           <div>
             <dt>When media is required</dt>
             <dd>
-              Calibration images stay local in the reviewed flow. Separate
-              presence-check stills can be sent with session events. Microphone
-              permission is distinct from audio recording.
+              Photos are sent to the round’s staff for review at entry and
+              exit, about every two minutes, and with camera alerts. Face scan
+              setup images stay on the device. In team rounds, voice goes live to teammates; there is no continuous audio recording. We have not published a fixed retention period, so agree one with us before your round.
             </dd>
           </div>
           <div>

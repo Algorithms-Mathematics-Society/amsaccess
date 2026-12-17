@@ -1,117 +1,282 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { MarketingFooter } from "@/components/MarketingFooter";
-import { AccessProductPreview } from "@/components/AccessProductPreview";
-import { AccessProductScreenshot } from "@/components/AccessProductScreenshot";
+import { ProductShot } from "@/components/ProductShot";
+import { ScreenTabs, type ScreenTab } from "@/components/ScreenTabs";
+import { MONITORING_GUIDE_PATH } from "@/lib/assessment-information";
 import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
+import type { ProductMediaKey } from "./product/product-media";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "Access by AMS — Coding assessments and submission review",
+  title: "Access by AMS: coding rounds you can review",
   description:
-    "Run coding assessments in a dedicated candidate workspace. Review submission results and export standings. Read about setup, candidate preparation, and review.",
+    "Run solo, team and performance coding rounds in a secure desktop app. Set up problems, watch the round live, and review every submission.",
 };
 
-const workflow = [
+const formats: {
+  id: string;
+  name: string;
+  headline: string;
+  body: string;
+  points: string[];
+  media: ProductMediaKey;
+}[] = [
   {
-    number: "01",
-    title: "Organize the round",
-    copy: "Set the questions, instructions, and candidate invitations.",
+    id: "solo",
+    name: "Solo round",
+    headline: "One candidate, a set of problems, a clock.",
+    body: "Candidates read the statement, write code and test it on the samples and their own cases before they submit. The judge returns a named verdict for every attempt.",
+    points: [
+      "C++, C, Python, PyPy and Java, chosen per round",
+      "ICPC penalties, IOI subtasks or weighted partial credit",
+      "Interactive problems and custom checkers",
+    ],
+    media: "submissions",
   },
   {
-    number: "02",
-    title: "Candidates take the assessment",
-    copy: "Candidates prepare their device and complete the assessment in the desktop app.",
+    id: "team",
+    name: "Team round",
+    headline: "Up to five people, one shared result.",
+    body: "Teammates meet in a lobby, talk over built-in voice and choose who takes which part. Everyone can see where each part stands. When the team approves, the parts are submitted together and tested as one program.",
+    points: [
+      "Voice inside the app, with no separate call",
+      "One owner for every part, with its status and verdict",
+      "Submission by team approval, or at the deadline",
+    ],
+    media: "teamLobby",
   },
   {
-    number: "03",
-    title: "Review the submissions",
-    copy: "Review attempt verdicts and test results, then export standings and submissions.",
+    id: "performance",
+    name: "Performance round",
+    headline: "Correct first. Then measured for speed.",
+    body: "Once a submission passes every test, the judge measures it over repeated runs. Candidates see how much faster they are than the starter code, and a flamegraph shows where the time still goes. The Access team sets these rounds up with you.",
+    points: [
+      "Median runtime, spread and instruction count",
+      "Speed-up against the starter code",
+      "A trend across the last 30 submissions",
+    ],
+    media: "performance",
+  },
+];
+
+const candidateItems: { title: string; body: string; media: ProductMediaKey }[] = [
+  {
+    title: "Ready before the round",
+    body: "Setup checks the display, keyboard, camera, microphone and connection before the first problem appears. Each step shows its own result and what to do next.",
+    media: "prepare",
+  },
+  {
+    title: "References inside the exam",
+    body: "An offline C++ reference opens in the exam window, and the organizer can add a reference sheet. Nobody has to leave the app to look up a function.",
+    media: "reference",
+  },
+  {
+    title: "Help and news inside the app",
+    body: "A help chat reaches the round’s staff from inside the app, even before sign-in. Announcements appear on screen, and each candidate confirms them.",
+    media: "help",
+  },
+  {
+    title: "A clear finish",
+    body: "Before finishing, the app lists every problem and whether it has a submission. Afterwards it shows what the server recorded, and proctoring stops.",
+    media: "finish",
+  },
+];
+
+const integrityItems = [
+  {
+    title: "A locked exam window",
+    body: "The exam runs full screen. Shortcuts that switch apps or take screenshots are blocked on supported systems. Leaving the window is recorded with a time.",
+  },
+  {
+    title: "Other apps and screens",
+    body: "Before entry, Access looks for screen recorders, remote desktop tools and debuggers, and asks the candidate to close them. The organizer decides whether a detected extra display blocks entry, warns or is only recorded.",
+  },
+  {
+    title: "Camera presence and photos",
+    body: "Face and phone checks run on the candidate’s computer. Photos go to the round’s staff at entry and exit, about every two minutes, and with camera alerts. There is no continuous video or audio recording.",
+  },
+  {
+    title: "A person reviews every event",
+    body: "An event is a prompt for someone to look. It proves nothing on its own. Staff see when it happened, with any photo, and decide what it means.",
+  },
+];
+
+const organizerTabs: ScreenTab[] = [
+  {
+    id: "build",
+    label: "Build the round",
+    body: "Set the schedule, languages and scoring. Import candidates from a CSV, then issue and email their sign-in details.",
+    media: "organize",
+  },
+  {
+    id: "problems",
+    label: "Bring your own problems",
+    body: "Upload a Polygon package. The judge checks the checker, the tests and your tagged solutions before any candidate sees it.",
+    media: "problems",
+  },
+  {
+    id: "watch",
+    label: "Watch it live",
+    body: "See who is in, who needs help and how each problem is going. Approve a candidate’s return, or post an announcement to everyone.",
+    media: "monitor",
+  },
+  {
+    id: "review",
+    label: "Review and export",
+    body: "Open the source behind any verdict and rejudge if a test was wrong. Export standings, submissions and the roster as CSV.",
+    media: "review",
   },
 ];
 
 const useCases = [
   {
-    tag: "HIRING TEAMS",
-    title: "Technical hiring",
-    copy: "Review candidates’ submission results and individual attempts as part of your evaluation.",
-    link: "View submission review",
+    title: "Competition organizers",
+    copy: "Run solo, team or performance rounds with the Polygon packages you already have. Freeze the board, handle incidents as they arrive and export the final standings.",
+    link: "Compare the formats",
+    href: "#formats",
+  },
+  {
+    title: "Hiring teams",
+    copy: "Give every candidate the same problems and the same clock. Read their source and verdicts before the interview, then decide by your own criteria.",
+    link: "See the review tools",
     href: "/product#review",
   },
   {
-    tag: "COMPETITION ORGANIZERS",
-    title: "Coding competitions",
-    copy: "Run a coding round with questions, instructions, and a candidate workspace.",
-    link: "View the workspace",
-    href: "/product#workspace",
-  },
-  {
-    tag: "EDUCATORS",
-    title: "Academic coding rounds",
-    copy: "Set up coding assessments for students and review their submissions.",
+    title: "Universities",
+    copy: "Hold a lab exam or a department contest with sign-ins you issue. Run an unscored practice round first, then export the results for grading.",
     link: "Read the organizer guide",
     href: "/docs/organize-assessment",
   },
 ];
 
+const capabilities = [
+  {
+    title: "Formats and scoring",
+    items: [
+      "Solo, team and performance rounds",
+      "ICPC, IOI and weighted partial credit",
+      "Interactive problems and subtasks",
+      "Unscored practice rounds on the real judge",
+      "Time limits scaled for each language",
+      "Rejudge after a test changes",
+    ],
+  },
+  {
+    title: "Candidate workspace",
+    items: [
+      "C++17 to C++23, C17, Python, PyPy, Java 21",
+      "Runs on samples and up to 20 custom cases",
+      "Autosave on the device, with a server copy",
+      "Earlier copies kept, with Restore",
+      "Offline C++ reference and documentation assistant",
+      "Light and dark themes",
+    ],
+  },
+  {
+    title: "Team rounds",
+    items: [
+      "Teams of one to five",
+      "Lobby with discussion and part selection",
+      "Voice chat inside the app",
+      "Every part’s owner, status and verdict",
+      "Team approval before submission",
+      "Combined tests on the final program",
+    ],
+  },
+  {
+    title: "Integrity",
+    items: [
+      "Guided setup checks before entry",
+      "Full-screen window and shortcut controls",
+      "Checks for recorders and remote tools",
+      "Face and phone detection on the device",
+      "Photos and timed events for staff review",
+      "Paste from outside the editor blocked",
+    ],
+  },
+  {
+    title: "Organizer console",
+    items: [
+      "Schedule, scoring and leaderboard freeze",
+      "Polygon package import and checks",
+      "Candidate import and emailed sign-ins",
+      "Live incidents, help and announcements",
+      "Roles for each member of your team",
+      "Source view and CSV exports",
+    ],
+  },
+  {
+    title: "Desktop app",
+    items: [
+      "Windows on Intel and AMD, 64-bit",
+      "macOS 12 or later, Apple silicon and Intel",
+      "Linux as DEB, RPM or AppImage",
+      "Published SHA-256 checksums",
+      "Readiness checks before the day",
+      "Help chat before sign-in",
+    ],
+  },
+];
+
 const faqs = [
   {
-    question: "How does a new team get started?",
+    question: "What if a candidate’s internet drops?",
     answer: (
       <>
-        Start with an <Link href="/contact">enquiry to the Access team</Link>.
-        Share the kind of round you have in mind, approximate candidate numbers,
-        and any questions about setup. If your team already has access, use{" "}
+        They keep writing. Every edit is saved on the computer, and the server copy catches up when the connection returns. Run and Submit need a connection. If two copies ever conflict, for example after a change of computer, earlier versions are kept so the candidate can restore one.
+      </>
+    ),
+  },
+  {
+    question: "How does a candidate know a submission counted?",
+    answer: (
+      <>
+        The button changes to Judging only after the server has accepted the code. Every attempt then stays in their history with its verdict, and a judge failure is labelled as one rather than counted as a wrong answer.
+      </>
+    ),
+  },
+  {
+    question: "Does the camera record all the time?",
+    answer: (
+      <>
+        No. There is no continuous video, audio or screen recording, and no face matching. Access sends still photos at set moments, and people review them.{" "}
+        <Link href={MONITORING_GUIDE_PATH}>See what Access checks and records</Link>.
+      </>
+    ),
+  },
+  {
+    question: "Can software stop every attempt to cheat?",
+    answer: (
+      <>
+        No, and we will not tell you it can. Access makes common shortcuts
+        harder and gives your staff a record to review. Protection also differs
+        between Windows, macOS and Linux. For a high-stakes round, we recommend
+        invigilators in the room as well.
+      </>
+    ),
+  },
+  {
+    question: "What do candidates need?",
+    answer: (
+      <>
+        A Windows, macOS or Linux computer with a webcam, and the Access desktop
+        app. The <Link href="/docs/system-requirements">system requirements</Link>{" "}
+        list the details. The Windows installer is not code-signed, so Windows shows a warning: check the file’s SHA-256, then choose More info and Run anyway. Ask candidates to install early and try a practice round.
+      </>
+    ),
+  },
+  {
+    question: "How do we start, and what does it cost?",
+    answer: (
+      <>
+        <Link href="/contact">Tell us about the round</Link>: the date, the
+        format and roughly how many candidates. The{" "}
+        <Link href="/pricing">pricing page</Link> explains what goes into a
+        quote. If your team already has access, use{" "}
         <a href={ORGANIZER_SIGN_IN_URL}>Organizer sign in</a>.
-      </>
-    ),
-  },
-  {
-    question: "Which assessment formats can we use?",
-    answer: (
-      <>
-        The workflow shown here is for coding assessments. Confirm the
-        languages, question formats, and review capabilities you need with the
-        team before planning a round.{" "}
-        <Link href="/product">Product overview</Link> describes the workflow.
-      </>
-    ),
-  },
-  {
-    question: "Do candidates need to install an app?",
-    answer: (
-      <>
-        Yes. Candidates take the assessment in the Access desktop app. Downloads are at{" "}
-        <a href={ACCESS_DOWNLOAD_URL}>app.amsaccess.com</a>. Allow time for
-        installation and device checks before the round; the{" "}
-        <Link href="/docs/candidate-setup">candidate setup guide</Link> explains
-        where to begin.
-      </>
-    ),
-  },
-  {
-    question: "Does an activity flag prove misconduct?",
-    answer: (
-      <>
-        No. Recorded activity is context for a human review, not proof of
-        misconduct on its own. Code evaluation and entry checks can produce
-        automated outcomes; your team should explain its assessment and review
-        process.
-      </>
-    ),
-  },
-  {
-    question: "How do we confirm pricing and data requirements?",
-    answer: (
-      <>
-        The <Link href="/pricing">pricing page</Link> lists the details needed
-        for a quote. Confirm the quote, candidate setup, available review
-        information, support arrangements, and data-handling terms with the team
-        before scheduling the round. The{" "}
-        <Link href="/security">security and privacy overview</Link> explains
-        questions to ask.
       </>
     ),
   },
@@ -126,98 +291,169 @@ export default function HomePage() {
       <MarketingHeader />
       <main id="main-content" tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="hero-title">
-          <div className={styles.heroContent}>
-            <span className={styles.eyebrow}>
-              <span className={styles.brandTick} aria-hidden="true" />
-              THE CODING ASSESSMENT WORKSPACE
-            </span>
-            <h1 id="hero-title">
-              <span className={styles.heroLead}>Let the work</span>{" "}
-              <span className={styles.heroAccent}>speak.</span>
-            </h1>
-            <p className={styles.heroCopy}>
-              Coding assessments for candidates to demonstrate their skills and
-              teams to review their approach.
-            </p>
-            <div className={styles.heroActions}>
-              <a href="#product" className={styles.primaryButton}>
-                See how Access works <ArrowDown size={16} aria-hidden="true" />
-              </a>
-              <Link href="/contact" className={styles.secondaryButton}>
-                Contact the team <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
-            <nav
-              className={styles.returningVisitors}
-              aria-label="Organizer sign-in and candidate downloads"
-            >
-              <span>Already using Access?</span>
-              <div>
-                <a href={ORGANIZER_SIGN_IN_URL}>
-                  Organizer sign in <ArrowUpRight size={12} aria-hidden="true" />
-                </a>
-                <span className={styles.accessDivider} aria-hidden="true" />
-                <a href={ACCESS_DOWNLOAD_URL}>
-                  Candidate downloads <ArrowUpRight size={12} aria-hidden="true" />
-                </a>
-              </div>
-            </nav>
+          <h1 id="hero-title">Let the work speak.</h1>
+          <p className={styles.heroCopy}>
+            Access runs coding rounds in a secure desktop app. Candidates know
+            what is checked and what counted. Your team sets up, watches and
+            reviews the round in one place.
+          </p>
+          <div className={styles.heroActions}>
+            <Link href="/contact" className={styles.primaryButton}>
+              Plan a round with us
+            </Link>
+            <a href="#formats" className={styles.secondaryButton}>
+              See the formats
+            </a>
           </div>
-          <div className={styles.heroProduct}>
-            <AccessProductScreenshot name="workspace" hero />
+          <p className={styles.returning}>
+            Already invited?{" "}
+            <a href={ACCESS_DOWNLOAD_URL}>Download the candidate app</a>
+          </p>
+          <div className={styles.heroShot}>
+            <ProductShot
+              name="workspace"
+              priority
+              caption={false}
+              sizes="(max-width: 1208px) calc(100vw - 48px), 1160px"
+            />
           </div>
+          <p className={styles.exampleNote}>
+            Screens on this page show Access 6.0 with example data. Select any
+            screen to enlarge it.
+          </p>
         </section>
 
         <section
-          id="how-it-works"
-          className={styles.workflow}
-          aria-labelledby="workflow-title"
+          id="formats"
+          className={styles.section}
+          aria-labelledby="formats-title"
         >
-          <div className={styles.workflowHeading}>
-            <span className={styles.eyebrow}>HOW ACCESS WORKS</span>
-            <h2 id="workflow-title">Set up, take, and review an assessment.</h2>
-          </div>
-          <ol className={styles.workflowSteps}>
-            {workflow.map(({ number, title, copy }) => (
-              <li key={number}>
-                <span className={styles.stepNumber}>{number}</span>
-                <div>
-                  <h3>{title}</h3>
-                  <p>{copy}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section
-          id="product"
-          className={styles.productSection}
-          aria-labelledby="product-title"
-        >
-          <div className={styles.sectionHeading}>
-            <div>
-              <span className={styles.eyebrow}>THE ASSESSMENT WORKFLOW</span>
-              <h2 id="product-title">
-                Inside the candidate
-                <br />
-                workspace.
-              </h2>
-            </div>
+          <div className={styles.heading}>
+            <h2 id="formats-title">Three ways to run a round</h2>
             <p>
-              See how candidates prepare their device, work through a problem,
-              and check their recorded submissions.
+              Pick the format that matches what you want to measure. All three use the same candidate app. Team and performance rounds use C++.
             </p>
           </div>
-          <AccessProductPreview />
-          <div className={styles.productNext}>
-            <span>Read about features and setup requirements.</span>
-            <Link href="/product" className={styles.textLink}>
-              Product overview <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-            <Link href="/pricing" className={styles.subtleLink}>
-              Pricing <ArrowUpRight size={13} aria-hidden="true" />
-            </Link>
+          <div className={styles.formats}>
+            {formats.map((format) => (
+              <article key={format.id} id={`${format.id}-round`}>
+                <div className={styles.formatCopy}>
+                  <p className={styles.formatName}>{format.name}</p>
+                  <h3>{format.headline}</h3>
+                  <p>{format.body}</p>
+                  <ul>
+                    {format.points.map((point) => (
+                      <li key={point}>
+                        <Check size={16} aria-hidden="true" />
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <ProductShot
+                  name={format.media}
+                  sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1280px) 58vw, 720px"
+                />
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section
+          id="candidates"
+          className={styles.band}
+          aria-labelledby="candidates-title"
+        >
+          <div className={styles.section}>
+            <div className={styles.heading}>
+              <h2 id="candidates-title">
+                Candidates spend their time on the problems
+              </h2>
+              <p>
+                Nobody should have to wonder whether their code is saved or a submission counted. The app tells them.
+              </p>
+            </div>
+            <dl className={styles.promises}>
+              <div>
+                <dt>Code is saved twice</dt>
+                <dd>
+                  Every edit saves on the computer at once. A copy also goes to the server in the background, so work can follow a candidate to a spare machine.
+                </dd>
+              </div>
+              <div>
+                <dt>A retry is the same submission</dt>
+                <dd>
+                  If the connection drops after Submit, pressing it again is
+                  matched to the first. The app tells the candidate where it
+                  stands.
+                </dd>
+              </div>
+            </dl>
+            <div className={styles.grid}>
+              {candidateItems.map((item) => (
+                <article key={item.title}>
+                  <ProductShot
+                    name={item.media}
+                    caption={false}
+                    sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1208px) 46vw, 564px"
+                  />
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="integrity"
+          className={styles.section}
+          aria-labelledby="integrity-title"
+        >
+          <div className={styles.heading}>
+            <h2 id="integrity-title">What is checked, and who sees it</h2>
+            <p>
+              Candidates deserve to know this before they install anything. Events and photos go to the round’s staff, and a person reviews them.
+            </p>
+          </div>
+          <div className={styles.integrity}>
+            <ProductShot
+              name="hardware"
+              sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1280px) 56vw, 660px"
+            />
+            <dl>
+              {integrityItems.map((item) => (
+                <div key={item.title}>
+                  <dt>{item.title}</dt>
+                  <dd>{item.body}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <p className={styles.after}>
+            Give candidates the full list before the day:{" "}
+            <Link href={MONITORING_GUIDE_PATH}>what Access checks and records</Link>{" "}
+            and <Link href="/security">security and privacy</Link>.
+          </p>
+        </section>
+
+        <section
+          id="organizers"
+          className={styles.band}
+          aria-labelledby="organizers-title"
+        >
+          <div className={styles.section}>
+            <div className={styles.heading}>
+              <h2 id="organizers-title">Run the round from one console</h2>
+              <p>
+                Your staff build the round, watch it and review it in the
+                browser. Each person gets a role.
+              </p>
+            </div>
+            <ScreenTabs label="Organizer console" tabs={organizerTabs} />
+            <p className={styles.after}>
+              <Link href="/product">Follow a round from setup to results</Link>
+            </p>
           </div>
         </section>
 
@@ -226,80 +462,47 @@ export default function HomePage() {
           className={styles.section}
           aria-labelledby="use-cases-title"
         >
-          <div className={styles.sectionHeading}>
-            <div>
-              <span className={styles.eyebrow}>ASSESSMENT TYPES</span>
-              <h2 id="use-cases-title">
-                Hiring, competitions,
-                <br />
-                and education.
-              </h2>
-            </div>
+          <div className={styles.heading}>
+            <h2 id="use-cases-title">Who Access is for</h2>
             <p>
-              The same coding workflow can be used for hiring rounds,
-              competitions, and student assessments.
+              The same workflow fits a contest, a hiring round and a lab exam.
             </p>
           </div>
           <div className={styles.useCases}>
-            {useCases.map(({ tag, title, copy, link, href }) => (
+            {useCases.map(({ title, copy, link, href }) => (
               <article key={title}>
-                <span className={styles.useCaseTag}>{tag}</span>
                 <h3>{title}</h3>
                 <p>{copy}</p>
-                <Link href={href} className={styles.textLink}>
-                  {link}
-                  <ArrowRight size={14} aria-hidden="true" />
-                </Link>
+                <Link href={href}>{link}</Link>
               </article>
             ))}
           </div>
         </section>
 
         <section
-          id="before-your-round"
-          className={styles.confidenceSection}
-          aria-labelledby="confidence-title"
+          id="everything"
+          className={styles.band}
+          aria-labelledby="everything-title"
         >
-          <div className={styles.confidenceInner}>
-            <div className={styles.confidenceCopy}>
-              <span className={styles.eyebrow}>BEFORE THE ASSESSMENT</span>
-              <h2 id="confidence-title">
-                Device setup.
-                <br />
-                <span>Review responsibilities.</span>
-              </h2>
+          <div className={styles.section}>
+            <div className={styles.heading}>
+              <h2 id="everything-title">Everything in Access</h2>
               <p>
-                Confirm how your team will access and interpret assessment
-                records before the round. An activity flag alone is not proof
-                of misconduct.
+                What a round can use. Some features depend on how the round is
+                set up, so ask us about the ones you need.
               </p>
-              <Link href="/security" className={styles.textLink}>
-                Security & privacy <ArrowRight size={15} aria-hidden="true" />
-              </Link>
             </div>
-            <div className={styles.expectations}>
-              <div>
-                <h3>A desktop app for candidates</h3>
-                <p>
-                  Plan for installation, device readiness, and required
-                  permissions before assessment day.
-                </p>
-                <Link href="/docs/candidate-setup" className={styles.textLink}>
-                  Read the setup guide{" "}
-                  <ArrowRight size={14} aria-hidden="true" />
-                </Link>
-              </div>
-              <div>
-                <h3>Assessment requirements</h3>
-                <p>
-                  Confirm assessment formats, review access, support, and data
-                  handling for your setup.
-                </p>
-                <Link href="/pricing" className={styles.textLink}>
-                  View pricing information{" "}
-                  <ArrowRight size={14} aria-hidden="true" />
-                </Link>
-              </div>
+            <div className={styles.capabilities}>
+              {capabilities.map((group) => (
+                <div key={group.title}>
+                  <h3>{group.title}</h3>
+                  <ul>
+                    {group.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -309,23 +512,17 @@ export default function HomePage() {
           aria-labelledby="faq-title"
         >
           <div>
-            <span className={styles.eyebrow}>COMMON QUESTIONS</span>
-            <h2 id="faq-title">
-              Setup, access,
-              <br />
-              and review.
-            </h2>
-            <p>Answers for teams organizing their first assessment.</p>
-            <Link href="/docs" className={styles.textLink}>
-              Browse the guides <ArrowRight size={15} aria-hidden="true" />
-            </Link>
+            <h2 id="faq-title">Questions people ask first</h2>
+            <p>
+              More answers are in <Link href="/docs">the guides</Link>.
+            </p>
           </div>
           <div className={styles.faqList}>
             {faqs.map(({ question, answer }) => (
               <details key={question}>
                 <summary>
                   {question}
-                  <ChevronDown size={17} aria-hidden="true" />
+                  <ChevronDown size={18} aria-hidden="true" />
                 </summary>
                 <div className={styles.faqAnswer}>{answer}</div>
               </details>
@@ -338,49 +535,15 @@ export default function HomePage() {
           className={styles.closing}
           aria-labelledby="closing-title"
         >
-          <div className={styles.closingInner}>
-            <div className={styles.closingCopy}>
-              <span className={styles.eyebrow}>CONTACT</span>
-              <h2 id="closing-title">
-                Questions about
-                <br />
-                your assessment?
-              </h2>
-              <p>
-                Send the team your questions about access, assessment formats,
-                device setup, or pricing.
-              </p>
-              <Link href="/contact" className={styles.primaryButton}>
-                Contact the team <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-              <span className={styles.contactNote}>
-                Send an enquiry. Any follow-up will use the email you share.
-              </span>
-            </div>
-            <div className={styles.conversation}>
-              <h3>Useful details, if available</h3>
-              <dl>
-                <div>
-                  <dt>Your assessment</dt>
-                  <dd>The skills and question formats you want to evaluate.</dd>
-                </div>
-                <div>
-                  <dt>Your participants</dt>
-                  <dd>
-                    Approximate candidate numbers and the devices they’ll use.
-                  </dd>
-                </div>
-                <div>
-                  <dt>Your requirements</dt>
-                  <dd>
-                    Your timeline, review process, or questions about the setup.
-                  </dd>
-                </div>
-              </dl>
-              <p className={styles.discoveryNote}>
-                You can send a question without a complete assessment plan.
-              </p>
-            </div>
+          <div>
+            <h2 id="closing-title">Tell us about your round</h2>
+            <p>
+              Send the date, the format and roughly how many candidates. A
+              question is enough to start; you do not need a complete plan.
+            </p>
+            <Link href="/contact" className={styles.primaryButton}>
+              Plan a round with us
+            </Link>
           </div>
         </section>
       </main>

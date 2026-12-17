@@ -1,9 +1,12 @@
-// Only approved, neutral sample screenshots are published.
-// Organizer captures remain separate from the desktop candidate UI.
-export type ProductMediaKey = "organize" | "prepare" | "workspace" | "review" | "submissions" | "hardware";
+// Real renders of Access with example data. Every capture is 2880 x 1800 (16:10),
+// so any two screens can sit side by side without cropping or letterboxing.
+export type ProductMediaKey =
+  | "home" | "prepare" | "hardware" | "workspace" | "submissions" | "reference" | "help" | "finish"
+  | "teamLobby" | "teamWorkspace" | "teamBenchmarks" | "performance"
+  | "organize" | "problems" | "monitor" | "standings" | "review" | "incidents";
 
-type ProductMedia = {
-  src: string | null;
+export type ProductMedia = {
+  src: string;
   width: number;
   height: number;
   alt: string;
@@ -12,47 +15,30 @@ type ProductMedia = {
   surface: string;
 };
 
+const APP = "Desktop app";
+const CONSOLE = "Organizer console";
+
+function screen(file: string, surface: string, title: string, caption: string, alt: string): ProductMedia {
+  return { src: `/product/v6/${file}.png`, width: 2880, height: 1800, surface, title, caption, alt };
+}
+
 export const productMedia: Record<ProductMediaKey, ProductMedia> = {
-  organize: {
-    src: "/product/organizer-setup-light.png", width: 2632, height: 1000,
-    alt: "Access organizer web workspace showing a sample coding assessment in Draft, its schedule, Publish control and four example problems with limits and scores.",
-    title: "Organizer workspace",
-    caption: "A draft assessment, its schedule and problems. Synthetic example data.",
-    surface: "Web workspace",
-  },
-  prepare: {
-    src: "/product/device-preparation-light.png", width: 2200, height: 1440,
-    alt: "Access practice setup introduction covering the workspace, device, camera, audio and connection before beginning setup.",
-    title: "Candidate preparation",
-    caption: "Rehearse device setup before the assessment.",
-    surface: "Desktop app",
-  },
-  workspace: {
-    src: "/product/coding-workspace-light.png", width: 2440, height: 1780,
-    alt: "Access coding workspace with a sample Binary Search problem, C++ solution and an example accepted submission in Test Results.",
-    title: "The coding workspace",
-    caption: "The problem, code and test results in one workspace.",
-    surface: "Desktop app",
-  },
-  review: {
-    src: "/product/organizer-results-light.png", width: 2632, height: 1280,
-    alt: "Access organizer Submissions tab for a sample assessment, showing example candidates, submission times, problem labels, verdicts, tests passed, runtime and memory, with CSV export controls.",
-    title: "Results & submission review",
-    caption: "Submission results and export controls. Synthetic example data.",
-    surface: "Web workspace",
-  },
-  submissions: {
-    src: "/product/candidate-submissions-light.png", width: 1960, height: 1220,
-    alt: "Candidate submission history for a sample coding round: Binary Search accepted and Balanced Brackets not submitted.",
-    title: "Candidate submissions",
-    caption: "Recorded attempts and judging status, visible to the candidate.",
-    surface: "Desktop app",
-  },
-  hardware: {
-    src: "/product/hardware-settings-light.png", width: 2880, height: 2000,
-    alt: "Access Settings, Hardware tab, with camera preview off and controls to select a camera, start the microphone and test speakers.",
-    title: "Camera and audio settings",
-    caption: "Find camera, microphone and speaker controls in Settings.",
-    surface: "Desktop app",
-  },
+  home: screen("home", APP, "Candidate home", "Assigned rounds and device readiness.", "Candidate home: a live contest with Enter Contest, a scheduled team round, a calendar, and a device readiness panel with six checks passed."),
+  prepare: screen("device-check", APP, "Device setup", "Setup checks, each with its own result.", "Review your setup, step 11 of 12: ten checks including display, keyboard, camera, microphone and connection, all marked Ready."),
+  hardware: screen("camera-check", APP, "Camera setup", "Camera setup, before the round begins.", "Check your presence, step 8 of 12: an illustrated candidate in the camera preview, with Presence confirmed below."),
+  workspace: screen("workspace", APP, "The coding workspace", "Statement, editor and verdicts in one window.", "Coding workspace with the problem Calm Readings on the left, a complete C++ solution on the right, and an Accepted run with two cases passed."),
+  submissions: screen("results", APP, "Verdicts and attempts", "Every attempt, with its verdict.", "A problem with time limits by language and three subtasks, beside two attempts: the first Wrong Answer, the second Accepted with 30 of 30 tests passed."),
+  reference: screen("reference", APP, "Built-in reference", "The C++ reference, inside the exam window.", "The offline C++ reference open on std::deque inside the exam window, with a search box and Back to contest."),
+  help: screen("announcement", APP, "Announcement", "An announcement, confirmed before work goes on.", "An announcement from the organizers clarifying a problem, with an I understand button, over the coding workspace."),
+  finish: screen("finish", APP, "Review before finishing", "Every problem, checked before Finish.", "Review before finishing: five problems, three with an accepted attempt recorded and two with no submission, with Finish and exit."),
+  teamLobby: screen("team-lobby", APP, "Team lobby", "Teammates choose their parts in the lobby.", "Team lobby: four parts, three of them taken, and four teammates with their part and whether they are ready."),
+  teamWorkspace: screen("team-workspace", APP, "Team workspace", "Your part in the editor, with team voice in the same window.", "Team round workspace: the candidate’s own part, Log Parser, with its statement, C++ code and an Accepted run. The footer shows a teammate speaking."),
+  teamBenchmarks: screen("team-benchmarks", APP, "Team benchmarks", "How long each part takes, when the round measures speed.", "Team benchmarks: a flamegraph coloured by part, a 61.2 ms median over 15 repetitions, each part’s share of the time, and a falling trend."),
+  performance: screen("judge-panel", APP, "Judge panel", "Runtime, speed-up and flamegraph for one submission.", "Judge panel: 4.6 times faster than the starter, a flamegraph, a 40.1 ms median over 15 repetitions, and a trend over six submissions."),
+  organize: screen("org-setup", CONSOLE, "Contest setup", "A round, with its schedule and problems.", "Contest page for Autumn Systems Round, scheduled, with its invite code and eight problems, each with time and memory limits and a score."),
+  problems: screen("org-problem", CONSOLE, "Problem preview", "A problem, as candidates will read it.", "Preview of the problem Page Cache Eviction: limits, 48 tests, two subtasks worth 30 and 70 points, the statement and two sample cases."),
+  monitor: screen("org-monitor", CONSOLE, "Live monitor", "The state of a live round, at a glance.", "Live overview of a running round: time left, nine candidates in the room, requests waiting, how many solved each problem, and a timeline of staff events."),
+  standings: screen("org-results", CONSOLE, "Standings", "Standings, with scores and penalties.", "Final leaderboard with rank, problems solved, score, penalty and a result for each problem, with an Export standings button."),
+  review: screen("org-submissions", CONSOLE, "Submission review", "Every submission, ready to open or export.", "Submissions list with time, candidate, problem, verdict, tests passed, run time and memory, and buttons for Rejudge, Standings CSV and Submissions CSV."),
+  incidents: screen("org-incidents", CONSOLE, "Invigilation", "Requests and problems, waiting for a person.", "Issues waiting on staff: a re-entry request with Let them back in and Refuse, two help requests, and one candidate held at entry by a failed camera check."),
 };

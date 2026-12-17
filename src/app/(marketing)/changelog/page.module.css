@@ -150,3 +150,14 @@
 .releaseLinks a { min-height: 44px; display: inline-flex; align-items: center; }
 .notice .releaseScope { font-size: 12px; margin-bottom: 0; }
 @media(max-width:599px) { .releasePlatforms > div { grid-template-columns: 1fr; gap: 8px; } }
+.highlights {
+  display: grid;
+  gap: 10px;
+  max-width: 680px;
+  margin: 14px 0 28px;
+  padding-left: 20px;
+  list-style: disc;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}

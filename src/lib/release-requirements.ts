@@ -45,6 +45,18 @@ export const packageRequirements: Record<
       "A tested Windows-version and Linux-distribution support list, and minimum memory/storage requirements, have not been published here. Confirm these before choosing a device for a round.",
     ],
   },
+  "v6.0.0": {
+    windows: "Intel / AMD 64-bit · EXE or MSI",
+    macos: "macOS 12 or later · Apple silicon or Intel",
+    linux: "Intel / AMD 64-bit · DEB, RPM or AppImage",
+    notes: [
+      "The Windows installers are not code-signed, so SmartScreen may show “Windows protected your PC”. Check the file’s SHA-256 first, then choose More info and Run anyway.",
+      "macOS 12 is the oldest version the app installs on. Installing does not mean the computer passes the round’s checks, so run the readiness check on Home.",
+      "The Windows installer may need internet access to install Microsoft Edge WebView2. Managed computers may need administrator assistance.",
+      "Linux package availability does not establish compatibility with every distribution or desktop environment. Confirm your distribution, version and display session with your organizer.",
+      "A tested Windows-version and Linux-distribution support list, and minimum memory/storage requirements, have not been published here. Confirm these before choosing a device for a round.",
+    ],
+  },
 };
 // Audited installer identities from docs/release-integrity-v2.3.1.json.
 // Only the compact facts needed for matching are part of the public bundle.
@@ -253,6 +265,72 @@ const reviewedV401Installers: readonly ReviewedInstaller[] = [
   },
 ];
 
+const reviewedV600Installers: readonly ReviewedInstaller[] = [
+  {
+    platform: "linux",
+    slot: "rpm",
+    id: 892798323,
+    label: "AMS.Access-6.0.0-1.x86_64.rpm",
+    size: 25139873,
+    sha256: "2af7a40bb47fbee3e6a317dca078aa773da48291fc6d766922fe2f17d0b82b38",
+    architecture: "x64",
+  },
+  {
+    platform: "macos",
+    slot: "arm64",
+    id: 894934045,
+    label: "AMS.Access_6.0.0_aarch64.dmg",
+    size: 25303750,
+    sha256: "c51ceb344af4b870729c5c5d0dd376447f98df0e976b77b8762a3d4a93311134",
+    architecture: "arm64",
+  },
+  {
+    platform: "linux",
+    slot: "appimage",
+    id: 892798320,
+    label: "AMS.Access_6.0.0_amd64.AppImage",
+    size: 150559224,
+    sha256: "52c891b84c37ff4222ef6f162fc592531ae105e91dbf731fe9db8810d3f9c65f",
+    architecture: "x64",
+  },
+  {
+    platform: "linux",
+    slot: "deb",
+    id: 892798321,
+    label: "AMS.Access_6.0.0_amd64.deb",
+    size: 25133094,
+    sha256: "e46cb319e76ff9df5994916b2101cb7d49606684944e14c6d2f48beb855736bd",
+    architecture: "x64",
+  },
+  {
+    platform: "windows",
+    slot: "exe",
+    id: 892811597,
+    label: "AMS.Access_6.0.0_x64-setup.exe",
+    size: 23172595,
+    sha256: "8edb54e862508cf44ae851d76346325155a659b8a93111dca405e6b33259b99f",
+    architecture: "x64",
+  },
+  {
+    platform: "macos",
+    slot: "x64",
+    id: 892817367,
+    label: "AMS.Access_6.0.0_x64.dmg",
+    size: 25941940,
+    sha256: "77c1ba4ace017981d617e4995adc444a78bde46625544344ae8d760f16370e79",
+    architecture: "x64",
+  },
+  {
+    platform: "windows",
+    slot: "msi",
+    id: 892811603,
+    label: "AMS.Access_6.0.0_x64_en-US.msi",
+    size: 24760320,
+    sha256: "94dc31f387d36978a0ed7e5a5d189a1a4444b3676dd5bcf5aecf64deef8a7de0",
+    architecture: "x64",
+  },
+];
+
 type ReviewedRelease = {
   releaseId: number;
   requirements: (typeof packageRequirements)[string];
@@ -279,6 +357,11 @@ const reviewedReleases: Readonly<Record<string, ReviewedRelease>> = {
     releaseId: 420358050,
     requirements: packageRequirements["v4.0.1"],
     installers: reviewedV401Installers,
+  },
+  "v6.0.0": {
+    releaseId: 485555612,
+    requirements: packageRequirements["v6.0.0"],
+    installers: reviewedV600Installers,
   },
 };
 

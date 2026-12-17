@@ -3,9 +3,9 @@
 export const MONITORING_GUIDE_PATH = "/docs/what-access-checks-and-records";
 
 export const assessmentInformation = {
-  versionContext: "This explanation covers the desktop assessment flow reviewed in Access 2.3.1. Your organizer’s instructions should identify the version, required checks and arrangements for your round.",
-  camera: "Camera checks support device setup and face presence during a session. Local calibration images are separate from session images: when a presence check finds no face or more than one face, a still image can be included in the activity sent to the assessment service.",
-  microphone: "The app requests microphone access during setup and when opening the live session media stream. Permission to use a microphone is not, by itself, evidence that audio is recorded or stored. The reviewed 2.3.1 flow does not include continuous audio or video recording.",
+  versionContext: "This explanation covers the desktop assessment flow reviewed in Access 6.0.0. Your organizer’s instructions should identify the version, required checks and arrangements for your round.",
+  camera: "Face and phone checks run on your computer. Photos are sent to the assessment service for the round’s staff to review: when you enter, about every two minutes during the session, when a check finds no face, more than one face or a possible phone, and when you finish. Images used to set up the face scan are separate and stay on your device. There is no face matching.",
+  microphone: "The app requests microphone access during setup and when opening the live session media stream. Permission to use a microphone is not, by itself, evidence that audio is recorded or stored. In team rounds, your voice is sent live to your teammates through a relay server. The reviewed 6.0.0 flow does not include continuous audio, video or screen recording.",
   activity: "Session records can include window-focus changes, connection status, device-check results, camera availability and presence-check outcomes, with associated times. Events are queued on the device and sent to the assessment service.",
   cleanup: "Calibration images are stored temporarily on the device. The app attempts to remove them when the secured session ends and at its next startup; a crash or file-access problem can delay removal. This cleanup does not delete separate session images or records already sent to the service.",
   decisions: [
@@ -19,13 +19,13 @@ export const assessmentInformation = {
 export const monitoringCategories = [
   {
     title: "Camera and presence",
-    purpose: "Test the camera, complete calibration and check face presence during a session.",
-    handling: "Calibration captures stay on the device in the reviewed flow. Separate presence-check stills can be sent with session events. Presence detection does not, by itself, verify identity.",
+    purpose: "Test the camera, check that one person is present, and look for a phone in view.",
+    handling: "The checks run on the device. Photos are sent for staff review at entry and exit, about every two minutes, and with camera alerts. Face scan setup images stay on the device. Access does not match faces; a person reviews the photos.",
   },
   {
     title: "Microphone",
     purpose: "Check microphone access and open the media stream used by the session.",
-    handling: "The reviewed flow requests access but does not include continuous audio recording or upload. Read your round’s notice for any additional service or arrangement.",
+    handling: "Setup checks that the microphone works, and the level is measured on the device. In team rounds, voice is sent live to your teammates through a relay server. There is no continuous audio recording.",
   },
   {
     title: "Device and connection",
@@ -40,7 +40,7 @@ export const monitoringCategories = [
   {
     title: "Answers and submissions",
     purpose: "Save work, evaluate submitted code and show results and attempt history.",
-    handling: "Editor drafts are saved on your device for recovery. Code and any custom test input are sent to assessment services when you use Run or Submit; results and attempt history come from those services. A local save is different from a successful scored submission.",
+    handling: "Editor drafts are saved on your device and sent to the assessment service as you work. Code and any custom test input are also sent when you use Run or Submit; results and attempt history come from that service. A saved draft is different from a scored submission.",
   },
   {
     title: "Incident reports",

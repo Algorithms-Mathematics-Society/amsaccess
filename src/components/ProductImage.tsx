@@ -58,8 +58,7 @@ export function ProductImage({
           className={styles.image}
         />
         <span className={styles.imageAction}>
-          <span>{surface} · Example data</span>
-          <span><Expand size={14} aria-hidden="true" /> View larger</span>
+          <Expand size={15} aria-hidden="true" />
         </span>
       </button>
       <dialog
@@ -129,7 +128,7 @@ export function ProductImage({
             />
           )}
         </div>
-        <p className={styles.dialogCaption}>{caption} Example data.</p>
+        <p className={styles.dialogCaption}>{caption} {surface}, example data.</p>
       </dialog>
     </div>
   );

@@ -1,508 +1,347 @@
 import type { Metadata } from "next";
-import { ReleaseRequirements } from "@/components/ReleaseRequirements";
-import { ProductImage } from "@/components/ProductImage";
-import { PlatformLogo } from "@/components/PlatformLogo";
 import Link from "next/link";
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Code2,
-  FileText,
-  Laptop,
-  ListChecks,
-  Monitor,
-  PanelTop,
-} from "lucide-react";
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { MarketingFooter } from "@/components/MarketingFooter";
+import { PlatformLogo } from "@/components/PlatformLogo";
+import { ProductShot } from "@/components/ProductShot";
+import { ReleaseRequirements } from "@/components/ReleaseRequirements";
 import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
-import { productMedia, type ProductMediaKey } from "./product-media";
+import type { ProductMediaKey } from "./product-media";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "Product — Access by AMS",
+  title: "How a round runs in Access by AMS",
   description:
-    "Explore Access from assessment setup to candidate preparation, the desktop coding workspace, and submission review. See how each part of the round connects.",
+    "Follow a coding round from setup to results: device checks, the workspace, team and performance rounds, live monitoring and submission review.",
 };
 
-const stages = [
+type Stage = {
+  id: string;
+  nav: string;
+  title: string;
+  intro: string;
+  media?: ProductMediaKey;
+  more?: [ProductMediaKey, ProductMediaKey];
+  details: { title: string; body: string }[];
+  link?: { href: string; label: string };
+};
+
+const stages: Stage[] = [
   {
     id: "organize",
-    number: "01",
-    label: "Set up the round",
-    role: "For organizers",
-    icon: PanelTop,
+    nav: "Set up",
+    title: "Set up the round",
+    intro:
+      "Build the round as a draft in the organizer console. Problems, people and rules sit together, so your team can check each one before anything is published.",
+    more: ["organize", "problems"],
+    details: [
+      {
+        title: "Schedule and scoring",
+        body: "Set the start, the end and the leaderboard freeze. Choose ICPC penalties, IOI subtasks or weighted partial credit, and the languages candidates may use.",
+      },
+      {
+        title: "Problem packages",
+        body: "Upload a Polygon package, including interactive problems and subtasks. The judge runs its checker, tests and tagged solutions before you rely on it.",
+      },
+      {
+        title: "People and sign-ins",
+        body: "Import a CSV with a preview, then issue, email, revoke or reissue each candidate’s sign-in details.",
+      },
+      {
+        title: "Roles for your team",
+        body: "Owners, problem setters, contest managers and others each get their own role. Interns cannot see participant data.",
+      },
+    ],
+    link: { href: "/docs/organize-assessment", label: "Read the organizer guide" },
   },
   {
     id: "prepare",
-    number: "02",
-    label: "Check the device",
-    role: "For candidates",
-    icon: ListChecks,
+    nav: "Prepare",
+    title: "Prepare the device",
+    intro:
+      "Candidates install the app, sign in and go through guided setup. A missing camera or a running screen recorder shows up here, while there is still time to fix it.",
+    media: "prepare",
+    more: ["home", "hardware"],
+    details: [
+      {
+        title: "Every step has a result",
+        body: "Full screen, displays, keyboard, applications, camera, microphone and connection. Candidates see what passed and what needs attention.",
+      },
+      {
+        title: "Rules you set",
+        body: "Choose whether an extra display blocks entry, warns or is only recorded. Staff can allow a time-limited exception for one candidate.",
+      },
+      {
+        title: "Practice first",
+        body: "A practice round uses real problems and the real judge, unscored. Candidates meet the setup once before it matters.",
+      },
+      {
+        title: "Help during setup",
+        body: "The help chat works even before sign-in, so a stuck candidate can reach staff from the same screen.",
+      },
+    ],
+    link: { href: "/docs/candidate-setup", label: "Read the candidate setup guide" },
   },
   {
     id: "workspace",
-    number: "03",
-    label: "Take the assessment",
-    role: "For candidates",
-    icon: Code2,
+    nav: "Workspace",
+    title: "Work in one window",
+    intro:
+      "Statement, editor, tests and verdicts share one screen. Candidates can tell a saved draft, a test run and a scored submission apart.",
+    media: "workspace",
+    more: ["submissions", "reference"],
+    details: [
+      {
+        title: "Run before you submit",
+        body: "Run on the samples and up to 20 custom cases. A run never scores. Submit sends the code to the judge and returns a named verdict.",
+      },
+      {
+        title: "When code is saved",
+        body: "Every edit saves on the computer, even offline. A background copy on the server lets work move to a spare machine. Earlier copies can be restored.",
+      },
+      {
+        title: "Languages",
+        body: "C++17, C++20, C++23, C17, Python 3.12, PyPy 3 and Java 21. Each round chooses which ones to allow.",
+      },
+      {
+        title: "References included",
+        body: "An offline C++ reference, the organizer’s own reference sheet, and an assistant that answers from documentation.",
+      },
+    ],
+    link: { href: "/docs/taking-an-assessment", label: "How Run, Submit and saving work" },
+  },
+  {
+    id: "teams",
+    nav: "Teams",
+    title: "Run a team round",
+    intro:
+      "Teams of up to five split one problem into parts, build them side by side and submit a single result. Everyone can see who owns what. Team rounds use C++.",
+    media: "teamWorkspace",
+    more: ["teamLobby", "teamBenchmarks"],
+    details: [
+      {
+        title: "Lobby and parts",
+        body: "Teammates discuss the problem, then choose their parts. Staff can assign parts instead. Parts lock once everyone is ready, or when choosing time runs out.",
+      },
+      {
+        title: "Voice inside the app",
+        body: "The team talks in the same window it works in. Nobody needs a second device or a separate call.",
+      },
+      {
+        title: "Approve, then submit",
+        body: "Members approve the parts. The team submits when everyone present has approved, or at the deadline.",
+      },
+      {
+        title: "Tested together",
+        body: "After submission, an integration suite runs on the combined program, so a part that passes alone must also work with the rest.",
+      },
+    ],
+  },
+  {
+    id: "performance",
+    nav: "Performance",
+    title: "Measure performance",
+    intro:
+      "For rounds where speed matters, correctness comes first. The judge measures only submissions that pass every test, then shows the candidate where the time goes. These rounds use C++, and the Access team sets them up with you.",
+    media: "performance",
+    details: [
+      {
+        title: "Repeated runs",
+        body: "Each result is a median over repeated runs, shown with its spread, so one noisy run does not decide it.",
+      },
+      {
+        title: "Speed-up",
+        body: "Candidates see how their code compares with the starter they were given.",
+      },
+      {
+        title: "Flamegraph",
+        body: "A flamegraph shows which functions take the time, so the next change is an informed one.",
+      },
+      {
+        title: "Trend",
+        body: "The last 30 submissions are plotted, so candidates can see whether a change helped.",
+      },
+    ],
+  },
+  {
+    id: "live",
+    nav: "Live",
+    title: "Watch the round live",
+    intro:
+      "Your staff see what needs attention as it happens and can deal with one candidate without interrupting the rest.",
+    more: ["monitor", "incidents"],
+    details: [
+      {
+        title: "Incidents and photos",
+        body: "Events arrive with their time and any photo. Staff review and resolve them. An event alone is not proof of misconduct.",
+      },
+      {
+        title: "Returning candidates",
+        body: "If someone has to leave and come back, the request reaches staff, who approve or reject it.",
+      },
+      {
+        title: "Help chat",
+        body: "Candidates write to staff from inside the exam and read the answer in the same window.",
+      },
+      {
+        title: "Announcements",
+        body: "Post a message to everyone. Candidates acknowledge it, and staff can see who has.",
+      },
+    ],
+    link: { href: "/docs/what-access-checks-and-records", label: "What Access checks and records" },
   },
   {
     id: "review",
-    number: "04",
-    label: "Review submissions",
-    role: "For reviewers",
-    icon: FileText,
+    nav: "Review",
+    title: "Review the results",
+    intro:
+      "After the round, every submission can be opened, rejudged or exported. Access keeps the record, and your reviewers make the judgement.",
+    more: ["review", "standings"],
+    details: [
+      {
+        title: "Source and verdicts",
+        body: "Open the code behind any submission, with its verdict, passed tests, runtime and memory.",
+      },
+      {
+        title: "Standings",
+        body: "Scores follow the rules you set. Freeze the board for candidates while staff keep the live view.",
+      },
+      {
+        title: "Rejudge",
+        body: "If a test or a checker was wrong, fix it and judge the submissions again.",
+      },
+      {
+        title: "Exports",
+        body: "Download standings, submissions and the roster as CSV for your own records or grading.",
+      },
+    ],
+    link: { href: "/docs/review-results", label: "Read the review guide" },
   },
 ];
 
-function ProductScreenshot({
-  name,
-  wide = false,
-}: {
-  name: ProductMediaKey;
-  wide?: boolean;
-}) {
-  const media = productMedia[name];
-  if (media.src) {
-    return (
-      <figure className={styles.figure} data-product-media={name}>
-        <div className={styles.actualImageFrame}>
-          <ProductImage
-            {...media}
-            src={media.src}
-            sizes={wide
-              ? "(max-width: 800px) calc(100vw - 40px), (max-width: 1240px) calc(100vw - 80px), 1160px"
-              : "(max-width: 800px) calc(100vw - 40px), (max-width: 1240px) 52vw, 680px"}
-          />
-        </div>
-        <figcaption>{media.caption}</figcaption>
-      </figure>
-    );
-  }
-
-  return null;
-}
-
-function SectionLabel({
-  number,
-  children,
-}: {
-  number: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <p className={styles.sectionLabel}>
-      <span>{number}</span>
-      {children}
-    </p>
-  );
-}
+const WIDE = "(max-width: 1208px) calc(100vw - 48px), 1160px";
+const HALF = "(max-width: 700px) calc(100vw - 48px), (max-width: 1208px) 46vw, 564px";
 
 export default function ProductPage() {
   return (
-    <>
+    <div className={styles.product} data-access-theme>
       <MarketingHeader />
-      <main className={styles.product} id="product-main">
-        <section
-          className={[styles.container, styles.hero].join(" ")}
-          aria-labelledby="product-title"
-        >
-          <p className={styles.eyebrow}>
-            <span aria-hidden="true" />
-            Product overview
+      <main id="product-main">
+        <section className={styles.hero} aria-labelledby="product-title">
+          <h1 id="product-title">How a round runs in Access</h1>
+          <p>
+            Follow one round from setup to results. Your staff work in a web
+            console. Candidates work in a desktop app that checks their device
+            before they enter.
           </p>
-          <div className={styles.heroGrid}>
-            <h1 id="product-title">
-              The assessment
-              <br />
-              <span>workflow.</span>
-            </h1>
-            <div className={styles.heroIntro}>
-              <p>
-                Organizers prepare the round in the web workspace. Candidates
-                install the desktop app to take it. Reviewers return to the web
-                workspace to review submission results and export them.
-              </p>
-              <div className={styles.actions}>
-                <Link className={styles.primaryButton} href="/contact">
-                  Contact the team <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-                <a className={styles.textLink} href="#workspace">
-                  View the coding workspace{" "}
-                  <ArrowDown size={15} aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-          </div>
-          <p className={styles.proofNote}>
-            Screens from Access with example assessment data. Open any image
-            to read the interface in detail.
+          <p className={styles.exampleNote}>
+            Screens show Access 6.0 with example data. Select any screen to
+            enlarge it.
           </p>
-          <nav className={styles.journey} aria-label="Product sections">
-            {stages.map(({ id, number, label, role, icon: Icon }) => (
-              <a key={id} href={"#" + id}>
-                <span className={styles.journeyTop}>
-                  <span>
-                    {number} / {role}
-                  </span>
-                  <Icon size={17} strokeWidth={1.5} aria-hidden="true" />
-                </span>
-                <span className={styles.journeyTitle}>
-                  {label}
-                  <ArrowDown size={15} aria-hidden="true" />
-                </span>
-              </a>
+        </section>
+
+        <nav className={styles.stageNav} aria-label="Stages of a round">
+          <ol>
+            {stages.map((stage) => (
+              <li key={stage.id}>
+                <a href={`#${stage.id}`}>{stage.nav}</a>
+              </li>
             ))}
-          </nav>
-        </section>
+            <li>
+              <a href="#requirements">Requirements</a>
+            </li>
+          </ol>
+        </nav>
 
-        <section
-          id="organize"
-          className={[
-            styles.container,
-            styles.section,
-            styles.organize,
-            styles.organizeTextOnly,
-          ].join(" ")}
-          aria-labelledby="organize-title"
-        >
-          <div className={styles.sectionCopy}>
-            <div className={styles.organizeIntro}>
-              <SectionLabel number="01">The organizer workspace</SectionLabel>
-              <h2 id="organize-title">
-                Set up questions
-                <br />
-                and invitations.
-              </h2>
-              <p>
-                Prepare the questions, schedule, and candidate invitations before
-                the assessment.
-              </p>
-            </div>
-            <div className={styles.organizeDetails}>
-              <ul className={styles.featureList}>
-                <li>
-                  <Check size={16} aria-hidden="true" />
-                  <span>Set the contest schedule before publishing.</span>
-                </li>
-                <li>
-                  <Check size={16} aria-hidden="true" />
-                  <span>Add problems and check their test configuration.</span>
-                </li>
-                <li>
-                  <Check size={16} aria-hidden="true" />
-                  <span>Add participants from your directory or a roster file.</span>
-                </li>
-              </ul>
-              <div className={styles.editorialNote}>
-                <ListChecks size={19} strokeWidth={1.5} aria-hidden="true" />
-                <p>
-                  <strong>Prepare the round as a draft.</strong>Check the
-                  schedule, problems, and participant access before publishing
-                  and sharing the invite code.
-                </p>
-              </div>
-              <Link className={styles.textLink} href="/docs/organize-assessment">
-                Follow the organizer guide <ArrowRight size={15} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-          <ProductScreenshot name="organize" wide />
-        </section>
-
-        <div className={styles.prepareBand}>
+        {stages.map((stage) => {
+          const details = (
+            <dl className={styles.details}>
+              {stage.details.map((detail) => (
+                <div key={detail.title}>
+                  <dt>{detail.title}</dt>
+                  <dd>{detail.body}</dd>
+                </div>
+              ))}
+            </dl>
+          );
+          return (
           <section
-            id="prepare"
-            className={[styles.container, styles.section, styles.prepare].join(
-              " ",
-            )}
-            aria-labelledby="prepare-title"
+            key={stage.id}
+            id={stage.id}
+            className={styles.stage}
+            aria-labelledby={`${stage.id}-title`}
           >
-            <div className={styles.sectionCopy}>
-              <SectionLabel number="02">Candidate preparation</SectionLabel>
-              <h2 id="prepare-title">
-                Check the device
-                <br />
-                before the round.
-              </h2>
-              <p>
-                Candidates find their assigned assessments and check their
-                device in Access before entering the round.
-              </p>
-              <ol className={styles.preparationSteps}>
-                <li>
-                  <span>1</span>
-                  <div>
-                    <h3>Find the assessment</h3>
-                    <p>See the schedule and status of assigned rounds.</p>
-                  </div>
-                </li>
-                <li>
-                  <span>2</span>
-                  <div>
-                    <h3>Check the setup</h3>
-                    <p>
-                      Review device readiness and test any camera or microphone
-                      required for the round.
-                    </p>
-                  </div>
-                </li>
-                <li>
-                  <span>3</span>
-                  <div>
-                    <h3>Follow the entry steps</h3>
-                    <p>
-                      Complete the required checks when the assessment opens.
-                    </p>
-                  </div>
-                </li>
-              </ol>
-              <Link className={styles.textLink} href="/docs/candidate-setup">
-                Follow the candidate setup guide <ArrowRight size={15} aria-hidden="true" />
-              </Link>
-            </div>
-            <div className={styles.prepareVisual}>
-              <ProductScreenshot name="prepare" />
+            <div className={styles.container}>
+              <div className={styles.heading}>
+                <h2 id={`${stage.id}-title`}>{stage.title}</h2>
+                <p>{stage.intro}</p>
+              </div>
+              {stage.media && <ProductShot name={stage.media} sizes={WIDE} />}
+              {stage.media && details}
+              {stage.more && (
+                <div className={styles.pair}>
+                  {stage.more.map((name) => (
+                    <ProductShot key={name} name={name} sizes={HALF} />
+                  ))}
+                </div>
+              )}
+              {!stage.media && details}
+              {stage.link && (
+                <p className={styles.more}>
+                  <Link href={stage.link.href}>{stage.link.label}</Link>
+                </p>
+              )}
             </div>
           </section>
-        </div>
-
-        <section
-          id="workspace"
-          className={[styles.container, styles.section, styles.workspace].join(
-            " ",
-          )}
-          aria-labelledby="workspace-title"
-        >
-          <SectionLabel number="03">The candidate workspace</SectionLabel>
-          <div className={styles.sectionHeading}>
-            <h2 id="workspace-title">
-              Read, code,
-              <br />
-              and submit.
-            </h2>
-            <p>
-              Candidates read the problem, write code, and view execution output
-              in the desktop app.
-            </p>
-          </div>
-          <ProductScreenshot name="workspace" wide />
-          <div className={styles.workspaceDetails}>
-            <article>
-              <span className={styles.detailNumber}>01 / Understand</span>
-              <h3>Read the problem</h3>
-              <p>
-                Read the statement, constraints, and examples alongside the
-                editor.
-              </p>
-            </article>
-            <article>
-              <span className={styles.detailNumber}>02 / Work through it</span>
-              <h3>Run and check code</h3>
-              <p>
-                Work in an allowed language, run code, and inspect output and
-                compiler feedback.
-              </p>
-            </article>
-            <article>
-              <span className={styles.detailNumber}>03 / Submit</span>
-              <h3>Check submission status</h3>
-              <p>
-                Submit a solution and follow its status in the attempts panel.
-              </p>
-            </article>
-          </div>
-          <p className={styles.workspaceFootnote}>
-            <Monitor size={15} aria-hidden="true" />
-            Available tools and languages depend on the assessment
-            configuration.
-          </p>
-          <Link className={styles.textLink} href="/docs/taking-an-assessment">
-            Understand Run, Submit, and saved work <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-        </section>
-
-        <section
-          id="review"
-          className={[styles.container, styles.section, styles.review].join(
-            " ",
-          )}
-          aria-labelledby="review-title"
-        >
-          <div className={styles.sectionHeading}>
-            <div>
-              <SectionLabel number="04">The reviewer perspective</SectionLabel>
-              <h2 id="review-title">
-                Review results
-                <br />
-                and individual attempts.
-              </h2>
-            </div>
-            <p>
-              See submission verdicts, passed tests, runtime, and memory.
-              Export standings and submissions for your team’s review.
-            </p>
-          </div>
-          <div
-            className={[
-              styles.reviewGrid,
-              styles.reviewTextOnly,
-            ].join(" ")}
-          >
-            <ProductScreenshot name="review" wide />
-            <div className={styles.reviewDetails}>
-              <article>
-                <h3>Assessment results</h3>
-                <p>
-                  Use Standings CSV and Submissions CSV to take results into
-                  your team’s review process.
-                </p>
-              </article>
-              <article>
-                <h3>Individual attempts</h3>
-                <p>
-                  In Submissions, compare each attempt’s candidate, problem,
-                  verdict, passed tests, runtime, and memory.
-                </p>
-              </article>
-              <article>
-                <h3>Read results in context</h3>
-                <p>
-                  A pending attempt is still being judged. A system error needs
-                  investigation before you draw conclusions about the work.
-                </p>
-              </article>
-              <aside className={styles.humanReview}>
-                <span className={styles.smallLabel}>Interpreting activity</span>
-                <p>
-                  The desktop app also records assessment events. Confirm how
-                  your team can access those records; this results view does not
-                  show a session activity timeline. A flag alone is not proof of
-                  misconduct.
-                </p>
-              </aside>
-              <Link className={styles.textLink} href="/docs/review-results">
-                Follow the results review guide <ArrowRight size={15} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </section>
+          );
+        })}
 
         <section
           id="requirements"
-          className={[
-            styles.container,
-            styles.section,
-            styles.requirements,
-          ].join(" ")}
+          className={styles.stage}
           aria-labelledby="requirements-title"
         >
-          <div className={styles.sectionCopy}>
-            <p className={styles.eyebrow}>Setup requirements</p>
-            <h2 id="requirements-title">
-              What candidates
-              <br />
-              need to prepare.
-            </h2>
-            <p>
-              Share the setup requirements with candidates ahead of time, so
-              installation and permissions are handled before the assessment.
-            </p>
-            <a className={styles.textLink} href={ACCESS_DOWNLOAD_URL}>
-              Download Access{" "}
-              <ArrowUpRight size={15} aria-hidden="true" />
-            </a>
-          </div>
-          <dl className={styles.requirementsList}>
-            <div>
-              <dt>
-                <Laptop size={18} aria-hidden="true" />
-                Desktop app
-              </dt>
-              <dd>
-                Candidates take the round in Access on a Windows, macOS, or
-                Linux computer.
-              </dd>
+          <div className={styles.container}>
+            <div className={styles.heading}>
+              <h2 id="requirements-title">What candidates need</h2>
+              <p>
+                A Windows, macOS or Linux computer, a webcam, a microphone and
+                an internet connection. Share this early, so installation and
+                permissions are settled before the day.
+              </p>
             </div>
-            <div>
-              <dt>Connection & permissions</dt>
-              <dd>
-                Plan for an internet connection and the camera, microphone, and
-                device permissions required by the assessment.
-              </dd>
-            </div>
-            <div>
-              <dt>Assessment configuration</dt>
-              <dd>
-                Confirm question formats, allowed languages, and review
-                expectations with the Access team before your round.
-              </dd>
-            </div>
-            <div>
-              <dt>App access</dt>
-              <dd>
-                Candidates can <a href={ACCESS_DOWNLOAD_URL}>download Access</a>.{" "}
-                Existing organizers use{" "}
-                <a href={ORGANIZER_SIGN_IN_URL}>Organizer sign in</a>.{" "}
-                New teams can <Link href="/contact">contact the team</Link> about setup.
-              </dd>
-            </div>
-          </dl>
-          <div className={styles.desktopAvailability} data-desktop-availability>
-            <ReleaseRequirements />
-            <div className={styles.availabilityHeading}>
-              <div>
-                <h3>Choose your desktop app.</h3>
-                <p>Get the installer for the computer you’ll use for your assessment.</p>
-              </div>
-              <a className={styles.textLink} href={ACCESS_DOWNLOAD_URL}>
-                Find your download <ArrowUpRight size={15} aria-hidden="true" />
-              </a>
-            </div>
-            <ul className={styles.platformGrid} aria-label="Desktop platforms" role="list">
+            <ul className={styles.platforms} aria-label="Desktop platforms">
               {(["Windows", "macOS", "Linux"] as const).map((platform) => (
                 <li key={platform}>
-                  <PlatformLogo platform={platform} width={30} height={30} />
-                  <span>{platform}</span>
+                  <PlatformLogo platform={platform} width={28} height={28} />
+                  {platform}
                 </li>
               ))}
             </ul>
+            <ReleaseRequirements />
+            <p className={styles.more}>
+              <a href={ACCESS_DOWNLOAD_URL}>Download Access</a>
+            </p>
           </div>
         </section>
 
-        <section
-          className={styles.closing}
-          aria-labelledby="product-contact-title"
-        >
-          <div className={[styles.container, styles.closingInner].join(" ")}>
-            <div>
-              <p className={styles.eyebrow}>Contact</p>
-              <h2 id="product-contact-title">
-                Questions about
-                <br />
-                assessment setup?
-              </h2>
-              <p>
-                Contact the team about question formats, candidate devices, or
-                review requirements. Include an approximate candidate count if
-                you have one.
-              </p>
-            </div>
-            <div className={styles.closingActions}>
-              <Link className={styles.primaryButton} href="/contact">
-                Contact the team <ArrowRight size={16} aria-hidden="true" />
+        <section className={styles.closing} aria-labelledby="product-contact-title">
+          <div className={styles.container}>
+            <h2 id="product-contact-title">Tell us about your round</h2>
+            <p>
+              Send the date, the format and roughly how many candidates. Ask
+              about a problem format, a device or a review requirement.
+            </p>
+            <div className={styles.actions}>
+              <Link className={styles.button} href="/contact">
+                Plan a round with us
               </Link>
-              <Link className={styles.textLink} href="/pricing">
-                What to know about pricing <ArrowRight size={15} aria-hidden="true" />
-              </Link>
+              <a href={ORGANIZER_SIGN_IN_URL}>Organizer sign in</a>
             </div>
           </div>
         </section>
       </main>
       <MarketingFooter />
-    </>
+    </div>
   );
 }

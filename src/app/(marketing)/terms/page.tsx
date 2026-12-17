@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LegalDocument, type LegalContent } from "@/components/LegalDocument";
 export const metadata: Metadata = {
-  title: "Terms of use — Access by AMS",
+  title: "Terms of use · Access by AMS",
   description:
     "Draft terms describing responsible use of Access, participant and organizer responsibilities, assessment review, and support.",
   robots: { index: false, follow: true },
@@ -32,7 +32,7 @@ const content: LegalContent = {
       paragraphs: [
         "Access by AMS provides assessment software, a candidate desktop workspace, and tools used to organize and review rounds. This draft describes proposed terms for using those services and the related website.",
         "These terms are not yet an effective agreement. The legal operator, applicable jurisdiction, acceptance process, and any additional contractual provisions need confirmation before final publication.",
-        "Access 2.3.1 includes separate desktop terms dated 27 May 2026, available in Settings → About → Terms. This website draft does not replace the terms supplied with the desktop app.",
+        "Access 6.0.0 includes separate desktop terms dated 27 May 2026, available in Settings → About → Terms. This website draft does not replace the terms supplied with the desktop app.",
         "An organization’s signed service agreement and a round’s specific instructions may address additional matters. If instructions conflict or are unclear, ask for clarification rather than assuming which rule applies.",
       ],
     },

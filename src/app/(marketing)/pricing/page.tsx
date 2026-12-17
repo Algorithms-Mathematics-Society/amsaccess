@@ -7,7 +7,7 @@ import { AMS_TEAM_EMAIL, AMS_PARTNERS_EMAIL } from "@/lib/ams-contact";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "Pricing — Access by AMS",
+  title: "Pricing · Access by AMS",
   description:
     "Ask about Access pricing for your assessment. Share your format, approximate candidate count, and schedule to confirm pricing and requirements.",
 };

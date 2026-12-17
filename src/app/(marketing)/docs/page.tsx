@@ -16,7 +16,7 @@ import { guides, guideSearchText } from "./guides";
 import styles from "./docs.module.css";
 
 export const metadata: Metadata = {
-  title: "Documentation — Access by AMS",
+  title: "Documentation · Access by AMS",
   description:
     "Plain-language Access guides for candidates, organizers, and reviewers. Prepare your device, take an assessment, plan a round, and review results.",
 };

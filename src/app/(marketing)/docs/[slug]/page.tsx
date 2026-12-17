@@ -36,8 +36,8 @@ export async function generateMetadata({
   const { slug } = await params;
   const guide = getGuide(slug);
   return guide
-    ? { title: guide.title + " — Access docs", description: guide.description }
-    : { title: "Guide not found — Access docs" };
+    ? { title: guide.title + " · Access docs", description: guide.description }
+    : { title: "Guide not found · Access docs" };
 }
 export default async function GuidePage({
   params,
