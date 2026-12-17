@@ -2,6 +2,7 @@ import Link from "next/link";
 import "@/styles/access-theme.css";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
+import { AccessLogo } from "./AccessLogo";
 import styles from "./MarketingFooter.module.css";
 
 const productLinks = [
@@ -35,18 +36,8 @@ export function MarketingFooter() {
               className={styles.brand}
               aria-label="Access by AMS home"
             >
-              <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                <path
-                  d="M3 28 16 4 29 28"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span>
-                Access <small>by AMS</small>
-              </span>
+              <AccessLogo />
+              <small>by AMS</small>
             </Link>
             <p>
               Solo, team and performance
