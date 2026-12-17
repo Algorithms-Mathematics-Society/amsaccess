@@ -360,6 +360,25 @@ export default function HomePage() {
         </section>
 
         <section
+          id="themes"
+          className={`${styles.section} ${styles.themes}`}
+          aria-labelledby="themes-title"
+        >
+          <div className={styles.heading}>
+            <h2 id="themes-title">Light or dark</h2>
+            <p>
+              Candidates pick the theme that is easier on their eyes, on the
+              home screen and during the round.
+            </p>
+          </div>
+          <ProductShot
+            name="home"
+            spreadOnView
+            sizes="(max-width: 1208px) calc(100vw - 48px), 1160px"
+          />
+        </section>
+
+        <section
           id="candidates"
           className={styles.band}
           aria-labelledby="candidates-title"
@@ -395,6 +414,7 @@ export default function HomePage() {
                   <ProductShot
                     name={item.media}
                     caption={false}
+                    themes={false}
                     sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1208px) 46vw, 564px"
                   />
                   <h3>{item.title}</h3>
