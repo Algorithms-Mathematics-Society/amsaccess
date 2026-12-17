@@ -175,7 +175,7 @@ export function LiveWorkspace() {
     });
     const fit = new ResizeObserver(([entry]) => {
       // The outer pieces drift past the window, so leave them room at the screen's edge.
-      const width = Math.min(entry.contentRect.width, window.innerWidth - 96);
+      const width = Math.min(entry.contentRect.width, window.innerWidth - 124);
       root.style.setProperty("--fit", String(Math.min(1, width / WIDTH)));
     });
     fit.observe(root);

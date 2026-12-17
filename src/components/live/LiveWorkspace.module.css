@@ -70,7 +70,7 @@
 }
 
 /* A close first guess for narrower windows, until the real width is measured. */
-@media (max-width: 1255px) { .frame { --fit: 0.93; } }
+@media (max-width: 1283px) { .frame { --fit: 0.94; } }
 @media (max-width: 1090px) { .frame { --fit: 0.8; } }
 
 /* The stage is padded so drifting pieces are never clipped by the theme change. */
