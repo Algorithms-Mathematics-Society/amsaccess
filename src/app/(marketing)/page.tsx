@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { MarketingFooter } from "@/components/MarketingFooter";
+import { LiveWorkspace } from "@/components/live/LiveWorkspace";
 import { ProductShot } from "@/components/ProductShot";
 import { ScreenTabs, type ScreenTab } from "@/components/ScreenTabs";
 import { MONITORING_GUIDE_PATH } from "@/lib/assessment-information";
@@ -309,16 +310,18 @@ export default function HomePage() {
             Already invited?{" "}
             <a href={ACCESS_DOWNLOAD_URL}>Download the candidate app</a>
           </p>
+          <div className={styles.heroLive}>
+            <LiveWorkspace />
+          </div>
           <div className={styles.heroShot}>
             <ProductShot
               name="workspace"
-              priority
               caption={false}
-              sizes="(max-width: 1208px) calc(100vw - 48px), 1160px"
+              sizes="calc(100vw - 48px)"
             />
           </div>
           <p className={styles.exampleNote}>
-            Screens on this page show Access 6.0 with example data. Select any
+            The screens below show Access 6.0 with example data. Select any
             screen to enlarge it.
           </p>
         </section>

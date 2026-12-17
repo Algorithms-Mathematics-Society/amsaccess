@@ -49,3 +49,17 @@ body:has([data-access-marketing]) {
 html:has([data-access-marketing]) {
   font-size: 100%;
 }
+
+/* Theme change in the interactive workspace: only the scene moves. */
+html[data-ink-scene] [data-access-navbar] {
+  view-transition-name: site-header;
+}
+html[data-ink-scene]::view-transition-group(*),
+html[data-ink-scene]::view-transition-old(*),
+html[data-ink-scene]::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-ink-scene]::view-transition-new(live-scene) {
+  mask-repeat: no-repeat;
+}

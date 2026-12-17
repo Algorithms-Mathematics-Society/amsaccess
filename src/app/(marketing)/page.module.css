@@ -123,9 +123,22 @@
 .useCases a:hover {
   text-decoration-thickness: 2px;
 }
+/* The working demo needs room to be readable. Smaller screens get the picture. */
+.heroLive {
+  margin-top: 64px;
+}
 .heroShot {
+  display: none;
   margin-top: 56px;
   text-align: left;
+}
+@media (max-width: 959px) {
+  .heroLive {
+    display: none;
+  }
+  .heroShot {
+    display: block;
+  }
 }
 .exampleNote {
   margin-top: 16px !important;
