@@ -1,5 +1,8 @@
 .frame {
   --fit: 1;
+}
+.frame,
+.piece[data-theme="light"] {
   --panel: #fafafa;
   --raised: #fff;
   --soft: #f1f1f1;
@@ -21,11 +24,15 @@
   --comment: #008000;
   --name: #001080;
   color: var(--ink);
+  color-scheme: light;
+}
+.frame {
   font-size: 13px;
   line-height: 1.5;
   text-align: left;
 }
-.frame[data-theme="dark"] {
+.frame[data-theme="dark"],
+.piece[data-theme="dark"] {
   --panel: #131313;
   --raised: #1c1c1c;
   --soft: #242424;
@@ -46,6 +53,7 @@
   --number: #a8d99c;
   --comment: #8a8a8a;
   --name: #d6dcf5;
+  color: var(--ink);
   color-scheme: dark;
 }
 .frame :where(p, ul, dl, dd, pre) {
@@ -141,6 +149,37 @@
 .scene[data-apart="true"][data-held="results"] .piece:not(.results),
 .scene[data-apart="true"][data-held="status"] .piece:not(.status) {
   filter: var(--rest);
+}
+
+/* While ink runs, the real piece must change its colours at once, not fade. */
+.piece[data-theme] * {
+  transition: none !important;
+}
+/* The old look, lying on the real piece until the ink has eaten it away. */
+.scene .piece[data-ghost] {
+  inset: -1px;
+  z-index: 4;
+  width: auto;
+  height: auto;
+  filter: none;
+  pointer-events: none;
+  transition: none;
+  will-change: clip-path;
+}
+.piece[data-ghost]::before {
+  display: none;
+}
+.piece[data-ghost] * {
+  animation: none !important;
+}
+/* The ink lies on top of both and moves with them. */
+.piece > canvas[data-ink] {
+  position: absolute;
+  inset: -1px;
+  z-index: 5;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  pointer-events: none;
 }
 
 /* Shared parts */
@@ -708,6 +747,3 @@
   .frame *::before,
   .frame *::after { animation: none !important; transition: none !important; }
 }
-
-/* The theme change: the old look stays underneath, the new one is revealed by ink. */
-:global(html[data-ink-scene]) .stage { view-transition-name: live-scene; }

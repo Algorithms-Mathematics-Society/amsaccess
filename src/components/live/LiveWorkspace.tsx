@@ -14,7 +14,7 @@ import { Air, type Flight } from "./air";
 import { highlight } from "./highlight";
 import { Person } from "./Person";
 import { problems, type Problem } from "./problems";
-import { inkMask } from "./ink-mask";
+import { InkFlood } from "./ink-flood";
 import styles from "./LiveWorkspace.module.css";
 
 const FLIGHTS: Record<string, Flight> = {
@@ -138,7 +138,9 @@ export function LiveWorkspace() {
   const [camera, setCamera] = useState(true);
   const [mirrored, setMirrored] = useState(false);
   const [mic, setMic] = useState(false);
+  /** The theme that was asked for, and the one the whole scene has reached. */
   const [dark, setDark] = useState(false);
+  const [settled, setSettled] = useState(false);
   const [apart, setApart] = useState(false);
   const [dialog, setDialog] = useState<null | "help" | "finish">(null);
 
@@ -153,6 +155,7 @@ export function LiveWorkspace() {
   const air = useRef<Air | null>(null);
   const eyes = useRef<SVGGElement>(null);
   const head = useRef<SVGGElement>(null);
+  const flood = useRef<InkFlood | null>(null);
   const bars = useRef<HTMLSpanElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const opener = useRef<HTMLElement | null>(null);
@@ -191,19 +194,10 @@ export function LiveWorkspace() {
     flight.start();
     // The page opens on the whole window, then it comes apart.
     const opening = setTimeout(() => setApart(!still), 900);
-    // Added and decoded ahead of the first theme change, so the ink starts at once.
-    const mask = inkMask();
-    const sheet = document.createElement("style");
-    sheet.textContent = `::view-transition-new(live-scene){mask-image:${mask}}`;
-    document.head.append(sheet);
-    const ink = new Image();
-    ink.src = mask.slice(5, -2);
-    void ink.decode().catch(() => undefined);
     const pending = timers.current;
     return () => {
       flight.stop();
       clearTimeout(opening);
-      sheet.remove();
       fit.disconnect();
       seen.disconnect();
       window.removeEventListener("pointermove", move);
@@ -258,28 +252,27 @@ export function LiveWorkspace() {
   }
 
   const toggleTheme = useCallback((event: MouseEvent<HTMLButtonElement>) => {
-    const button = event.currentTarget.getBoundingClientRect();
-    const node = scene.current!.parentElement!;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!document.startViewTransition || still) return setDark((value) => !value);
-    air.current?.setPaused(true);
-    document.documentElement.dataset.inkScene = "";
-    const transition = document.startViewTransition(() => flushSync(() => setDark((value) => !value)));
-    transition.ready.then(() => {
-      const box = node.getBoundingClientRect();
-      const x = button.left + button.width / 2 - box.left, y = button.top + button.height / 2 - box.top;
-      const reach = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y)) * 3.4;
-      const at = (size: number) => ({ maskSize: `${size}px ${size}px`, maskPosition: `${x - size / 2}px ${y - size / 2}px` });
-      document.documentElement.animate([at(0), at(reach)], {
-        duration: 1150, easing: "cubic-bezier(.3,.1,.25,1)", fill: "both",
-        pseudoElement: "::view-transition-new(live-scene)",
-      });
-    }).catch(() => undefined);
-    transition.finished.finally(() => {
-      delete document.documentElement.dataset.inkScene;
-      air.current?.setPaused(false);
-    });
-  }, []);
+    if (flood.current) return setDark(flood.current.turn() === "dark");
+    const next = !dark;
+    const node = scene.current!;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const button = event.currentTarget;
+      const bar = button.closest<HTMLElement>("[data-piece]")!;
+      flood.current = InkFlood.start(
+        node,
+        { x: bar.offsetLeft + button.offsetLeft + button.offsetWidth / 2, y: bar.offsetTop + button.offsetTop + button.offsetHeight / 2 },
+        next ? "dark" : "light",
+        // The frame takes the new theme just before the pieces let go of their own.
+        (landed) => {
+          flood.current = null;
+          flushSync(() => setSettled(landed === "dark"));
+        },
+      );
+    }
+    setDark(next);
+    if (!flood.current) setSettled(next);
+  }, [dark]);
+  useEffect(() => () => flood.current?.cancel(), []);
 
   function open(kind: "help" | "finish", event: MouseEvent<HTMLButtonElement>) {
     opener.current = event.currentTarget;
@@ -316,7 +309,7 @@ export function LiveWorkspace() {
   const sample = problem.samples[testCase];
   const attempts = accepted[problem.label] ?? 0;
   return (
-    <div className={styles.frame} ref={frame} data-theme={dark ? "dark" : "light"} data-live-workspace role="group" aria-label="Working demo of the candidate workspace">
+    <div className={styles.frame} ref={frame} data-theme={settled ? "dark" : "light"} data-live-workspace role="group" aria-label="Working demo of the candidate workspace">
       <div className={styles.stage}>
         <div className={styles.scene} ref={scene} data-apart={apart}>
           <Piece id="bar" air={air} label="Round" className={styles.bar}>
@@ -324,7 +317,7 @@ export function LiveWorkspace() {
             <strong>Autumn Systems Round</strong>
             <span className={styles.clock}><Clock size={15} aria-hidden="true" /><Timer /><span className={styles.unit}>remaining</span></span>
             <span className={styles.battery}><BatteryCharging size={15} aria-hidden="true" />80%</span>
-            <button type="button" className={styles.icon} onClick={toggleTheme} aria-label={dark ? "Use light theme" : "Use dark theme"}>
+            <button type="button" className={styles.icon} onPointerEnter={InkFlood.warm} onFocus={InkFlood.warm} onClick={toggleTheme} aria-label={dark ? "Use light theme" : "Use dark theme"}>
               {dark ? <Moon size={16} /> : <Sun size={16} />}
             </button>
             <button type="button" className={styles.icon} onClick={(event) => open("help", event)} aria-label="Help chat"><Headphones size={16} /></button>

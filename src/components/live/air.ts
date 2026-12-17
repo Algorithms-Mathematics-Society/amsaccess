@@ -32,7 +32,6 @@ export class Air {
   private apartTo = 0;
   private apartSince = 0;
   private visible = true;
-  private paused = false;
   private eyes: ((x: number, y: number) => void) | null = null;
 
   constructor(private scene: HTMLElement, private still: boolean) {}
@@ -47,7 +46,7 @@ export class Air {
   }
 
   start() {
-    if (this.frame || this.paused || !this.visible) return;
+    if (this.frame || !this.visible) return;
     this.last = 0;
     this.frame = requestAnimationFrame(this.step);
   }
@@ -59,12 +58,6 @@ export class Air {
     this.visible = visible;
     if (visible) this.start();
     else this.stop();
-  }
-  /** Holds every piece where it is, while the theme spreads across the scene. */
-  setPaused(paused: boolean) {
-    this.paused = paused;
-    if (paused) this.stop();
-    else this.start();
   }
   setApart(apart: boolean) {
     this.apartTo = apart && !this.still ? 1 : 0;

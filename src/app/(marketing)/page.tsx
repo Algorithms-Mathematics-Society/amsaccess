@@ -12,7 +12,8 @@ import type { ProductMediaKey } from "./product/product-media";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "Access by AMS: coding rounds you can review",
+  // Already carries the brand, so the root layout must not add it again.
+  title: { absolute: "Access by AMS: coding rounds you can review" },
   description:
     "Run solo, team and performance coding rounds in a secure desktop app. Set up problems, watch the round live, and review every submission.",
 };
