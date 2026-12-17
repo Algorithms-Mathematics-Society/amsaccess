@@ -5,13 +5,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { flushSync } from "react-dom";
 import { Moon, Sun } from "lucide-react";
 import { productMedia, type ProductMediaKey } from "@/app/(marketing)/product/product-media";
-import { inkRenderer, type InkRenderer } from "@/lib/ink-renderer";
+import { inkRenderer, warmInk, type InkRenderer } from "@/lib/ink-renderer";
+import { inkPace } from "@/lib/ink-shader";
 import { inkField } from "@/lib/ink-spread";
 import { ProductImage } from "./ProductImage";
 import styles from "./ProductShot.module.css";
 
 type Theme = "light" | "dark";
-const INK: Record<Theme, string> = { dark: "#16131d", light: "#fbfafc" };
+const INK: Record<Theme, string> = { dark: "#16131d", light: "#e8e2f4" };
 const DURATION = 1500;
 const MAX_PIXELS = 1740;
 const GRID = { width: 400, height: 250 };
@@ -124,8 +125,7 @@ export function ProductShot({ name, sizes, priority = false, caption = true, the
         current.progress += (current.direction * elapsed) / DURATION;
         if (current.progress >= 1) return end(true);
         if (current.progress < 0) return end(false);
-        // Quick to burst, slow to creep to the corners.
-        renderer.draw(1 - (1 - current.progress) ** 2);
+        renderer.draw(inkPace(current.progress));
         current.frame = requestAnimationFrame(draw);
       };
       current.frame = requestAnimationFrame(draw);
@@ -147,6 +147,11 @@ export function ProductShot({ name, sizes, priority = false, caption = true, the
     return () => observer.disconnect();
   }, [dark, spread, spreadOnView]);
 
+  // Loads the other picture and readies the ink while the pointer is on its way.
+  const arm = () => {
+    setArmed(true);
+    warmInk();
+  };
   const next = other(target);
   return (
     <figure className={styles.shot} data-product-media={name} data-shown-theme={shown}>
@@ -177,8 +182,8 @@ export function ProductShot({ name, sizes, priority = false, caption = true, the
               type="button"
               className={styles.theme}
               aria-label={`Show ${media.title.toLowerCase()} in ${next} mode`}
-              onPointerEnter={() => setArmed(true)}
-              onFocus={() => setArmed(true)}
+              onPointerEnter={arm}
+              onFocus={arm}
               onClick={(event) => {
                 touched.current = true;
                 const button = event.currentTarget.getBoundingClientRect();
