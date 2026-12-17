@@ -81,7 +81,7 @@ async function open(teamRead) {
       });
     if (p.endsWith("/participants") && method === "GET") return ok(roster);
     if (p.endsWith("/team-round/teams") && method === "GET") {
-      const answer = teamRead();
+      const answer = await teamRead();
       return ok(answer.body, answer.status);
     }
     if (p.endsWith(`/team-round/teams/${atlas}/members`) && method === "POST") {
@@ -97,6 +97,7 @@ async function open(teamRead) {
   await page.getByText("Person 3", { exact: true }).waitFor();
   return { page, errors, moves };
 }
+const firstRead = Promise.withResolvers();
 const failed = { status: 503, body: { error: "Service Unavailable" } };
 const teamHeader = (page) =>
   page.getByRole("columnheader", { name: "Team", exact: true });
@@ -163,6 +164,60 @@ try {
     assert.deepEqual(errors, []);
     await page.context().close();
     console.log("PASS first-read failure is reported; no team round is quiet");
+  }
+  // 4. Teams that arrive after the rows are drawn reach every row, and a move
+  // shows on the row it moved. A row that keeps its old cells while the header
+  // gains a Team column puts every later value under the wrong heading.
+  {
+    let reads = 0;
+    const moved = () => {
+      const [from, to] = teams();
+      return [{ ...from, members: [] }, { ...to, members: from.members }];
+    };
+    const { page, errors } = await open(async () => {
+      // Hold the first answer until the rows have been drawn without teams.
+      if (++reads === 1) await firstRead.promise;
+      return { status: 200, body: reads === 1 ? teams() : moved() };
+    });
+    assert.equal(await teamHeader(page).count(), 0);
+    firstRead.resolve();
+    await teamHeader(page).waitFor();
+    const under = (name, heading) =>
+      page.evaluate(
+        ([name, heading]) => {
+          const table = [...document.querySelectorAll("table")].find((t) =>
+            t.textContent.includes(name),
+          );
+          const at = [...table.querySelectorAll("thead th")].findIndex(
+            (th) => th.textContent.trim() === heading,
+          );
+          const row = [...table.querySelectorAll("tbody tr")].find((tr) =>
+            tr.textContent.includes(name),
+          );
+          return row.children[at]?.textContent.trim() ?? null;
+        },
+        [name, heading],
+      );
+    const widths = await page.evaluate(() => {
+      const table = document.querySelector("tbody input[type=checkbox]").closest("table");
+      return [table.querySelector("thead tr"), ...table.querySelectorAll("tbody tr")].map(
+        (tr) => tr.children.length,
+      );
+    });
+    assert.deepEqual(widths, widths.map(() => widths[0]), "every row has a cell per heading");
+    assert.match(await under("Person 1", "Team"), /Hercules/);
+    assert.match(await under("Person 1", "Email"), /p1@example\.test/);
+    assert.match(await under("Person 2", "Email"), /p2@example\.test/);
+
+    await page.getByRole("checkbox", { name: "Select Person 1 (p1)" }).check();
+    await page.getByLabel("Team to move the selection to").selectOption(atlas);
+    await page.getByRole("button", { name: "Move", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Move them" }).click();
+    await page.getByText("Moved 1 to Atlas.").waitFor();
+    await page.locator("tbody tr", { hasText: "Person 1" }).getByText("Atlas").waitFor();
+    assert.deepEqual(errors, []);
+    await page.context().close();
+    console.log("PASS late teams and moves reach every row, under the right heading");
   }
 } finally {
   await browser.close();

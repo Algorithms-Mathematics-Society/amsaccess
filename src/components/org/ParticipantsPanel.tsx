@@ -2273,6 +2273,25 @@ type RowActionState = {
   unknown: boolean;
 };
 
+type RowTeam = {
+  uid: string;
+  name: string;
+  number: number;
+  part_label: string | null;
+};
+
+/** Compared by value: every team read builds new objects. undefined (no teams in
+ * this contest) and null (this person has none) draw different cells. */
+function sameTeam(a?: RowTeam | null, b?: RowTeam | null): boolean {
+  if (!a || !b) return a === b;
+  return (
+    a.uid === b.uid &&
+    a.name === b.name &&
+    a.number === b.number &&
+    a.part_label === b.part_label
+  );
+}
+
 const RosterRow = memo(
   function RosterRow({
     row,
@@ -2299,12 +2318,7 @@ const RosterRow = memo(
     credentialLocked: boolean;
     selected: boolean;
     /** undefined when the contest has no teams, null when this person has none. */
-    team?: {
-      uid: string;
-      name: string;
-      number: number;
-      part_label: string | null;
-    } | null;
+    team?: RowTeam | null;
     onSelect: (loginId: string) => void;
     onOpen: (uid: string) => void;
     onAction: (loginId: string, action: RowAction) => void;
@@ -2520,6 +2534,7 @@ const RosterRow = memo(
     previous.unknown === next.unknown &&
     previous.reissueLocked === next.reissueLocked &&
     previous.credentialLocked === next.credentialLocked &&
+    sameTeam(previous.team, next.team) &&
     previous.onOpen === next.onOpen &&
     previous.onAction === next.onAction &&
     // Roster refreshes deserialize new objects. Compare every primitive field,
