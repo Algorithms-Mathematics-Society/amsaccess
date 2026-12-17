@@ -151,11 +151,28 @@
   filter: var(--rest);
 }
 
-/* While a piece is under ink its colours must switch at once, not fade. */
+/* While ink runs, the real piece must change its colours at once, not fade. */
 .piece[data-theme] * {
   transition: none !important;
 }
-/* Ink lies on top of a piece and moves with it. */
+/* The old look, lying on the real piece until the ink has eaten it away. */
+.scene .piece[data-ghost] {
+  inset: -1px;
+  z-index: 4;
+  width: auto;
+  height: auto;
+  filter: none;
+  pointer-events: none;
+  transition: none;
+  will-change: clip-path;
+}
+.piece[data-ghost]::before {
+  display: none;
+}
+.piece[data-ghost] * {
+  animation: none !important;
+}
+/* The ink lies on top of both and moves with them. */
 .piece > canvas[data-ink] {
   position: absolute;
   inset: -1px;
