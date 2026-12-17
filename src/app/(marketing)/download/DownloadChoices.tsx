@@ -77,7 +77,7 @@ export function DownloadChoices({ options }: { options: DownloadOption[] }) {
                 href={recommendedFile.href}
                 className={styles.downloadButton}
                 data-recommended-download
-                aria-label={recommendedButtonLabel + " — " + recommendedFile.detail}
+                aria-label={recommendedButtonLabel + ", " + recommendedFile.detail}
               >
                 {recommendedButtonLabel}
                 <ArrowDownToLine size={16} aria-hidden="true" />
@@ -144,7 +144,7 @@ export function DownloadChoices({ options }: { options: DownloadOption[] }) {
                   <option value="">Choose distribution</option>
                   <option value="deb">Debian / Ubuntu family (.deb)</option>
                   <option value="rpm">RPM-based distribution (.rpm)</option>
-                  <option value="appimage">AppImage — confirm compatibility</option>
+                  <option value="appimage">AppImage (confirm compatibility)</option>
                 </select>
                 <p id="distribution-help">Check your system’s About page for its distribution name.</p>
               </div>
@@ -181,7 +181,7 @@ export function DownloadChoices({ options }: { options: DownloadOption[] }) {
                   <div className={styles.file} key={file.href} data-recommended={recommendedFile?.href === file.href}>
                     {recommendedFile?.href === file.href && <span className={styles.fileBadge}>Recommended</span>}
                     <a href={file.href} className={styles.downloadButton}
-                      aria-label={"Download " + file.label.replace("Download ", "") + " — " + file.detail}>
+                      aria-label={"Download " + file.label.replace("Download ", "") + ", " + file.detail}>
                       {file.label}<ArrowDownToLine size={16} aria-hidden="true" />
                     </a>
                     <p>{file.detail}{file.size && <> <span aria-hidden="true">·</span> {file.size}</>}</p>

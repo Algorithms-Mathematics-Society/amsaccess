@@ -118,7 +118,7 @@ export const guides: Guide[] = [
         id: "session-controls",
         title: "What can change during a secured session",
         paragraphs: [
-          "Depending on the operating system and round, Access can keep the assessment window in focus, check running applications, limit keyboard actions and restrict network access. These are session controls, separate from the information recorded about the round.",
+          "Depending on the operating system and round, Access can keep the assessment window in focus, check running applications, limit keyboard actions and restrict network access. Not every control is available on every operating system. These are session controls, separate from the information recorded about the round.",
           "Use the app’s exit process so it can restore device settings. Some restrictions can remain after an interruption or crash until restoration completes. Contact your organizer or support if your device does not return to its normal state.",
         ],
       },
@@ -143,7 +143,7 @@ export const guides: Guide[] = [
         id: "notice-and-help",
         title: "Read the notice for your version and your round",
         paragraphs: [
-          "Access 2.3.1 includes a desktop privacy policy dated 27 May 2026. Find it in Settings → About → Privacy, or through the privacy link before setup. Read it alongside your organizer’s notice; the website notice supplements this information and does not replace either.",
+          "Access 6.0.0 includes a desktop privacy policy dated 27 May 2026. Find it in Settings → About → Privacy, or through the privacy link before setup. Read it alongside your organizer’s notice; the website notice supplements this information and does not replace either.",
           "Before the round, confirm which checks apply, whether session images are available to reviewers, who can access records, how long they are kept, and how to ask for a correction or review.",
           "For invitation, participation or result questions, start with your organizer. For privacy questions about Access or uncertainty about where to ask, email team@amshq.in. Keep passwords, invitation codes and assessment answers out of an initial message.",
         ],
@@ -445,7 +445,7 @@ export const guides: Guide[] = [
         "steps": [
           {
             "title": "Write and check the active file",
-            "body": "Confirm the problem, file and selected language. A Saved or All changes saved indicator concerns the draft on this device; it is not a scored submission or a promise that the code has reached the judge."
+            "body": "Confirm the problem, file and selected language. “Saved on this device” means your latest edit is stored on this computer. A copy also goes to the server in the background. Neither is a scored submission."
           },
           {
             "title": "Run for feedback",
@@ -527,7 +527,49 @@ export const guides: Guide[] = [
         ]
       }
     ],
-    "next": "troubleshooting"
+    "next": "team-rounds"
+  },
+  {
+    slug: "team-rounds",
+    title: "Take part in a team round",
+    description: "Choose a part, talk to your team, approve the work and submit together.",
+    audience: "candidates",
+    intro:
+      "In a team round, up to five people split one C++ problem into parts. Each person owns a part, and the team submits one result.",
+    before:
+      "Complete the usual device setup first. Your organizer decides who is on your team, when the lobby opens and whether parts are chosen or assigned.",
+    sections: [
+      {
+        id: "team-lobby",
+        title: "Meet in the lobby",
+        screenshot: "teamLobby",
+        steps: [
+          { title: "Join the discussion", body: "The lobby shows your teammates, the parts and the time left. Voice runs inside the app. Select your microphone and check that your team can hear you." },
+          { title: "Choose a part", body: "When choosing opens, claim the part that suits you. If someone else takes it first, pick another. Staff may assign parts instead." },
+          { title: "Mark yourself ready", body: "Say you are ready once you have a part. Parts lock once everyone is ready, or when choosing time runs out. Anyone without a part is given a free one." },
+        ],
+      },
+      {
+        id: "team-work",
+        title: "Build your part",
+        screenshot: "teamWorkspace",
+        paragraphs: [
+          "You edit your own part. Your teammates’ parts appear with their owner, status and latest verdict, so the team can see what is still missing.",
+          "Run and Submit work as they do in a solo round. Agree on shared details, such as function names and formats, by voice before you write much code.",
+        ],
+      },
+      {
+        id: "team-submit",
+        title: "Approve and submit",
+        paragraphs: [
+          "When your part is ready, approve it. The team submission goes in once everyone present has approved, or automatically at the deadline. Submitting a new version of your part withdraws your own approval, so approve again.",
+          "If a teammate never arrives, staff can mark them absent. A missing part is filled from a reference, so the rest can still be tested.",
+          "An integration suite then runs on the combined program. A part can pass its own tests and still fail together with the others, so leave time to fix what it finds.",
+        ],
+        links: [{ href: "/docs/troubleshooting", label: "Get help with a problem during the round" }],
+      },
+    ],
+    next: "troubleshooting",
   },
   {
     "slug": "troubleshooting",
@@ -896,7 +938,7 @@ export const guides: Guide[] = [
         ],
         "note": {
           "title": "Keep the evidence in scope",
-          "body": "This table summarizes recorded attempts. Do not assume it provides a full source-code review, a complete activity timeline or a hiring recommendation."
+          "body": "This table summarizes recorded attempts. Open a submission to read its source. The table is not a complete activity timeline or a hiring recommendation."
         }
       },
       {
@@ -904,7 +946,7 @@ export const guides: Guide[] = [
         "title": "Use participant history for context",
         "paragraphs": [
           "Open Participants and the relevant participant profile to inspect the available Contests and Submissions history. Confirm you are comparing the same person, problem and round.",
-          "Review the available attempt outcomes rather than treating one successful sample run or a saved draft as the final result. If you need source-level review or evidence that is not available in your workspace, agree how it will be provided before the round.",
+          "Review the available attempt outcomes rather than treating one successful sample run or a saved draft as the final result. Open a submission to read its source. If you need evidence that is not available in your workspace, agree how it will be provided before the round.",
           "Separate the question’s score and verdict from participation incidents. Apply the same agreed evaluation criteria to each candidate."
         ]
       },

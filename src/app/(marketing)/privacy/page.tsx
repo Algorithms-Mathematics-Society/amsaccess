@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { assessmentInformation, MONITORING_GUIDE_PATH } from "@/lib/assessment-information";
 import { LegalDocument, type LegalContent } from "@/components/LegalDocument";
 export const metadata: Metadata = {
-  title: "Privacy notice — Access by AMS",
+  title: "Privacy notice · Access by AMS",
   description:
     "Information about Access website enquiries, assessment data, device permissions, local storage, and privacy questions.",
   robots: { index: false, follow: true },
@@ -42,8 +42,8 @@ const content: LegalContent = {
       id: "desktop-notice",
       title: "Website and desktop notices",
       paragraphs: [
-        "Access 2.3.1 includes a desktop privacy policy dated 27 May 2026. You can read it in Settings → About → Privacy, or from the privacy link before setup. This website notice supplements information about the service; it does not replace the notice supplied with your installed app, the organizer’s notice, or an existing agreement.",
-        "The monitoring explanation here is based on the reviewed 2.3.1 desktop flow. Local calibration captures are different from session images sent with activity records. This distinction matters when reading the desktop policy’s statement about local calibration.",
+        "Access 6.0.0 includes a desktop privacy policy dated 27 May 2026. You can read it in Settings → About → Privacy, or from the privacy link before setup. This website notice supplements information about the service; it does not replace the notice supplied with your installed app, the organizer’s notice, or an existing agreement.",
+        "The monitoring explanation here is based on the reviewed 6.0.0 desktop flow. The desktop policy’s “never uploaded” statement covers only face scan setup images. Photos taken at entry, at exit, about every two minutes and with camera alerts are uploaded for staff review.",
         "The full provider inventory, processing locations, record-access permissions, and retention periods are not established by this website notice. Contact Access and your organizer for the arrangements that apply to your assessment.",
       ],
       link: { href: MONITORING_GUIDE_PATH, label: "What Access checks and records" },

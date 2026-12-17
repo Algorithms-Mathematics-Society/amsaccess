@@ -7,7 +7,7 @@ import { AMS_TEAM_EMAIL, AMS_PARTNERS_EMAIL } from "@/lib/ams-contact";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "About AMS — The company behind Access",
+  title: "About AMS: the company behind Access",
   description:
     "AMS identifies and measures exceptional technical ability through rigorous competitions, assessments and real-world challenges. Meet the company behind Access.",
   alternates: { canonical: "https://www.amsaccess.com/about" },
@@ -146,9 +146,9 @@ export default function AboutPage() {
                 </div>
                 <div className={styles.programDescription}>
                   <p>
-                    Our assessment infrastructure connects the steps of a coding
-                    assessment: organizers set up the round, candidates prepare
-                    and work in the app, and reviewers examine submissions.
+                    Our platform for solo, team and performance coding rounds.
+                    Organizers set up and watch the round, candidates work in a
+                    secure desktop app, and reviewers examine every submission.
                   </p>
                   <Link href="/product" className={styles.textLink}>
                     See how Access works <ArrowRight size={15} aria-hidden="true" />

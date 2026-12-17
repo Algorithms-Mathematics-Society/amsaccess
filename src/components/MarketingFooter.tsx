@@ -5,8 +5,9 @@ import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links"
 import styles from "./MarketingFooter.module.css";
 
 const productLinks = [
-  { label: "How it works", href: "/#how-it-works" },
   { label: "Product overview", href: "/product" },
+  { label: "Round formats", href: "/#formats" },
+  { label: "Team rounds", href: "/product#teams" },
   { label: "Use cases", href: "/#use-cases" },
   { label: "Pricing", href: "/pricing" },
 ];
@@ -48,9 +49,9 @@ export function MarketingFooter() {
               </span>
             </Link>
             <p>
-              Coding assessments.
+              Solo, team and performance
               <br />
-              Setup, participation, and review.
+              coding rounds.
             </p>
           </div>
 

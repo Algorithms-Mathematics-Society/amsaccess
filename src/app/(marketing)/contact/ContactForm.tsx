@@ -304,7 +304,7 @@ export function ContactForm() {
                       >
                         <option>Not sure yet</option>
                         <option value="< 100">Fewer than 100</option>
-                        <option value="100-1,000">100–1,000</option>
+                        <option value="100-1,000">100 to 1,000</option>
                         <option value="1,000+">More than 1,000</option>
                       </select>
                     </div>

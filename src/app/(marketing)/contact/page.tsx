@@ -9,7 +9,7 @@ import { ContactForm } from "./ContactForm";
 import styles from "./Contact.module.css";
 
 export const metadata: Metadata = {
-  title: "Contact — Access by AMS",
+  title: "Contact · Access by AMS",
   description:
     "Talk to Access about assessments, get product help, or ask a security and privacy question.",
 };

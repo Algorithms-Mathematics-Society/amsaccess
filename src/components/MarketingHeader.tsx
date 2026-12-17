@@ -16,12 +16,22 @@ import styles from "./MarketingHeader.module.css";
 const productLinks = [
   {
     label: "Product overview",
-    description: "Assessment setup, candidate tools, and review.",
+    description: "How a round runs, from setup to results.",
     href: "/product",
   },
   {
-    label: "Assessment setup",
-    description: "Questions, instructions, and invitations.",
+    label: "Team rounds",
+    description: "Lobby, voice, parts and one shared submission.",
+    href: "/product#teams",
+  },
+  {
+    label: "Performance rounds",
+    description: "Runtime, speed-up and flamegraphs.",
+    href: "/product#performance",
+  },
+  {
+    label: "Organizer console",
+    description: "Problems, people, live monitoring and review.",
     href: "/product#organize",
   },
   {

@@ -3,6 +3,7 @@
   width: 100%;
 }
 .trigger {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;
@@ -23,27 +24,23 @@
   height: auto;
 }
 .imageAction {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  min-height: 44px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--color-border);
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-element);
   background: var(--color-background-card);
-  font-size: 10px;
-  line-height: 1.5;
-}
-.imageAction > span:last-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
   color: var(--color-text-primary);
-  font-weight: 500;
+  opacity: 0;
+  transition: opacity 150ms;
 }
-.trigger:hover .imageAction > span:last-child {
-  color: var(--color-text-accent);
+.trigger:hover .imageAction,
+.trigger:focus-visible .imageAction {
+  opacity: 1;
 }
 .dialog {
   position: fixed;
@@ -163,9 +160,6 @@
   }
   .dialog .hint,
   .dialog .dialogCaption {
-    padding-inline: 12px;
-  }
-  .imageAction {
     padding-inline: 12px;
   }
 }
