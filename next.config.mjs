@@ -47,6 +47,10 @@ const immutableAssetHeaders = [
   }
 ];
 
+// Staff, contest and sign-in screens: never in search results.
+const noIndex = [{ key: "X-Robots-Tag", value: "noindex" }];
+const privateRoutes = ["org", "admin", "amsadmin", "access-admin-only", "firms", "finals", "contest"];
+
 const publicRoutes = [
   "/",
   "/pricing",
@@ -56,6 +60,9 @@ const publicRoutes = [
 ];
 
 const nextConfig = {
+  // Send titles and descriptions in the head to every visitor. By default Next
+  // streams them later on dynamic pages, where simple crawlers do not look.
+  htmlLimitedBots: /.*/,
   // Inline above-the-fold CSS into the HTML document, eliminating the
   // round-trip that Lighthouse flagged as the 313 ms critical CSS chain.
   experimental: {
@@ -79,6 +86,9 @@ const nextConfig = {
     }
     return config;
   },
+  async redirects() {
+    return [{ source: "/controlled-round", destination: "/product#organize", permanent: true }];
+  },
   async headers() {
     return [
       {
@@ -99,6 +109,8 @@ const nextConfig = {
           }
         ]
       },
+      ...privateRoutes.map((route) => ({ source: `/${route}/:path*`, headers: noIndex })),
+      { source: "/:path*", has: [{ type: "host", value: "org.amsaccess.com" }], headers: noIndex },
       ...publicRoutes.map((source) => ({
         source,
         headers: publicCacheHeaders
@@ -106,7 +118,9 @@ const nextConfig = {
       {
         source: "/:path*\\.(svg|png|jpg|jpeg|gif|webp|ico|avif|woff|woff2)",
         headers: immutableAssetHeaders
-      }
+      },
+      // The icon keeps its address when it changes, so it cannot be cached for a year.
+      { source: "/favicon.ico", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] }
     ];
   }
 };

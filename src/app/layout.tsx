@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
 import "./fonts.css";
-import "@fontsource/geist-sans/400.css";
-import "@fontsource/geist-sans/500.css";
-import "@fontsource/geist-sans/600.css";
 import "@fontsource/geist-sans/700.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
@@ -13,8 +10,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "AMS Access",
-    template: "%s · AMS Access",
+    default: "Access by AMS",
+    template: "%s · Access by AMS",
   },
   description: "Proctored contests and assessments, run by AMS.",
 };
@@ -29,14 +26,14 @@ export default function RootLayout({
       <head>
         <link
           rel="preload"
-          href="/fonts/inter-latin-c940764593d0.woff2"
+          href="/fonts/geist-sans-latin-400-e6ef6abb39c7.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
         />
         <link
           rel="preload"
-          href="/fonts/source-serif-4-latin-8e38e3fbd74d.woff2"
+          href="/fonts/geist-sans-latin-500-40073e908163.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"

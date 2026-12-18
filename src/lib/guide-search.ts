@@ -1,0 +1,15 @@
+/** Titles and summaries of the guides for search results, where they must make sense on their own. */
+export const guideSearch: Record<string, { title: string; description: string }> = {
+  "understand-access": { title: "What is Access by AMS?", description: "Access by AMS is a desktop app and web console for coding contests, hiring tests and programming exams. See what it does, who uses it and where to begin." },
+  "what-access-checks-and-records": { title: "What Access checks and records during an exam", description: "Which camera photos, device checks and session events Access records during a coding round, what it does not record, and who can see the information." },
+  "system-requirements": { title: "Access system requirements: Windows, macOS, Linux", description: "Check that your computer can run the Access exam app: supported processors, macOS version, Linux packages, webcam, permissions and connection." },
+  "verify-download": { title: "Verify your Access download with SHA-256", description: "Compare the SHA-256 checksum of your Access installer on Windows, macOS or Linux, and understand the warning Windows shows before installation." },
+  "candidate-setup": { title: "Set up Access before your coding assessment", description: "Go from your invitation to a ready computer: install the Access app, sign in, run the device checks and confirm that you can enter your round." },
+  "device-checks": { title: "Fix camera, microphone and device checks", description: "What each Access device check means, and how to fix camera, microphone and permission problems before your coding assessment begins." },
+  "taking-an-assessment": { title: "How to take a coding assessment in Access", description: "Read the problem, run your code, submit it for a score and finish the session. Learn what Run, Submit, Saved and each verdict mean in Access." },
+  "team-rounds": { title: "How team coding rounds work in Access", description: "Join the lobby, choose a part, talk to your team over built-in voice, approve the work and submit one combined program in an Access team round." },
+  troubleshooting: { title: "Access troubleshooting for candidates", description: "Contest missing, check failing, connection lost or submission unconfirmed? Find the safe next step for each problem during an Access coding round." },
+  "organize-assessment": { title: "How to prepare a coding assessment", description: "An organizer’s guide to creating a round in Access: schedule, questions, roster, sign-in details, candidate instructions and the checks before publishing." },
+  "prepare-questions": { title: "Prepare coding questions and Polygon packages", description: "Take a coding problem from its statement, tests and reference solution to a verified version that is ready to use in an Access contest or exam." },
+  "review-results": { title: "Review coding results and session activity", description: "Read submissions, participant history and invigilation records together in Access, then export the standings or submissions that you need as CSV." },
+};

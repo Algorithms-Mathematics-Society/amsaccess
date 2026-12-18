@@ -206,3 +206,35 @@
   --font-inter: "Inter", "Inter Fallback";
   --font-source-serif: "Source Serif 4", "Source Serif 4 Fallback";
 }
+
+/* Geist is the font of every public page, so it has a fixed address and is preloaded. */
+@font-face {
+  font-family: "Geist Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/geist-sans-latin-400-e6ef6abb39c7.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Geist Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/geist-sans-latin-500-40073e908163.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Geist Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/geist-sans-latin-600-9d99fbd79196.woff2) format("woff2");
+}
+/* Takes the same room as Geist, so nothing moves when Geist arrives. */
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 105.29%;
+  ascent-override: 87.38%;
+  descent-override: 20.89%;
+  line-gap-override: 9.50%;
+}

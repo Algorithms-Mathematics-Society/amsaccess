@@ -8,9 +8,9 @@ import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "Changelog · Access by AMS",
+  title: "Release notes for the desktop app · Access by AMS",
   description:
-    "Public release notes for Access. Find current product guidance, setup documentation, and the Access app.",
+    "What changed in the latest versions of the Access desktop app for Windows, macOS and Linux, with links to setup guides and downloads.",
 };
 
 // Reviewed against the desktop repository's CHANGELOG.md for that exact version.

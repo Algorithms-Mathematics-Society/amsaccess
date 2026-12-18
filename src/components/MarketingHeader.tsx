@@ -31,6 +31,11 @@ const productLinks = [
     href: "/product#performance",
   },
   {
+    label: "AI proctoring",
+    description: "Face and phone checks, reviewed by your staff.",
+    href: "/use-cases/proctored-coding-tests",
+  },
+  {
     label: "Organizer console",
     description: "Problems, people, live monitoring and review.",
     href: "/product#organize",
@@ -187,7 +192,6 @@ export function MarketingHeader() {
       data-active={
         name === "product"
           ? pathname === "/product" ||
-            pathname === "/controlled-round" ||
             pathname === "/download"
           : resourceLinks.some((link) => currentPage(pathname, link.href)) ||
             pathname === "/privacy" ||

@@ -9,9 +9,9 @@ import { ContactForm } from "./ContactForm";
 import styles from "./Contact.module.css";
 
 export const metadata: Metadata = {
-  title: "Contact · Access by AMS",
+  title: "Contact the Access team · Access by AMS",
   description:
-    "Talk to Access about assessments, get product help, or ask a security and privacy question.",
+    "Plan a coding contest, hiring test or programming exam with the Access team, get help with the app, or report a security or privacy concern.",
 };
 
 export default function ContactPage() {
@@ -23,8 +23,7 @@ export default function ContactPage() {
           <header className={styles.hero}>
             <p className={styles.eyebrow}>Contact Access</p>
             <h1>
-              Contact the
-              <br />
+              Contact the{" "}<br />
               <span>Access team.</span>
             </h1>
             <p>

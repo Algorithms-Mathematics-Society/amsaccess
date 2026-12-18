@@ -16,9 +16,9 @@ import { guides, guideSearchText } from "./guides";
 import styles from "./docs.module.css";
 
 export const metadata: Metadata = {
-  title: "Documentation · Access by AMS",
+  title: "Guides for candidates and organizers · Access by AMS",
   description:
-    "Plain-language Access guides for candidates, organizers, and reviewers. Prepare your device, take an assessment, plan a round, and review results.",
+    "Step-by-step Access guides. Prepare your computer, take a coding assessment, set up a contest or exam, fix a device check and review the results.",
 };
 const paths = [
   {
@@ -65,7 +65,7 @@ export default function DocsPage() {
           </a>
         </div>
         <h1>
-          Help with Access.
+          Help with Access.{" "}
           <br />
           <span>Setup, assessments, and review.</span>
         </h1>

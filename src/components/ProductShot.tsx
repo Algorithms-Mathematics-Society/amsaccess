@@ -181,7 +181,7 @@ export function ProductShot({ name, sizes, priority = false, caption = true, the
             <button
               type="button"
               className={styles.theme}
-              aria-label={`Show ${media.title.toLowerCase()} in ${next} mode`}
+              aria-label={`See it in ${next}: ${media.title.toLowerCase()}`}
               onPointerEnter={arm}
               onFocus={arm}
               onClick={(event) => {

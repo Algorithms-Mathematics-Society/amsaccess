@@ -21,6 +21,9 @@ try {
   await page.goto(base, { waitUntil: "networkidle" });
   const result = await page.evaluate(async () => {
     const cases = [
+      ["Geist Sans", 400],
+      ["Geist Sans", 500],
+      ["Geist Sans", 600],
       ["Inter", 100],
       ["Inter", 400],
       ["Inter", 600],
@@ -67,8 +70,8 @@ try {
     result.preloads.filter((url) => url.startsWith("/fonts/")).length,
     2,
   );
-  assert.ok(result.preloads.some((url) => /\/inter-latin-/.test(url)));
-  assert.ok(result.preloads.some((url) => /\/source-serif-4-latin-/.test(url)));
+  assert.ok(result.preloads.some((url) => /\/geist-sans-latin-400-/.test(url)));
+  assert.ok(result.preloads.some((url) => /\/geist-sans-latin-500-/.test(url)));
   assert.ok(result.resources.length >= 2);
   console.log(
     "House font weights and multilingual subsets load locally with external requests blocked",

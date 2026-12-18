@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import { MarketingHeader } from "@/components/MarketingHeader";
@@ -8,14 +9,15 @@ import { ProductShot } from "@/components/ProductShot";
 import { ScreenTabs, type ScreenTab } from "@/components/ScreenTabs";
 import { MONITORING_GUIDE_PATH } from "@/lib/assessment-information";
 import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
-import type { ProductMediaKey } from "./product/product-media";
+import { application, questions, StructuredData, website } from "@/lib/structured-data";
+import { productMedia, type ProductMediaKey } from "./product/product-media";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
   // Already carries the brand, so the root layout must not add it again.
-  title: { absolute: "Access by AMS: coding rounds you can review" },
+  title: { absolute: "Access by AMS: secure coding contests, tests and exams" },
   description:
-    "Run solo, team and performance coding rounds in a secure desktop app. Set up problems, watch the round live, and review every submission.",
+    "Run coding contests, hiring tests and programming exams in one secure app, with a code judge and AI proctoring built in. Review every submission.",
 };
 
 const formats: {
@@ -97,8 +99,8 @@ const integrityItems = [
     body: "Before entry, Access looks for screen recorders, remote desktop tools and debuggers, and asks the candidate to close them. The organizer decides whether a detected extra display blocks entry, warns or is only recorded.",
   },
   {
-    title: "Camera presence and photos",
-    body: "Face and phone checks run on the candidate’s computer. Photos go to the round’s staff at entry and exit, about every two minutes, and with camera alerts. There is no continuous video or audio recording.",
+    title: "AI face and phone checks",
+    body: "AI models on the candidate’s computer notice when no face, more than one face or a phone is in view. Photos go to the round’s staff at entry and exit, about every two minutes, and with camera alerts. There is no continuous video or audio recording.",
   },
   {
     title: "A person reviews every event",
@@ -137,20 +139,20 @@ const useCases = [
   {
     title: "Competition organizers",
     copy: "Run solo, team or performance rounds with the Polygon packages you already have. Freeze the board, handle incidents as they arrive and export the final standings.",
-    link: "Compare the formats",
-    href: "#formats",
+    link: "Run a coding contest",
+    href: "/use-cases/coding-contests",
   },
   {
     title: "Hiring teams",
     copy: "Give every candidate the same problems and the same clock. Read their source and verdicts before the interview, then decide by your own criteria.",
-    link: "See the review tools",
-    href: "/product#review",
+    link: "Coding tests for hiring",
+    href: "/use-cases/technical-hiring",
   },
   {
     title: "Universities",
     copy: "Hold a lab exam or a department contest with sign-ins you issue. Run an unscored practice round first, then export the results for grading.",
-    link: "Read the organizer guide",
-    href: "/docs/organize-assessment",
+    link: "Programming exams in Access",
+    href: "/use-cases/programming-exams",
   },
 ];
 
@@ -194,7 +196,7 @@ const capabilities = [
       "Guided setup checks before entry",
       "Full-screen window and shortcut controls",
       "Checks for recorders and remote tools",
-      "Face and phone detection on the device",
+      "AI face and phone detection on the device",
       "Photos and timed events for staff review",
       "Paste from outside the editor blocked",
     ],
@@ -250,6 +252,15 @@ const faqs = [
     ),
   },
   {
+    question: "What does the AI proctoring check?",
+    answer: (
+      <>
+        Whether no face is in view, whether there is more than one, and whether a phone appears. The AI runs on the candidate’s computer and alerts your staff. A person decides what an alert means.{" "}
+        <Link href="/use-cases/proctored-coding-tests">See how AI proctoring works</Link>.
+      </>
+    ),
+  },
+  {
     question: "Can software stop every attempt to cheat?",
     answer: (
       <>
@@ -266,7 +277,7 @@ const faqs = [
       <>
         A Windows, macOS or Linux computer with a webcam, and the Access desktop
         app. The <Link href="/docs/system-requirements">system requirements</Link>{" "}
-        list the details. The Windows installer is not code-signed, so Windows shows a warning: check the file’s SHA-256, then choose More info and Run anyway. Ask candidates to install early and try a practice round.
+        list the details. The Windows installer is not code-signed, so Windows shows a warning. Check the file’s SHA-256 and follow your organizer’s instructions before installing. Ask candidates to install early and try a practice round.
       </>
     ),
   },
@@ -284,20 +295,32 @@ const faqs = [
   },
 ];
 
+/** The hero picture shows only where the working demo does not fit. It stays
+ * lazy, so wide screens skip it; this fetches it early on the rest. */
+function PhoneHeroPreload() {
+  const { src, width, height } = productMedia.workspace;
+  const { props } = getImageProps({ src: src!, width, height, alt: "", sizes: "calc(100vw - 48px)", quality: 90 });
+  return (
+    <link rel="preload" as="image" media="(max-width: 959px)" imageSrcSet={props.srcSet} imageSizes={props.sizes} fetchPriority="high" />
+  );
+}
+
 export default function HomePage() {
   return (
     <div className={styles.home} data-access-theme data-access-home>
+      <StructuredData graph={[website, application(), questions(faqs)]} />
+      <PhoneHeroPreload />
       <a href="#main-content" className={styles.skipLink}>
         Skip to content
       </a>
       <MarketingHeader />
       <main id="main-content" tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="hero-title">
-          <h1 id="hero-title">Let the work speak.</h1>
+          <h1 id="hero-title">Run secure coding contests, tests and exams.</h1>
           <p className={styles.heroCopy}>
-            Access runs coding rounds in a secure desktop app. Candidates know
-            what is checked and what counted. Your team sets up, watches and
-            reviews the round in one place.
+            Access is a desktop app with the editor, judge and AI proctoring
+            built in. Your team sets up the round in a browser, watches it live
+            and reviews every submission.
           </p>
           <div className={styles.heroActions}>
             <Link href="/contact" className={styles.primaryButton}>

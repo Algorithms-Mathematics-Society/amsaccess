@@ -25,7 +25,7 @@
 
 :root {
   color-scheme: dark;
-  --font-geist: "Geist Sans";
+  --font-geist: "Geist Sans", "Geist Fallback";
   --font-jetbrains-mono: "JetBrains Mono";
 
   /* ── Global palette tokens ─────────────────────────────────── */

@@ -7,9 +7,9 @@ import { AMS_TEAM_EMAIL, AMS_PARTNERS_EMAIL } from "@/lib/ams-contact";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "Pricing · Access by AMS",
+  title: "Pricing for coding contests and tests · Access by AMS",
   description:
-    "Ask about Access pricing for your assessment. Share your format, approximate candidate count, and schedule to confirm pricing and requirements.",
+    "Access is priced for each round. Send the format, date and number of candidates, and get a quote for your coding contest, hiring test or exam.",
 };
 
 export default function PricingPage() {
@@ -21,8 +21,7 @@ export default function PricingPage() {
           <header className={styles.hero}>
             <p className={styles.eyebrow}>Pricing</p>
             <h1>
-              Pricing for
-              <br />
+              Pricing for{" "}<br />
               <span>your assessment.</span>
             </h1>
             <p className={styles.lead}>
