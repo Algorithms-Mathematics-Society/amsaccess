@@ -18,9 +18,9 @@ import { AMS_TEAM_EMAIL } from "@/lib/ams-contact";
 import { TrustLayout } from "@/components/TrustLayout";
 import styles from "@/components/TrustPages.module.css";
 export const metadata: Metadata = {
-  title: "Security & privacy · Access by AMS",
+  title: "Exam security and candidate privacy · Access by AMS",
   description:
-    "Understand Access assessment controls, device permissions, information used during a round, human review, and how to raise a security or privacy question.",
+    "How Access protects a coding exam: device checks, full-screen controls, camera photos, human review, and how to report a security or privacy concern.",
 };
 const controls = [
   {
@@ -81,8 +81,7 @@ export default function SecurityPage() {
         <div>
           <p className={styles.eyebrow}>Security & privacy</p>
           <h1>
-            Device permissions.
-            <br />
+            Device permissions.{" "}<br />
             <span>Assessment data.</span>
           </h1>
           <p>
@@ -135,7 +134,7 @@ export default function SecurityPage() {
           <div>
             <p className={styles.eyebrow}>The assessment workflow</p>
             <h2 id="safeguards-title">
-              Assessment controls <br />
+              Assessment controls{" "}<br />
               and their purpose.
             </h2>
           </div>
@@ -171,8 +170,7 @@ export default function SecurityPage() {
         <div>
           <p className={styles.eyebrow}>Information used by Access</p>
           <h2 id="information-title">
-            What you share
-            <br />
+            What you share{" "}<br />
             depends on what you do.
           </h2>
           <p>
@@ -225,8 +223,7 @@ export default function SecurityPage() {
         <div>
           <p className={styles.eyebrow}>For candidates and organizers</p>
           <h2 id="planning-title">
-            Agree on the details.
-            <br />
+            Agree on the details.{" "}<br />
             Before assessment day.
           </h2>
           <p>

@@ -9,7 +9,9 @@ const productLinks = [
   { label: "Product overview", href: "/product" },
   { label: "Round formats", href: "/#formats" },
   { label: "Team rounds", href: "/product#teams" },
-  { label: "Use cases", href: "/#use-cases" },
+  { label: "Coding contests", href: "/use-cases/coding-contests" },
+  { label: "Technical hiring", href: "/use-cases/technical-hiring" },
+  { label: "Programming exams", href: "/use-cases/programming-exams" },
   { label: "Pricing", href: "/pricing" },
 ];
 const resourceLinks = [

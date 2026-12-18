@@ -10,8 +10,8 @@ test("bundled house fonts retain verified bytes and licenses", () => {
   );
   assert.equal(
     manifest.length,
-    13,
-    "all previously supplied Unicode subsets are bundled",
+    16,
+    "every supplied subset is bundled",
   );
   for (const font of manifest) {
     const bytes = readFileSync(new URL(`public/fonts/${font.file}`, root));

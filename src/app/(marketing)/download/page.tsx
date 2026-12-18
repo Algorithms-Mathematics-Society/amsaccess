@@ -9,15 +9,17 @@ import { ORGANIZER_SIGN_IN_URL, RECRUITER_SIGN_IN_URL } from "@/lib/product-link
 import { fetchLatestRelease, fetchRecentRelease } from "@/lib/releases";
 import { DownloadChoices } from "./DownloadChoices";
 import { downloadOptions } from "./download-options";
+import { application, StructuredData } from "@/lib/structured-data";
 import { AccessLogo } from "@/components/AccessLogo";
 import styles from "./download.module.css";
 
 const WEBSITE = "https://www.amsaccess.com";
 export const metadata: Metadata = {
-  title: "Download Access",
+  title: "Download Access for Windows, macOS and Linux",
   description:
-    "Download the Access desktop app for Windows, macOS, or Linux. Choose the right installer and prepare your device for your assessment.",
-  alternates: { canonical: "https://app.amsaccess.com" },
+    "Download the Access by AMS desktop app for your coding assessment. Installers for Windows, macOS (Apple silicon and Intel) and Linux, with checksums.",
+  // app.amsaccess.com shows this page too; search engines should keep one address.
+  alternates: { canonical: "/download" },
 };
 export const revalidate = 300;
 
@@ -47,6 +49,7 @@ export default async function DownloadPage({ searchParams }: {
       : null;
   return (
     <div className={styles.page} data-access-download>
+      <StructuredData graph={[application(release?.version)]} />
       <a href="#download-content" className={styles.skipLink}>
         Skip to downloads
       </a>

@@ -187,7 +187,6 @@ export function MarketingHeader() {
       data-active={
         name === "product"
           ? pathname === "/product" ||
-            pathname === "/controlled-round" ||
             pathname === "/download"
           : resourceLinks.some((link) => currentPage(pathname, link.href)) ||
             pathname === "/privacy" ||

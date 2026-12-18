@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import { MarketingHeader } from "@/components/MarketingHeader";
@@ -8,14 +9,15 @@ import { ProductShot } from "@/components/ProductShot";
 import { ScreenTabs, type ScreenTab } from "@/components/ScreenTabs";
 import { MONITORING_GUIDE_PATH } from "@/lib/assessment-information";
 import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
-import type { ProductMediaKey } from "./product/product-media";
+import { application, questions, StructuredData, website } from "@/lib/structured-data";
+import { productMedia, type ProductMediaKey } from "./product/product-media";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
   // Already carries the brand, so the root layout must not add it again.
-  title: { absolute: "Access by AMS: coding rounds you can review" },
+  title: { absolute: "Access by AMS: secure coding contests, tests and exams" },
   description:
-    "Run solo, team and performance coding rounds in a secure desktop app. Set up problems, watch the round live, and review every submission.",
+    "Run coding contests, hiring tests and programming exams in a secure desktop app. Set up problems, watch the round live and review every submission.",
 };
 
 const formats: {
@@ -137,20 +139,20 @@ const useCases = [
   {
     title: "Competition organizers",
     copy: "Run solo, team or performance rounds with the Polygon packages you already have. Freeze the board, handle incidents as they arrive and export the final standings.",
-    link: "Compare the formats",
-    href: "#formats",
+    link: "Run a coding contest",
+    href: "/use-cases/coding-contests",
   },
   {
     title: "Hiring teams",
     copy: "Give every candidate the same problems and the same clock. Read their source and verdicts before the interview, then decide by your own criteria.",
-    link: "See the review tools",
-    href: "/product#review",
+    link: "Coding tests for hiring",
+    href: "/use-cases/technical-hiring",
   },
   {
     title: "Universities",
     copy: "Hold a lab exam or a department contest with sign-ins you issue. Run an unscored practice round first, then export the results for grading.",
-    link: "Read the organizer guide",
-    href: "/docs/organize-assessment",
+    link: "Programming exams in Access",
+    href: "/use-cases/programming-exams",
   },
 ];
 
@@ -284,9 +286,21 @@ const faqs = [
   },
 ];
 
+/** The hero picture shows only where the working demo does not fit. It stays
+ * lazy, so wide screens skip it; this fetches it early on the rest. */
+function PhoneHeroPreload() {
+  const { src, width, height } = productMedia.workspace;
+  const { props } = getImageProps({ src: src!, width, height, alt: "", sizes: "calc(100vw - 48px)", quality: 90 });
+  return (
+    <link rel="preload" as="image" media="(max-width: 959px)" imageSrcSet={props.srcSet} imageSizes={props.sizes} fetchPriority="high" />
+  );
+}
+
 export default function HomePage() {
   return (
     <div className={styles.home} data-access-theme data-access-home>
+      <StructuredData graph={[website, application(), questions(faqs)]} />
+      <PhoneHeroPreload />
       <a href="#main-content" className={styles.skipLink}>
         Skip to content
       </a>
@@ -295,9 +309,9 @@ export default function HomePage() {
         <section className={styles.hero} aria-labelledby="hero-title">
           <h1 id="hero-title">Let the work speak.</h1>
           <p className={styles.heroCopy}>
-            Access runs coding rounds in a secure desktop app. Candidates know
-            what is checked and what counted. Your team sets up, watches and
-            reviews the round in one place.
+            Access is a secure desktop app and web console for coding contests,
+            hiring tests and programming exams. Candidates know what is checked.
+            Your team runs and reviews the round in one place.
           </p>
           <div className={styles.heroActions}>
             <Link href="/contact" className={styles.primaryButton}>

@@ -8,6 +8,8 @@ request from builds; it does not change the selected typefaces.
 - **Source Serif 4:** normal weights 400 and 600, six Unicode subsets. Both
   weights use the same variable binary for each subset. Font metadata identifies
   version 4.004.
+- **Geist Sans:** normal weights 400, 500 and 600, Latin subset, copied from
+  `@fontsource/geist-sans` 5.2.5 with its license (`geist-sans-OFL.txt`).
 
 `manifest.json` records each original build artifact and its SHA-256 checksum.
 All Inter files were also compared byte-for-byte with Google's current CSS/CDN
@@ -30,7 +32,7 @@ texts, retrieved from the Google Fonts repository:
 
 `src/app/fonts.css` preserves the previous Unicode ranges, font-display: swap,
 weight declarations, and Arial/Times New Roman fallback metrics. The root layout
-preloads only the two Latin files, as before. Filenames contain content hashes
+preloads Geist Sans 400 and 500, which every public page uses first. Filenames contain content hashes
 because the existing site headers cache font files immutably for one year.
 
 For an intentional future font update, update the binaries, checksums, CSS and

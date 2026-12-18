@@ -89,5 +89,26 @@
     "file": "source-serif-4-latin-8e38e3fbd74d.woff2",
     "sha256": "8e38e3fbd74dea20aabe0831ffef04c9f30bf6fc5b99b7a2649be0dd8c6d859c",
     "source_artifact": "next/font/google build of amsaccess c2e313e: .next/static/media/597b6a5d799c44de-s.p.woff2"
+  },
+  {
+    "family": "geist-sans",
+    "subset": "latin-400",
+    "file": "geist-sans-latin-400-e6ef6abb39c7.woff2",
+    "sha256": "e6ef6abb39c762ed2259cc814e6f16888c540cd84835962227b56ab2354f27f1",
+    "source_artifact": "@fontsource/geist-sans 5.2.5: files/geist-sans-latin-400-normal.woff2"
+  },
+  {
+    "family": "geist-sans",
+    "subset": "latin-500",
+    "file": "geist-sans-latin-500-40073e908163.woff2",
+    "sha256": "40073e90816315c92e4f4381bd50b6fdc950b22b0dd010a4179046cf588d4f12",
+    "source_artifact": "@fontsource/geist-sans 5.2.5: files/geist-sans-latin-500-normal.woff2"
+  },
+  {
+    "family": "geist-sans",
+    "subset": "latin-600",
+    "file": "geist-sans-latin-600-9d99fbd79196.woff2",
+    "sha256": "9d99fbd791968493fa507ac846de561cee47b00f8100c23cad333b3cb78392d6",
+    "source_artifact": "@fontsource/geist-sans 5.2.5: files/geist-sans-latin-600-normal.woff2"
   }
 ]

@@ -6,13 +6,14 @@ import { PlatformLogo } from "@/components/PlatformLogo";
 import { ProductShot } from "@/components/ProductShot";
 import { ReleaseRequirements } from "@/components/ReleaseRequirements";
 import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
+import { application, breadcrumbs, StructuredData } from "@/lib/structured-data";
 import type { ProductMediaKey } from "./product-media";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "How a round runs in Access by AMS",
+  title: "How Access works: a coding round from setup to results",
   description:
-    "Follow a coding round from setup to results: device checks, the workspace, team and performance rounds, live monitoring and submission review.",
+    "See how Access runs a coding round: contest setup, device checks, the coding workspace, team and performance rounds, live monitoring and code review.",
 };
 
 type Stage = {
@@ -225,6 +226,7 @@ const HALF = "(max-width: 700px) calc(100vw - 48px), (max-width: 1208px) 46vw, 5
 export default function ProductPage() {
   return (
     <div className={styles.product} data-access-theme>
+      <StructuredData graph={[application(), breadcrumbs([["Product", "/product"]])]} />
       <MarketingHeader />
       <main id="product-main">
         <section className={styles.hero} aria-labelledby="product-title">

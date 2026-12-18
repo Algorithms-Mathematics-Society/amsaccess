@@ -7,10 +7,9 @@ import { AMS_TEAM_EMAIL, AMS_PARTNERS_EMAIL } from "@/lib/ams-contact";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "About AMS: the company behind Access",
+  title: "About AMS, the company behind Access, Derive and Ascent",
   description:
-    "AMS identifies and measures exceptional technical ability through rigorous competitions, assessments and real-world challenges. Meet the company behind Access.",
-  alternates: { canonical: "https://www.amsaccess.com/about" },
+    "AMS measures technical ability through competitions, assessments and real-world challenges. Meet the company behind Access, AMS Derive and AMS Ascent.",
 };
 
 const approach = [
@@ -48,7 +47,7 @@ export default function AboutPage() {
 
           <header className={styles.hero}>
             <p className={styles.eyebrow}>The company behind Access</p>
-            <h1>Technical ability,<br /><span>made visible.</span></h1>
+            <h1>Technical ability,{" "}<br /><span>made visible.</span></h1>
             <div className={styles.introduction}>
               <p className={styles.definition}>
                 AMS is a company that identifies and measures exceptional technical ability.
@@ -65,7 +64,7 @@ export default function AboutPage() {
           <section className={styles.purpose} aria-labelledby="purpose-title">
             <div>
               <p className={styles.eyebrow}>Why we exist</p>
-              <h2 id="purpose-title">What can someone do<br />with a difficult problem?</h2>
+              <h2 id="purpose-title">What can someone do{" "}<br />with a difficult problem?</h2>
             </div>
             <div className={styles.prose}>
               <p>
@@ -87,7 +86,7 @@ export default function AboutPage() {
           <section id="approach" className={styles.section} aria-labelledby="approach-title">
             <div className={styles.sectionHeading}>
               <p className={styles.eyebrow}>Our approach</p>
-              <h2 id="approach-title">Start with the work.<br />Understand what it shows.</h2>
+              <h2 id="approach-title">Start with the work.{" "}<br />Understand what it shows.</h2>
             </div>
             <ol className={styles.approach}>
               {approach.map((item) => (
@@ -103,7 +102,7 @@ export default function AboutPage() {
           <section id="programs" className={styles.section} aria-labelledby="programs-title">
             <div className={styles.sectionHeading}>
               <p className={styles.eyebrow}>Programs & infrastructure</p>
-              <h2 id="programs-title">Two programs.<br />The infrastructure behind them.</h2>
+              <h2 id="programs-title">Two programs.{" "}<br />The infrastructure behind them.</h2>
               <p>
                 Derive focuses on quantitative reasoning. Ascent focuses on
                 systems engineering. Access supports assessment delivery
@@ -161,7 +160,7 @@ export default function AboutPage() {
           <section className={styles.audience} aria-label="Who our work serves">
             <article>
               <p className={styles.eyebrow}>For participants</p>
-              <h2>Give your skills<br />a harder problem.</h2>
+              <h2>Give your skills{" "}<br />a harder problem.</h2>
               <p>
                 Take on demanding problems in mathematics or systems
                 engineering. Use the challenge to test your understanding,
@@ -170,7 +169,7 @@ export default function AboutPage() {
             </article>
             <article>
               <p className={styles.eyebrow}>For technical teams</p>
-              <h2>Look closer at<br />the skills you need.</h2>
+              <h2>Look closer at{" "}<br />the skills you need.</h2>
               <p>
                 A role may call for mathematical reasoning, careful debugging
                 or sound systems judgment. Relevant technical work gives
@@ -182,7 +181,7 @@ export default function AboutPage() {
 
           <section className={styles.direction} aria-labelledby="direction-title">
             <p className={styles.eyebrow}>Our direction</p>
-            <h2 id="direction-title">A clearer picture,<br />built over time.</h2>
+            <h2 id="direction-title">A clearer picture,{" "}<br />built over time.</h2>
             <p>
               Our long-term aim is for performance across challenges to
               build a useful record of someone’s technical strengths.

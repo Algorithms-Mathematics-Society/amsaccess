@@ -14,6 +14,8 @@ import { ProductImage } from "@/components/ProductImage";
 import { productMedia } from "../../product/product-media";
 import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
 import { guides, getGuide, audienceLabels } from "../guides";
+import { guideSearch } from "@/lib/guide-search";
+import { article, breadcrumbs, StructuredData } from "@/lib/structured-data";
 import styles from "../docs.module.css";
 
 function GuideText({ text }: { text: string }) {
@@ -36,7 +38,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const guide = getGuide(slug);
   return guide
-    ? { title: guide.title + " · Access docs", description: guide.description }
+    ? { title: guideSearch[slug].title, description: guideSearch[slug].description }
     : { title: "Guide not found · Access docs" };
 }
 export default async function GuidePage({
@@ -62,6 +64,12 @@ export default async function GuidePage({
   );
   return (
     <div className={styles.articleLayout} data-docs-guide={guide.slug}>
+      <StructuredData
+        graph={[
+          article(guide.title, guideSearch[slug].description, `/docs/${slug}`),
+          breadcrumbs([["Guides", "/docs"], [guide.title, `/docs/${slug}`]]),
+        ]}
+      />
       <article className={styles.article}>
         <Link href="/docs" className={styles.backLink}>
           <ArrowLeft size={14} aria-hidden="true" />
