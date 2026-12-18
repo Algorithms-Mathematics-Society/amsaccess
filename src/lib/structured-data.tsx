@@ -44,10 +44,17 @@ export function application(version?: string) {
     operatingSystem: "Windows, macOS 12 or later, Linux",
     url: `${SITE_URL}/product`,
     downloadUrl: `${SITE_URL}/download`,
-    description: "A secure desktop app and web console for coding contests, hiring tests and programming exams.",
+    description: "A secure desktop app for coding contests, hiring tests and programming exams, with a code judge and AI proctoring built in.",
     image: `${SITE_URL}/share-card.png`,
     sameAs: "https://www.linkedin.com/company/access-ams/",
     ...(version && { softwareVersion: version.replace(/^v/, "") }),
+    featureList: [
+      "AI face and phone detection on the device",
+      "Full-screen exam window",
+      "Code editor and automatic judge",
+      "Solo, team and performance rounds",
+      "Live monitoring and submission review",
+    ],
     publisher: { "@id": ORGANIZATION },
   };
 }

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   // Already carries the brand, so the root layout must not add it again.
   title: { absolute: "Access by AMS: secure coding contests, tests and exams" },
   description:
-    "Run coding contests, hiring tests and programming exams in a secure desktop app. Set up problems, watch the round live and review every submission.",
+    "Run coding contests, hiring tests and programming exams in one secure app, with a code judge and AI proctoring built in. Review every submission.",
 };
 
 const formats: {
@@ -99,8 +99,8 @@ const integrityItems = [
     body: "Before entry, Access looks for screen recorders, remote desktop tools and debuggers, and asks the candidate to close them. The organizer decides whether a detected extra display blocks entry, warns or is only recorded.",
   },
   {
-    title: "Camera presence and photos",
-    body: "Face and phone checks run on the candidate’s computer. Photos go to the round’s staff at entry and exit, about every two minutes, and with camera alerts. There is no continuous video or audio recording.",
+    title: "AI face and phone checks",
+    body: "AI models on the candidate’s computer notice when no face, more than one face or a phone is in view. Photos go to the round’s staff at entry and exit, about every two minutes, and with camera alerts. There is no continuous video or audio recording.",
   },
   {
     title: "A person reviews every event",
@@ -196,7 +196,7 @@ const capabilities = [
       "Guided setup checks before entry",
       "Full-screen window and shortcut controls",
       "Checks for recorders and remote tools",
-      "Face and phone detection on the device",
+      "AI face and phone detection on the device",
       "Photos and timed events for staff review",
       "Paste from outside the editor blocked",
     ],
@@ -252,6 +252,15 @@ const faqs = [
     ),
   },
   {
+    question: "What does the AI proctoring check?",
+    answer: (
+      <>
+        Whether no face is in view, whether there is more than one, and whether a phone appears. The AI runs on the candidate’s computer and alerts your staff. A person decides what an alert means.{" "}
+        <Link href="/use-cases/proctored-coding-tests">See how AI proctoring works</Link>.
+      </>
+    ),
+  },
+  {
     question: "Can software stop every attempt to cheat?",
     answer: (
       <>
@@ -268,7 +277,7 @@ const faqs = [
       <>
         A Windows, macOS or Linux computer with a webcam, and the Access desktop
         app. The <Link href="/docs/system-requirements">system requirements</Link>{" "}
-        list the details. The Windows installer is not code-signed, so Windows shows a warning: check the file’s SHA-256, then choose More info and Run anyway. Ask candidates to install early and try a practice round.
+        list the details. The Windows installer is not code-signed, so Windows shows a warning. Check the file’s SHA-256 and follow your organizer’s instructions before installing. Ask candidates to install early and try a practice round.
       </>
     ),
   },
@@ -307,11 +316,11 @@ export default function HomePage() {
       <MarketingHeader />
       <main id="main-content" tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="hero-title">
-          <h1 id="hero-title">Let the work speak.</h1>
+          <h1 id="hero-title">Run secure coding contests, tests and exams.</h1>
           <p className={styles.heroCopy}>
-            Access is a secure desktop app and web console for coding contests,
-            hiring tests and programming exams. Candidates know what is checked.
-            Your team runs and reviews the round in one place.
+            Access is a desktop app with the editor, judge and AI proctoring
+            built in. Your team sets up the round in a browser, watches it live
+            and reviews every submission.
           </p>
           <div className={styles.heroActions}>
             <Link href="/contact" className={styles.primaryButton}>

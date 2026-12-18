@@ -77,7 +77,8 @@ export default async function DownloadPage({ searchParams }: {
             <p className={styles.eyebrow}>Access desktop app</p>
             <h1 id="download-title">Download Access.</h1>
             <p className={styles.intro}>
-              Install the app on the computer you’ll use for your assessment.
+              Access is the proctor app for your coding round. Install it on the
+              computer you’ll use for your assessment.
             </p>
             <p className={styles.heroNote}>
               If your organizer specified a version, confirm it matches before

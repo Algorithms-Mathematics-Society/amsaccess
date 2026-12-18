@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { MarketingHeader } from "@/components/MarketingHeader";
@@ -107,8 +108,12 @@ export default async function UseCasePage({ params }: Props) {
             <Details items={page.questions} />
             <p className={styles.more}>
               Also see{" "}
-              <Link href={`/use-cases/${others[0].slug}`}>{others[0].name.toLowerCase()}</Link>,{" "}
-              <Link href={`/use-cases/${others[1].slug}`}>{others[1].name.toLowerCase()}</Link> and{" "}
+              {others.map((item) => (
+                <Fragment key={item.slug}>
+                  <Link href={`/use-cases/${item.slug}`}>{item.name}</Link>,{" "}
+                </Fragment>
+              ))}
+              and{" "}
               <Link href="/product">how a round runs</Link>.
             </p>
           </div>

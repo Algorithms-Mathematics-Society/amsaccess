@@ -12,6 +12,8 @@ const productLinks = [
   { label: "Coding contests", href: "/use-cases/coding-contests" },
   { label: "Technical hiring", href: "/use-cases/technical-hiring" },
   { label: "Programming exams", href: "/use-cases/programming-exams" },
+  { label: "AI proctoring", href: "/use-cases/proctored-coding-tests" },
+  { label: "Lockdown browser", href: "/use-cases/lockdown-browser" },
   { label: "Pricing", href: "/pricing" },
 ];
 const resourceLinks = [
@@ -42,9 +44,7 @@ export function MarketingFooter() {
               <small>by AMS</small>
             </Link>
             <p>
-              Solo, team and performance
-              <br />
-              coding rounds.
+              Let the work speak.
             </p>
           </div>
 

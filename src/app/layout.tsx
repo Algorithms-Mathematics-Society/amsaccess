@@ -10,8 +10,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "AMS Access",
-    template: "%s · AMS Access",
+    default: "Access by AMS",
+    template: "%s · Access by AMS",
   },
   description: "Proctored contests and assessments, run by AMS.",
 };
