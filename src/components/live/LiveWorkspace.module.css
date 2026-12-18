@@ -86,8 +86,9 @@
   height: calc(725px * var(--fit) + 112px);
   margin: -56px;
   padding: 56px;
-  perspective: 2200px;
-  perspective-origin: 50% 42%;
+  /* The same viewer as EYE in flight.ts, at any size. */
+  perspective: calc(2200px * var(--fit));
+  perspective-origin: 50% calc(56px + 295px * var(--fit));
 }
 .scene {
   position: relative;
