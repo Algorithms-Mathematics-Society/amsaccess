@@ -10,22 +10,14 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { AccessMark } from "@/components/AccessLogo";
-import { Air, type Flight } from "./air";
+import { Air } from "./air";
+import { FLIGHTS, type PieceId } from "./flight";
 import { highlight } from "./highlight";
 import { Person } from "./Person";
 import { problems, type Problem } from "./problems";
 import { InkFlood } from "./ink-flood";
 import styles from "./LiveWorkspace.module.css";
 
-const FLIGHTS: Record<string, Flight> = {
-  bar: { x: 0, y: -16, z: 26, weight: 1.7, order: 0 },
-  rail: { x: -20, y: -8, z: 44, weight: 1.1, order: 1 },
-  statement: { x: -5, y: 2, z: 8, weight: 1.6, order: 2 },
-  editor: { x: 16, y: -9, z: 30, weight: 1.8, order: 3 },
-  camera: { x: -24, y: 9, z: 72, weight: 0.85, order: 4 },
-  results: { x: 20, y: 17, z: 52, weight: 1.2, order: 5 },
-  status: { x: 0, y: 38, z: 14, weight: 1.5, order: 6 },
-};
 const WIDTH = 1160;
 
 type Phase = "idle" | "running" | "judging" | "passed" | "accepted" | "edited";
@@ -166,7 +158,7 @@ export function LiveWorkspace() {
     const flight = new Air(scene.current!, still);
     air.current = flight;
     for (const node of scene.current!.querySelectorAll<HTMLElement>("[data-piece]"))
-      flight.add(node.dataset.piece!, node, FLIGHTS[node.dataset.piece!]);
+      flight.add(node.dataset.piece!, node, FLIGHTS[node.dataset.piece as PieceId]);
     let looking = "";
     flight.watch((x, y) => {
       // Redraw the face only when the gaze really moves.

@@ -2,19 +2,10 @@
 // and it only writes transforms and opacity, so nothing is laid out or painted
 // again while the pieces drift.
 
-export type Flight = {
-  /** Where the piece sits in the air, relative to its place in the window. */
-  x: number;
-  y: number;
-  z: number;
-  /** Larger pieces move less, so they feel heavier. */
-  weight: number;
-  /** Order of arrival. */
-  order: number;
-};
+import { pose, TILT, type Flight } from "./flight";
 
 type Spring = { at: number; speed: number };
-type Piece = { element: HTMLElement; flight: Flight; phase: number; held: Spring; kick: Spring; apart: Spring; heldTo: number };
+type Piece = { element: HTMLElement; flight: Flight; held: Spring; kick: Spring; apart: Spring; heldTo: number };
 
 const spring = (at = 0): Spring => ({ at, speed: 0 });
 function pull(s: Spring, to: number, stiffness: number, damping: number, dt: number) {
@@ -38,7 +29,7 @@ export class Air {
 
   add(id: string, element: HTMLElement, flight: Flight) {
     this.pieces.set(id, {
-      element, flight, phase: flight.order * 1.7, held: spring(), kick: spring(), apart: spring(), heldTo: 0,
+      element, flight, held: spring(), kick: spring(), apart: spring(), heldTo: 0,
     });
   }
   remove(id: string) {
@@ -106,24 +97,19 @@ export class Air {
     this.eyes?.(px, py);
 
     for (const piece of this.pieces.values()) {
-      const { flight, phase } = piece;
+      const { flight } = piece;
       pull(piece.held, piece.heldTo, 90, 15, dt);
       pull(piece.kick, 0, 120, 9, dt);
       // Pieces leave the window one after another, and settle back the same way.
-      if (t - this.apartSince > flight.order * 0.07) pull(piece.apart, this.apartTo, 34, 9.5, dt);
+      const turn = this.apartTo ? flight.leave : 2 - flight.leave;
+      if (t - this.apartSince > turn * 0.07) pull(piece.apart, this.apartTo, 34, 9.5, dt);
       const air = piece.apart.at;
       loose += air / this.pieces.size;
-      const drift = air * (1 - Math.min(1, piece.held.at));
-      const sway = 9 / flight.weight;
-      const near = flight.z / 60;
-      const x = flight.x * air + Math.cos(t * 0.43 + phase) * sway * 0.45 * drift + px * near * 9 * air;
-      const y = flight.y * air + Math.sin(t * 0.61 + phase) * sway * drift + py * near * 6 * air;
-      const z = flight.z * air + piece.held.at * 26 * air + piece.kick.at * air;
-      const rx = Math.sin(t * 0.5 + phase * 1.3) * 0.55 * drift;
-      const ry = Math.cos(t * 0.37 + phase) * 0.7 * drift;
+      const { x, y, z, rx, ry } = pose(flight, { time: t, air, held: piece.held.at, kick: piece.kick.at, px, py });
       piece.element.style.transform =
         `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,${z.toFixed(2)}px) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
     }
-    this.scene.style.transform = `rotateX(${(-py * 3.2 * loose).toFixed(3)}deg) rotateY(${(px * 4.2 * loose).toFixed(3)}deg)`;
+    // The whole workspace turns as one, so a tilt never pulls it apart.
+    this.scene.style.transform = `rotateX(${(-py * TILT.x * loose).toFixed(3)}deg) rotateY(${(px * TILT.y * loose).toFixed(3)}deg)`;
   };
 }
