@@ -118,7 +118,9 @@ const nextConfig = {
       {
         source: "/:path*\\.(svg|png|jpg|jpeg|gif|webp|ico|avif|woff|woff2)",
         headers: immutableAssetHeaders
-      }
+      },
+      // The icon keeps its address when it changes, so it cannot be cached for a year.
+      { source: "/favicon.ico", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] }
     ];
   }
 };
