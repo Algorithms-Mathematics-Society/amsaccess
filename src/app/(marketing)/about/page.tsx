@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { MarketingFooter } from "@/components/MarketingFooter";
+import { AMS_WEBSITE_URL } from "@/lib/product-links";
 import { AMS_TEAM_EMAIL, AMS_PARTNERS_EMAIL } from "@/lib/ams-contact";
 import styles from "./page.module.css";
 
@@ -50,7 +51,7 @@ export default function AboutPage() {
             <h1>Technical ability,{" "}<br /><span>made visible.</span></h1>
             <div className={styles.introduction}>
               <p className={styles.definition}>
-                AMS is a company that identifies and measures exceptional technical ability.
+                AMS, the Algorithms &amp; Mathematics Society, is a company that identifies and measures exceptional technical ability.
               </p>
               <p>
                 We build rigorous competitions, assessments and real-world
@@ -122,6 +123,9 @@ export default function AboutPage() {
                     with applications in quantitative finance and research.
                   </p>
                   <span>Mathematics · Probability · Algorithms</span>
+                  <a href={`${AMS_WEBSITE_URL}/derive`} className={styles.textLink}>
+                    See AMS Derive <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
                 </div>
               </article>
               <article>
@@ -136,6 +140,9 @@ export default function AboutPage() {
                     improving performance and preserving correctness.
                   </p>
                   <span>C++ · Systems · Performance</span>
+                  <a href={`${AMS_WEBSITE_URL}/ascent`} className={styles.textLink}>
+                    See AMS Ascent <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
                 </div>
               </article>
               <article>

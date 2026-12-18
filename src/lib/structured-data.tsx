@@ -1,22 +1,23 @@
 import { isValidElement, type ReactNode } from "react";
 import { AMS_PARTNERS_EMAIL, AMS_TEAM_EMAIL } from "./ams-contact";
-import { SITE_URL } from "./product-links";
+import { AMS_WEBSITE_URL, SITE_URL } from "./product-links";
 
 // Facts for search engines, in schema.org terms. Only say here what the page
 // itself says: no ratings, customers or prices that a visitor cannot see.
-const ORGANIZATION = `${SITE_URL}/#organization`;
+// The company's own site defines this id, so both sites describe one company.
+const ORGANIZATION = "https://www.amshq.in/#organization";
 const WEBSITE = `${SITE_URL}/#website`;
 const APP = `${SITE_URL}/#app`;
 
 export const organization = {
   "@type": "Organization",
   "@id": ORGANIZATION,
-  name: "AMS",
-  alternateName: "Algorithms-Mathematics-Society",
-  url: `${SITE_URL}/about`,
-  logo: `${SITE_URL}/apple-icon.png`,
+  name: "Algorithms & Mathematics Society",
+  alternateName: "AMS",
+  url: AMS_WEBSITE_URL,
+  logo: "https://www.amshq.in/brand/logo.png",
   description: "AMS identifies and measures exceptional technical ability through competitions, assessments and real-world challenges.",
-  sameAs: ["https://www.linkedin.com/company/access-ams/"],
+  sameAs: ["https://www.linkedin.com/company/amshq/", "https://www.youtube.com/@amsalphaofficial"],
   contactPoint: [
     { "@type": "ContactPoint", contactType: "customer support", email: AMS_TEAM_EMAIL },
     { "@type": "ContactPoint", contactType: "sales", email: AMS_PARTNERS_EMAIL },
@@ -45,6 +46,7 @@ export function application(version?: string) {
     downloadUrl: `${SITE_URL}/download`,
     description: "A secure desktop app and web console for coding contests, hiring tests and programming exams.",
     image: `${SITE_URL}/share-card.png`,
+    sameAs: "https://www.linkedin.com/company/access-ams/",
     ...(version && { softwareVersion: version.replace(/^v/, "") }),
     publisher: { "@id": ORGANIZATION },
   };

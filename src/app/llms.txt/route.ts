@@ -13,7 +13,7 @@ export function GET() {
     "",
     "> Access by AMS (also called AMS Access) is a secure desktop app and web console for running coding contests, technical hiring tests and programming exams. Candidates use the app on Windows, macOS or Linux. Organizers set up, watch and review the round in a browser.",
     "",
-    "It is made by AMS, the company behind the Derive and Ascent competitions. It is not related to other products or login systems called AMS.",
+    "It is made by AMS (Algorithms & Mathematics Society, https://www.amshq.in), the company behind the Derive and Ascent competitions. It is not related to other products or login systems called AMS.",
     "",
     "## Facts",
     "",
