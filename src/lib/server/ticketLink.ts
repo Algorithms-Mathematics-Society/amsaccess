@@ -39,7 +39,16 @@ export function verifyTicketLink(uid: string, token: string) {
   return timingSafeEqual(expected, given);
 }
 
-/** The absolute URL a ticket is mailed as. */
+/**
+ * The absolute URL a ticket is mailed as.
+ *
+ * It points at the API route, which is where the PDF is actually rendered --
+ * there is no page under /hidden-version that serves one. Getting this wrong
+ * mails everybody a 404, and the mail is the one part that cannot be taken
+ * back, so the path is built from TICKET_PATH and asserted in a test.
+ */
+export const TICKET_PATH = "/api/hidden-version/ascent-finals/ticket";
+
 export function ticketUrl(uid: string, origin: string) {
-  return `${origin.replace(/\/$/, "")}/hidden-version/ascent-finals/ticket/${uid}?t=${signTicketLink(uid)}`;
+  return `${origin.replace(/\/$/, "")}${TICKET_PATH}/${uid}?t=${signTicketLink(uid)}`;
 }
