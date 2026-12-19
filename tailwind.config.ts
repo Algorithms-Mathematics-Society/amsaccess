@@ -16,6 +16,30 @@ const config: Config = {
         body: ["var(--font-inter)", "system-ui", "sans-serif"],
       },
       colors: {
+        /*
+         * Ascent's own palette, used only by the finals desk and the tickets
+         * it prints. Kept apart from the Access tokens above on purpose: this
+         * is Ascent collateral living at an Access URL, and the two should not
+         * drift into each other. Values mirror ascent/src/app/globals.css.
+         */
+        ascent: {
+          brand: "#14283A", // glacier navy
+          "on-brand": "#EDF1F2", // ice, on navy
+          ink: "#0D1822", // midnight
+          muted: "#526373",
+          gold: "#A9822F",
+          "gold-ink": "#785714",
+          surface: "#F6F8F9",
+          "surface-strong": "#DDE4E7",
+          border: "#CCD7DB",
+          "border-strong": "#A6B7BE",
+          "field-bg": "#FFFFFF",
+          "field-border": "#A6B7BE",
+          danger: "#8C2F24",
+          "danger-tint": "#FBEEEC",
+          ok: "#1F6B45",
+          "ok-tint": "#ECF6F0",
+        },
         bg: "rgb(var(--firms-bg) / <alpha-value>)",
         "surface-2": "rgb(var(--firms-surface-2) / <alpha-value>)",
         border: "rgb(var(--firms-border) / <alpha-value>)",
