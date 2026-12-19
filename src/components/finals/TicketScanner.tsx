@@ -34,6 +34,21 @@ const REPEAT_MS = 3_500;
 /** Decode at most this often: full rate burns battery for no extra reads. */
 const DECODE_MS = 160;
 
+/** The shape of a real code, shown so nobody types the wrong thing. */
+const SAMPLE_CODE = "K3M7Q-X2BRT";
+
+/** What actually went wrong, keyed by the DOMException the browser throws. */
+const CAMERA_ERRORS: Record<string, string> = {
+  NotAllowedError:
+    "Camera access was blocked for this site. Allow it in the address bar, then start the camera again.",
+  NotFoundError: "This device has no camera. Type the code printed under the QR instead.",
+  NotReadableError:
+    "Another app is using the camera. Close it -- a video call is the usual culprit -- then start the camera again.",
+  OverconstrainedError: "No usable camera on this device. Type the code printed under the QR instead.",
+  SecurityError: "The browser will only open a camera over https. Type the code instead.",
+  default: "Could not open the camera. Allow access for this site, or type the code below.",
+};
+
 type Detector = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 
 function nativeDetector(): Detector | null {
@@ -161,10 +176,13 @@ export default function TicketScanner({ onScanned }: { onScanned?: () => void })
         await video.play().catch(() => undefined);
       }
       setRunning(true);
-    } catch {
-      setCameraError(
-        "This phone would not open its camera. Allow camera access for this site, or type the code below.",
-      );
+    } catch (reason) {
+      // Say which of these it was. "Could not open the camera" sends a
+      // volunteer to the settings app when the real problem is that a video
+      // call still has the lens, or that this is a laptop with no camera at
+      // all -- and at a door nobody has time to guess.
+      const name = reason instanceof Error ? reason.name : "";
+      setCameraError(CAMERA_ERRORS[name] ?? CAMERA_ERRORS.default);
       setRunning(false);
     }
   }, []);
@@ -273,7 +291,7 @@ export default function TicketScanner({ onScanned }: { onScanned?: () => void })
           event.preventDefault();
           const code = typed.trim().toUpperCase();
           if (!normaliseCode(code)) {
-            setOutcome({ kind: "error", message: "That is not a ticket code. It looks like A26-07-K3M7QX2BRT." });
+            setOutcome({ kind: "error", message: `That is not a ticket code. It looks like ${SAMPLE_CODE}.` });
             return;
           }
           recentRef.current = null;
@@ -295,7 +313,7 @@ export default function TicketScanner({ onScanned }: { onScanned?: () => void })
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
-            placeholder="A26-07-K3M7QX2BRT"
+            placeholder={SAMPLE_CODE}
             className="min-h-12 min-w-0 flex-1 rounded-lg border border-ascent-field-border bg-ascent-field-bg px-3 font-mono text-base uppercase"
           />
           <button

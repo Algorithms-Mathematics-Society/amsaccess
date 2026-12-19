@@ -119,6 +119,24 @@ export default function FinalsDesk() {
   );
 }
 
+/**
+ * What the mail route actually did, including what it could not do.
+ *
+ * A send that reports only its successes is how twenty-seven tickets go out
+ * and one silently does not.
+ */
+function describeSend(body: Record<string, unknown>) {
+  const sent = Number(body.sent ?? 0);
+  const failed = (body.failed ?? []) as { name: string; error: string }[];
+  const skipped = (body.skipped ?? []) as string[];
+  const parts = [`Sent ${sent} ticket${sent === 1 ? "" : "s"}.`];
+  if (failed.length) {
+    parts.push(`Failed for ${failed.map((f) => `${f.name} (${f.error})`).join(", ")}.`);
+  }
+  if (skipped.length) parts.push(`No address for ${skipped.join(", ")}.`);
+  return parts.join(" ");
+}
+
 function Counts({ counts }: { counts: DeskCounts }) {
   const tiles: [string, number][] = [
     ["Arrived", counts.arrived],
@@ -196,7 +214,7 @@ function People({
               { uids: unsent.map((row) => row.uid) },
               "Could not send the tickets.",
             );
-            if (body) onNotice(`Queued ${body.sent} ticket${body.sent === 1 ? "" : "s"}.`);
+            if (body) onNotice(describeSend(body));
           }}
           className="rounded-lg bg-ascent-brand px-3 py-2 text-sm font-semibold text-ascent-on-brand disabled:opacity-40"
         >
@@ -356,7 +374,7 @@ function PersonRow({
                     { uids: [row.uid] },
                     "Could not send that ticket.",
                   );
-                  if (body) onNotice(`Queued a ticket to ${row.email}.`);
+                  if (body) onNotice(describeSend(body));
                 }}
                 className="rounded-lg border border-ascent-border-strong px-3 py-2 text-sm font-semibold text-ascent-ink disabled:opacity-40"
               >
