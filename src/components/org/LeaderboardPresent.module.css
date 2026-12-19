@@ -105,6 +105,48 @@
   flex: none;
 }
 
+.room {
+  flex: none;
+  align-self: center;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.dots {
+  display: grid;
+  justify-content: center;
+  gap: calc(var(--u) * 1);
+}
+
+.dots span {
+  box-sizing: border-box;
+  width: calc(var(--u) * 1.9);
+  height: calc(var(--u) * 1.9);
+  border: calc(var(--u) * 0.25) solid rgb(20 40 58 / 35%);
+  border-radius: 50%;
+  transition:
+    background-color 600ms,
+    border-color 600ms;
+}
+
+.dots span[data-dot="tried"] {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.dots span[data-dot="scored"] {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+
+.roomLabel {
+  margin: calc(var(--u) * 1.4) 0 0;
+  color: var(--slate);
+  font-size: calc(var(--u) * 2.2);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
 .partnerLabel {
   font-size: calc(var(--u) * 1.8);
 }
@@ -140,7 +182,7 @@
 }
 
 .collegeCol {
-  width: 33%;
+  width: 26%;
 }
 
 .valueCol {
@@ -212,6 +254,35 @@
 
 .table .value {
   text-align: right;
+}
+
+.table .open .rank {
+  color: rgb(61 77 92 / 35%);
+}
+
+.table .open.first .rank {
+  color: var(--gold);
+}
+
+.table .invite {
+  color: var(--gold);
+  font-style: italic;
+}
+
+.bar {
+  display: inline-block;
+  height: calc(var(--u) * 1.3);
+  border-radius: calc(var(--u) * 0.65);
+  background: rgb(20 40 58 / 9%);
+  vertical-align: middle;
+}
+
+.valueBar {
+  width: 46%;
+}
+
+.first .bar {
+  background: rgb(169 130 47 / 30%);
 }
 
 .empty {

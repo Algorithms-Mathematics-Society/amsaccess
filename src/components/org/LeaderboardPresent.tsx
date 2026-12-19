@@ -5,7 +5,9 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { AccessLogo } from "@/components/AccessLogo";
 import {
+  PRESENTATION_LIMIT,
   presentationColumns,
+  presentationRoom,
   presentationRows,
   type PresentationSourceRow,
 } from "@/lib/client/leaderboardPresentation.ts";
@@ -34,6 +36,9 @@ function leaveFullscreen() {
     void document.exitFullscreen().catch(() => {});
   }
 }
+
+/** Beyond this the dots stop reading as people; the counts still show. */
+const MAX_DOTS = 60;
 
 /**
  * The top ten, for the projector. Renders what the panel already loaded and
@@ -125,6 +130,11 @@ export function LeaderboardPresent({
     scoringMode,
     entryLoaded,
   );
+  const openPlaces = Array.from(
+    { length: PRESENTATION_LIMIT - shown.length },
+    (_, i) => shown.length + i,
+  );
+  const room = presentationRoom(rows, entered, entryLoaded);
   const updated = new Date(updatedAt);
   const updatedTime = Number.isNaN(updated.getTime())
     ? null
@@ -149,6 +159,36 @@ export function LeaderboardPresent({
             Live standings
           </h2>
         </div>
+        {!frozen && room.started > 0 && (
+          <div data-present-room className={styles.room}>
+            {room.started <= MAX_DOTS && (
+              <div
+                aria-hidden="true"
+                className={styles.dots}
+                style={{
+                  gridTemplateColumns: `repeat(${Math.max(10, Math.ceil(room.started / 3))}, auto)`,
+                }}
+              >
+                {Array.from({ length: room.started }, (_, i) => (
+                  <span
+                    key={i}
+                    data-dot={
+                      i < room.scored
+                        ? "scored"
+                        : i < room.scored + room.tried
+                          ? "tried"
+                          : "started"
+                    }
+                  />
+                ))}
+              </div>
+            )}
+            <p className={styles.roomLabel}>
+              {room.started} started · {room.attempts}{" "}
+              {room.attempts === 1 ? "attempt" : "attempts"}
+            </p>
+          </div>
+        )}
         {partner && (
           <div data-present-partner className={styles.partner}>
             <p className={styles.partnerLabel}>{partner.label}</p>
@@ -166,8 +206,6 @@ export function LeaderboardPresent({
 
       {frozen ? (
         <p className={styles.empty}>Standings are frozen.</p>
-      ) : shown.length === 0 ? (
-        <p className={styles.empty}>No standings yet.</p>
       ) : (
         <table className={styles.table}>
           <colgroup>
@@ -207,6 +245,42 @@ export function LeaderboardPresent({
                 {row.values.map((value, i) => (
                   <td key={columns[i].key} className={styles.value}>
                     {value}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            {openPlaces.map((place) => (
+              <tr
+                key={`open-${place}`}
+                data-present-open
+                className={`${styles.open} ${place === 0 ? styles.first : ""}`}
+              >
+                <td className={styles.rank}>
+                  {String(place + 1).padStart(2, "0")}
+                </td>
+                {place === 0 ? (
+                  <td colSpan={2} className={styles.invite}>
+                    First solve takes this place
+                  </td>
+                ) : (
+                  <>
+                    <td>
+                      <span
+                        className={styles.bar}
+                        style={{ width: `${[62, 48, 70, 55][place % 4]}%` }}
+                      />
+                    </td>
+                    <td>
+                      <span
+                        className={styles.bar}
+                        style={{ width: `${[40, 56, 46][place % 3]}%` }}
+                      />
+                    </td>
+                  </>
+                )}
+                {columns.map((column) => (
+                  <td key={column.key} className={styles.value}>
+                    <span className={`${styles.bar} ${styles.valueBar}`} />
                   </td>
                 ))}
               </tr>

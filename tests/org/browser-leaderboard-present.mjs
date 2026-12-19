@@ -21,7 +21,7 @@ const people=Array.from({length:25},(_,i)=>{
  };
 });
 
-async function scenario({title,count},run){
+async function scenario({title,count,unsolved=false},run){
  const state={frozen:false,fail:false};
  const context=await browser.newContext({viewport:{width:1280,height:720}});
  try{
@@ -30,7 +30,7 @@ async function scenario({title,count},run){
   await context.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new TypeError('Fullscreen refused'));});
   const page=await context.newPage();page.setDefaultTimeout(8000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  const shown=people.slice(0,count);
+  const shown=people.slice(0,count).map((p,i)=>unsolved?{...p,row:{...p.row,solved:0,score:0,penalty:0,cells:{A:{label:'A',attempts:i<8?2:0,solved:false,partial:0,penalty_minutes:0,solved_at_minutes:null}}}}:p);
   await page.route('**/*',async route=>{
    const url=new URL(route.request().url());
    if(url.origin!==base)return route.abort();
@@ -70,6 +70,8 @@ const measure=overlay=>overlay.evaluate(el=>{
   scroll:{width:el.scrollWidth,height:el.scrollHeight,clientWidth:el.clientWidth,clientHeight:el.clientHeight},
   overlay:box(el),
   rows:[...el.querySelectorAll('[data-present-row]')].map(box),
+  open:[...el.querySelectorAll('[data-present-open]')].map(box),
+  room:[...el.querySelectorAll('[data-present-room]')].map(box),
   partners:[...el.querySelectorAll('[data-present-partner]')].map(box),
  };
 });
@@ -89,10 +91,11 @@ async function layoutAt(page,overlay,[width,height]){
 const overlaps=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>0.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>0.5;
 function assertFits(layout,size,rowCount,partnerCount){
  const at=size.join('x');
- const {viewport,scroll,rows,partners}=layout;
+ const {viewport,scroll,rows,open:openRows,room,partners}=layout;
  assert.equal(rows.length,rowCount,`${at}: row count`);
+ assert.equal(openRows.length,10-rowCount,`${at}: open places`);
  assert.equal(partners.length,partnerCount,`${at}: partner count`);
- const blocks=[...rows.map((box,i)=>({name:`row ${i+1}`,box})),...partners.map(box=>({name:'partner',box}))];
+ const blocks=[...rows.map((box,i)=>({name:`row ${i+1}`,box})),...openRows.map((box,i)=>({name:`open place ${i+1}`,box})),...room.map(box=>({name:'room',box})),...partners.map(box=>({name:'partner',box}))];
  for(const {name,box} of blocks){
   assert(box.width>0&&box.height>0,`${at}: ${name} has no size`);
   assert(box.left>=-0.5&&box.top>=-0.5&&box.right<=viewport.width+0.5&&box.bottom<=viewport.height+0.5,`${at}: ${name} leaves the viewport ${JSON.stringify(box)}`);
@@ -183,13 +186,25 @@ try{
   assert.equal(await updated.count(),0);
  });
 
+ await scenario({title:'Ascent Finale',count:25,unsolved:true},async ctx=>{
+  const {overlay,shown}=ctx;
+  await open(ctx);
+  await overlay.getByText('First solve takes this place',{exact:true}).waitFor();
+  for(const size of SIZES)assertFits(await layoutAt(ctx.page,overlay,size),size,0,1);
+  await overlay.getByText('25 started \u00b7 16 attempts',{exact:true}).waitFor();
+  for(const [dot,n] of [['scored',0],['tried',8],['started',17]])assert.equal(await overlay.locator(`[data-dot=${dot}]`).count(),n,`${dot} dots`);
+  const text=await overlay.innerText();
+  for(const p of shown)assert(!text.includes(p.row.display_name),'nobody is named before a solve');
+ });
+
  let emptyState='not offered';
  await scenario({title:'Ascent Finale',count:0},async ctx=>{
   if(!(await ctx.present.count())||!(await ctx.present.isEnabled()))return;
   await open(ctx);
-  await ctx.overlay.getByText('No standings yet.',{exact:true}).waitFor();
-  assert.equal(await ctx.overlay.locator('[data-present-row]').count(),0);
+  await ctx.overlay.getByText('First solve takes this place',{exact:true}).waitFor();
+  for(const size of SIZES)assertFits(await layoutAt(ctx.page,ctx.overlay,size),size,0,1);
+  assert.equal(await ctx.overlay.locator('[data-present-room]').count(),0,'nobody started, no dots');
   emptyState='shown';
  });
- console.log(`PASS: top 10 in order, freeze hidden, failed reads marked, fits four projector sizes, partner only on Ascent, Escape and button exits restore focus, short board keeps row height, empty state ${emptyState}`);
+ console.log(`PASS: top 10 in order, open places before a solve, freeze hidden, failed reads marked, fits four projector sizes, partner only on Ascent, Escape and button exits restore focus, short board keeps row height, empty state ${emptyState}`);
 }finally{await browser.close();}

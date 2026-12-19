@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import {
   presentationColumns,
+  presentationRoom,
   presentationRows,
 } from "./leaderboardPresentation.ts";
 import { groupLeaderboardByEntry } from "./orgEntry.ts";
@@ -50,17 +51,11 @@ test("equal results keep the server's order and the table's running places", () 
   assert.deepEqual(shown.map((r) => r.rank), ["01", "02", "03", "04"]);
 });
 
-test("people who never entered hold no place, even ranked above entrants", () => {
-  // Zero scores tie and the server breaks the tie by username, so absentees
-  // can sit above people who entered and have not scored yet.
-  const rows = board(25).map((row, i) => (i < 3 ? row : idle(row)));
-  const entrants = rows.filter((_, i) => i < 3 || i % 2 === 0);
+test("people who never entered hold no place", () => {
+  const rows = board(25);
+  const entrants = rows.filter((_, i) => i % 2 === 0);
   const entered = keys(entrants);
   const shown = present(rows, entered);
-  assert.deepEqual(
-    shown.map((r) => r.uid),
-    entrants.slice(0, 10).map((r) => r.user_uid),
-  );
   // Same people, same order as the top of the console table.
   assert.deepEqual(
     shown.map((r) => r.uid),
@@ -68,12 +63,35 @@ test("people who never entered hold no place, even ranked above entrants", () =>
       .slice(0, 10)
       .map(({ row }) => row.user_uid),
   );
-  assert.deepEqual(shown.map((r) => r.rank).slice(0, 4), ["01", "02", "03", "04"]);
+  assert.deepEqual(shown.map((r) => r.rank).slice(0, 3), ["01", "02", "03"]);
 });
 
-test("absentees do not fill the places left when few people entered", () => {
-  const rows = board(25).map(idle);
-  assert.equal(present(rows, keys(rows.slice(5, 8))).length, 3);
+test("a place is earned by a score, never by username order", () => {
+  const tried = (row) => ({ ...idle(row), partial: 0.5, cells: { A: { attempts: 3 } } });
+  const rows = board(12).map((row, i) => (i < 2 ? row : i < 5 ? tried(row) : idle(row)));
+  assert.deepEqual(present(rows).map((r) => r.uid), ["u1", "u2"]);
+  assert.deepEqual(present(rows.slice(2)), []);
+});
+
+test("the room counts who started, tried and scored, and only them", () => {
+  const rows = board(6).map((row, i) => ({
+    ...(i < 1 ? row : idle(row)),
+    cells: i < 3 ? { A: { attempts: 2 }, B: { attempts: 1 } } : {},
+  }));
+  const entered = keys(rows.slice(0, 5));
+  assert.deepEqual(presentationRoom(rows, entered, true), {
+    started: 5,
+    tried: 2,
+    scored: 1,
+    attempts: 9,
+  });
+  assert.deepEqual(presentationRoom(rows, new Set(), false), {
+    started: 3,
+    tried: 2,
+    scored: 1,
+    attempts: 9,
+  });
+  assert.equal(presentationRoom([], new Set(), true).started, 0);
 });
 
 test("once entry is known, a scorer who never entered holds no place", () => {
@@ -87,7 +105,6 @@ test("once entry is known, a scorer who never entered holds no place", () => {
 
 test("a scorer keeps their place while entry status is missing", () => {
   const rows = board(5);
-  rows[3] = { ...idle(rows[3]), cells: { A: { attempts: 2 } } };
   rows[4] = idle(rows[4]);
   assert.deepEqual(
     present(rows, new Set(), nobody, "ams", false).map((r) => r.uid),
@@ -123,13 +140,13 @@ test("college comes from the roster and is blank when unknown", () => {
 test("score columns follow what each scoring mode ranks by", () => {
   const labels = (mode) => presentationColumns(mode).map((c) => c.label);
   const values = (mode) => present(board(1), undefined, nobody, mode)[0].values;
-  assert.deepEqual(labels("icpc"), ["Solved", "Penalty"]);
-  assert.deepEqual(labels("ioi"), ["Score", "Penalty"]);
+  assert.deepEqual(labels("icpc"), ["Solved", "Attempts", "Penalty"]);
+  assert.deepEqual(labels("ioi"), ["Score", "Attempts", "Penalty"]);
   for (const mode of ["ams", null, "something-new"]) {
-    assert.deepEqual(labels(mode), ["Score", "Solved", "Penalty"]);
-    assert.deepEqual(values(mode), [3000, 30, 100]);
+    assert.deepEqual(labels(mode), ["Score", "Solved", "Attempts", "Penalty"]);
+    assert.deepEqual(values(mode), [3000, 30, 0, 100]);
   }
-  assert.deepEqual(labels(undefined), ["Score", "Solved", "Penalty"]);
-  assert.deepEqual(values("icpc"), [30, 100]);
-  assert.deepEqual(values("ioi"), [3000, 100]);
+  assert.deepEqual(labels(undefined), ["Score", "Solved", "Attempts", "Penalty"]);
+  assert.deepEqual(values("icpc"), [30, 0, 100]);
+  assert.deepEqual(values("ioi"), [3000, 0, 100]);
 });
