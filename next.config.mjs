@@ -7,13 +7,24 @@ const objectStore = objectStoreOrigins(
   process.env.AMS_OBJECT_STORE_ORIGINS,
 ).join(" ");
 
+// Every page gets an empty camera allowlist. An empty list is not "ask the
+// user": it disables the camera for the document outright, so getUserMedia
+// rejects without ever prompting. That is the right default for a site that
+// nowhere needs a lens -- and it is why the finals desk, which is nothing but
+// a lens, needs its own line below.
+const LOCKED_DOWN_PERMISSIONS = "camera=(), microphone=(), geolocation=(), payment=()";
+const DESK_PERMISSIONS = "camera=(self), microphone=(), geolocation=(), payment=()";
+
+/** The one path allowed a camera. Mirrored in src/middleware.ts. */
+const DESK_PATH = "/hidden-version/ascent-finals";
+
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "on" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  { key: "Permissions-Policy", value: LOCKED_DOWN_PERMISSIONS },
   {
     key: "Content-Security-Policy",
     value: [
@@ -109,6 +120,14 @@ const nextConfig = {
           }
         ]
       },
+      // The finals desk scans tickets, so it is the one page that may open a
+      // camera. After the catch-all on purpose: later rules replace earlier
+      // ones for the same header. Both sources are listed because the desk is
+      // reached at the bare path as well as below it.
+      ...[DESK_PATH, `${DESK_PATH}/:path*`].map((source) => ({
+        source,
+        headers: [{ key: "Permissions-Policy", value: DESK_PERMISSIONS }]
+      })),
       ...privateRoutes.map((route) => ({ source: `/${route}/:path*`, headers: noIndex })),
       { source: "/:path*", has: [{ type: "host", value: "org.amsaccess.com" }], headers: noIndex },
       ...publicRoutes.map((source) => ({

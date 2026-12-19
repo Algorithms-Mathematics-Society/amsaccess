@@ -3,11 +3,26 @@ import type { NextRequest } from "next/server";
 
 const PRIVATE_CACHE_CONTROL = "no-store, no-cache, must-revalidate, proxy-revalidate";
 
-function setSecurityHeaders(response: NextResponse) {
+/** The one path allowed a camera. Mirrored in next.config.mjs. */
+const DESK_PATH = "/hidden-version/ascent-finals";
+
+const LOCKED_DOWN_PERMISSIONS = "camera=(), microphone=(), geolocation=(), payment=()";
+const DESK_PERMISSIONS = "camera=(self), microphone=(), geolocation=(), payment=()";
+
+export function permissionsPolicyFor(pathname: string) {
+  // An empty camera allowlist disables the lens outright rather than
+  // prompting, so the desk has to be named explicitly or its scanner is dead
+  // with no error the browser will show anyone.
+  return pathname === DESK_PATH || pathname.startsWith(`${DESK_PATH}/`)
+    ? DESK_PERMISSIONS
+    : LOCKED_DOWN_PERMISSIONS;
+}
+
+function setSecurityHeaders(response: NextResponse, pathname = "") {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  response.headers.set("Permissions-Policy", permissionsPolicyFor(pathname));
   return response;
 }
 
