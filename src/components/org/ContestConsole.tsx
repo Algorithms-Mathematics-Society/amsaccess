@@ -985,6 +985,7 @@ function ContestContent({ contestUid }: { contestUid: string }) {
             contestUid={contest.uid}
             problemLabels={contest.problems.map((p) => p.label)}
             live={tab === "leaderboard" && contest.status === "running"}
+            contestTitle={contest.title}
           />,
           true,
         )}

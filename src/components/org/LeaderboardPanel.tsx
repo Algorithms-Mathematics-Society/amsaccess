@@ -14,7 +14,12 @@ import {
   type PeopleFilter,
 } from "@/lib/client/peopleFilter.ts";
 import { ParticipantModal } from "@/components/org/ParticipantModal";
-import { Download, Lock, RefreshCw } from "lucide-react";
+import { Download, Lock, Presentation, RefreshCw } from "lucide-react";
+import {
+  LeaderboardPresent,
+  PRESENT_BUTTON_ID,
+  requestPresentationFullscreen,
+} from "@/components/org/LeaderboardPresent";
 import { TeamStandings } from "@/components/org/TeamStandings";
 import { useTeamRoster } from "@/lib/client/useTeamRoster";
 
@@ -69,6 +74,7 @@ type LeaderboardProps = {
   contestUid: string;
   problemLabels: string[];
   live: boolean;
+  contestTitle?: string;
 };
 
 export function LeaderboardPanel(props: LeaderboardProps) {
@@ -79,6 +85,7 @@ function LeaderboardContent({
   contestUid,
   problemLabels,
   live,
+  contestTitle,
 }: {
   contestUid: string;
   /** In contest order, so columns match the problems tab rather than sorting
@@ -86,6 +93,8 @@ function LeaderboardContent({
   problemLabels: string[];
   /** Polls only while there is something to poll for. */
   live: boolean;
+  /** Heads the presentation; without it the overlay shows no kicker. */
+  contestTitle?: string;
 }) {
   const {
     entered,
@@ -113,6 +122,7 @@ function LeaderboardContent({
   // belongs to the Students section, so Back from there abandons the contest.
   const [openParticipant, setOpenParticipant] = useState<string | null>(null);
   const [filter, setFilter] = useState<PeopleFilter>(NO_FILTER);
+  const [presenting, setPresenting] = useState(false);
   // A team contest's scoreboard is the team table; the individual one is
   // still wanted, so this picks between them rather than replacing either.
   const teamRoster = useTeamRoster(contestUid);
@@ -226,6 +236,20 @@ function LeaderboardContent({
         handle={openParticipant}
         onClose={() => setOpenParticipant(null)}
       />
+      {presenting && (
+        <LeaderboardPresent
+          rows={board.rows}
+          entered={entered}
+          entryLoaded={entryLoaded}
+          people={people}
+          scoringMode={board.scoring_mode}
+          frozen={board.frozen}
+          updatedAt={board.generated_at}
+          stale={Boolean(error)}
+          contestTitle={contestTitle}
+          onClose={() => setPresenting(false)}
+        />
+      )}
       {mode === "individual" && (
         <PeopleFilters
           value={filter}
@@ -290,6 +314,22 @@ function LeaderboardContent({
           <Download className="h-4 w-4" />
           Export standings
         </a>
+        {/* Individuals only: the overlay shows people, never team standings. */}
+        {mode === "individual" && (
+          <button
+            id={PRESENT_BUTTON_ID}
+            type="button"
+            title="Show the top 10 of the live board full screen"
+            onClick={() => {
+              requestPresentationFullscreen();
+              setPresenting(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 transition hover:border-slate-900"
+          >
+            <Presentation className="h-4 w-4" />
+            Present
+          </button>
+        )}
       </div>
 
       {mode === "teams" ? (

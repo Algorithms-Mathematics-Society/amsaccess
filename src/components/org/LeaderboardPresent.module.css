@@ -1,0 +1,257 @@
+/* The event deck's system, for the projected leaderboard only. EB Garamond is
+ * declared here under its own family name, so no other page loads or uses it.
+ * Files: @fontsource-variable/eb-garamond 5.3.1, unmodified. The licence is
+ * public/fonts/presentation/eb-garamond-OFL.txt. */
+@font-face {
+  font-family: "AMS Present Garamond";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(/fonts/presentation/eb-garamond-latin-ext-normal-f8d3fa06e209.woff2) format("woff2");
+  unicode-range: u+0100-02ba, u+02bd-02c5, u+02c7-02cc, u+02ce-02d7, u+02dd-02ff, u+0304, u+0308, u+0329, u+1d00-1dbf, u+1e00-1e9f, u+1ef2-1eff, u+2020, u+20a0-20ab, u+20ad-20c0, u+2113, u+2c60-2c7f, u+a720-a7ff;
+}
+@font-face {
+  font-family: "AMS Present Garamond";
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(/fonts/presentation/eb-garamond-latin-ext-italic-fa866520f8b7.woff2) format("woff2");
+  unicode-range: u+0100-02ba, u+02bd-02c5, u+02c7-02cc, u+02ce-02d7, u+02dd-02ff, u+0304, u+0308, u+0329, u+1d00-1dbf, u+1e00-1e9f, u+1ef2-1eff, u+2020, u+20a0-20ab, u+20ad-20c0, u+2113, u+2c60-2c7f, u+a720-a7ff;
+}
+@font-face {
+  font-family: "AMS Present Garamond";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(/fonts/presentation/eb-garamond-latin-normal-88603384163d.woff2) format("woff2");
+  unicode-range: u+0000-00ff, u+0131, u+0152-0153, u+02bb-02bc, u+02c6, u+02da, u+02dc, u+0304, u+0308, u+0329, u+2000-206f, u+20ac, u+2122, u+2191, u+2193, u+2212, u+2215, u+feff, u+fffd;
+}
+@font-face {
+  font-family: "AMS Present Garamond";
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(/fonts/presentation/eb-garamond-latin-italic-c664773f7e1d.woff2) format("woff2");
+  unicode-range: u+0000-00ff, u+0131, u+0152-0153, u+02bb-02bc, u+02c6, u+02da, u+02dc, u+0304, u+0308, u+0329, u+2000-206f, u+20ac, u+2122, u+2191, u+2193, u+2212, u+2215, u+feff, u+fffd;
+}
+
+/* One unit is 1vh on a 16:9 screen and shrinks with width on narrower ones, so
+ * the ten rows always fit. Every size below is a multiple of it. */
+.overlay {
+  --u: min(1vh, 0.5625vw);
+  --ink: #14283a;
+  --slate: #3d4d5c;
+  --gold: #a9822f;
+  --hairline: rgb(20 40 58 / 12%);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: calc(var(--u) * 4.5) 5vw;
+  background: #fff;
+  color: var(--ink);
+  font-family: "AMS Present Garamond", Garamond, Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  outline: none;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 4vw;
+}
+
+.heading {
+  min-width: 0;
+}
+
+.logo {
+  display: block;
+  width: auto;
+  height: calc(var(--u) * 2.8);
+  color: var(--ink);
+}
+
+.kicker,
+.partnerLabel {
+  margin: 0;
+  color: var(--gold);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.kicker {
+  overflow: hidden;
+  margin-top: calc(var(--u) * 3.4);
+  font-size: calc(var(--u) * 2.2);
+  text-overflow: ellipsis;
+}
+
+.title {
+  margin: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: calc(var(--u) * 7.6);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.partner {
+  flex: none;
+}
+
+.partnerLabel {
+  font-size: calc(var(--u) * 1.8);
+}
+
+.partnerLogo {
+  display: block;
+  width: auto;
+  max-width: none;
+  height: calc(var(--u) * 7.4);
+  margin-top: calc(var(--u) * 1.4);
+}
+
+.updated {
+  position: absolute;
+  right: 5vw;
+  bottom: calc(var(--u) * 1.2);
+  margin: 0;
+  color: var(--slate);
+  font-size: calc(var(--u) * 1.8);
+  line-height: 1.3;
+}
+
+.table {
+  width: 100%;
+  margin-top: calc(var(--u) * 2);
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.rankCol {
+  width: 8%;
+}
+
+.collegeCol {
+  width: 33%;
+}
+
+.valueCol {
+  width: 9.5%;
+}
+
+.table th,
+.table td {
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 0 calc(var(--u) * 1.6);
+  border-bottom: 1px solid var(--hairline);
+  text-align: left;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.table th {
+  height: calc(var(--u) * 4);
+  color: var(--slate);
+  font-size: calc(var(--u) * 2);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.table td {
+  height: calc(var(--u) * 6.7);
+  font-size: calc(var(--u) * 3.4);
+  line-height: 1.25;
+}
+
+.table tbody tr:last-child td,
+.table .first td {
+  border-bottom-color: transparent;
+}
+
+.table .first td {
+  background: rgb(169 130 47 / 14%);
+}
+
+.table .first td:first-child {
+  border-radius: calc(var(--u) * 1.2) 0 0 calc(var(--u) * 1.2);
+}
+
+.table .first td:last-child {
+  border-radius: 0 calc(var(--u) * 1.2) calc(var(--u) * 1.2) 0;
+}
+
+.table .rank {
+  color: var(--slate);
+  font-weight: 500;
+}
+
+.table .first .rank {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.table .name {
+  font-weight: 600;
+}
+
+.table .college {
+  color: var(--slate);
+  font-size: calc(var(--u) * 2.7);
+  font-style: italic;
+}
+
+.table .value {
+  text-align: right;
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--slate);
+  font-size: calc(var(--u) * 4);
+  font-style: italic;
+  pointer-events: none;
+}
+
+.close {
+  position: absolute;
+  top: 1.2vh;
+  right: 1.2vw;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--slate);
+  cursor: pointer;
+  opacity: 0.45;
+}
+
+.close svg {
+  width: 100%;
+  height: 100%;
+}
+
+.close:hover,
+.close:focus-visible {
+  opacity: 1;
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--gold);
+}
