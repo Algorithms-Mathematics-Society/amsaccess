@@ -150,3 +150,17 @@ test("score columns follow what each scoring mode ranks by", () => {
   assert.deepEqual(values("icpc"), [30, 0, 100]);
   assert.deepEqual(values("ioi"), [3000, 0, 100]);
 });
+
+test("a benchmarking round shows the average and every problem's speedup", () => {
+  const labels = ["A", "B", "C"];
+  const rows = [
+    { ...board(1)[0], solved: 2, score: 0, speedup: 6.5, cells: { A: { attempts: 1, speedup: 12.5 }, B: { attempts: 1, speedup: null, timing: true }, C: { attempts: 0 } } },
+    // Accepted, but nothing timed yet: no place.
+    { ...board(2)[1], solved: 4, score: 400, speedup: null, cells: { A: { attempts: 1, timing: true } } },
+  ];
+  assert.deepEqual(presentationColumns("bench", labels).map((c) => c.label), ["Average", "A", "B", "C"]);
+  const shown = presentationRows(rows, keys(rows), nobody, "bench", true, labels);
+  assert.equal(shown.length, 1);
+  assert.deepEqual(shown[0].values, [{ speedup: 6.5 }, { speedup: 12.5 }, "timing", "–"]);
+  assert.deepEqual(presentationRoom(rows, keys(rows), true), { started: 2, tried: 1, scored: 1, attempts: 3 });
+});

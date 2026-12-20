@@ -5,6 +5,7 @@ import { useContestRead } from "@/lib/client/useContestRead";
 import { useOrgSessions } from "@/lib/client/useOrgSessions";
 import { groupLeaderboardByEntry } from "@/lib/client/orgEntry";
 import { startOrgPolling } from "@/lib/client/orgPolling";
+import { formatSpeedup } from "@/lib/benchStandings.ts";
 import { SkeletonTable } from "@/components/org/Skeleton";
 import { PeopleFilters } from "@/components/org/PeopleFilters";
 import {
@@ -46,6 +47,10 @@ type Cell = {
   solved_at_minutes: number | null;
   /** IOI contests: best points on this problem. */
   score?: number;
+  /** Benchmarking rounds: best timing so far, against the starter. */
+  speedup?: number | null;
+  median_ns?: number | null;
+  timing?: boolean;
 };
 
 type Row = {
@@ -57,6 +62,8 @@ type Row = {
   penalty: number;
   score: number;
   partial: number;
+  /** Benchmarking rounds: the average the rank comes from. */
+  speedup?: number | null;
   cells: Record<string, Cell>;
 };
 
@@ -69,6 +76,8 @@ type Scoreboard = {
 };
 
 const POLL_MS = 20_000;
+/** A hall is watching, and one screen asks. */
+const PRESENT_POLL_MS = 8_000;
 
 type LeaderboardProps = {
   contestUid: string;
@@ -96,12 +105,15 @@ function LeaderboardContent({
   /** Heads the presentation; without it the overlay shows no kicker. */
   contestTitle?: string;
 }) {
+  const [presenting, setPresenting] = useState(false);
+  // Presenting keeps reading after the bell: the last timings land then.
+  const polling = live || presenting;
   const {
     entered,
     loaded: entryLoaded,
     error: entryError,
     refresh: refreshEntry,
-  } = useOrgSessions(contestUid, live);
+  } = useOrgSessions(contestUid, polling);
   const {
     data: board,
     error,
@@ -122,7 +134,6 @@ function LeaderboardContent({
   // belongs to the Students section, so Back from there abandons the contest.
   const [openParticipant, setOpenParticipant] = useState<string | null>(null);
   const [filter, setFilter] = useState<PeopleFilter>(NO_FILTER);
-  const [presenting, setPresenting] = useState(false);
   // A team contest's scoreboard is the team table; the individual one is
   // still wanted, so this picks between them rather than replacing either.
   const teamRoster = useTeamRoster(contestUid);
@@ -156,8 +167,16 @@ function LeaderboardContent({
   useEffect(() => {
     void openBoard();
     void openRoster();
-    return startOrgPolling(load, live ? POLL_MS : null, { immediate: false });
-  }, [load, openBoard, openRoster, live]);
+  }, [openBoard, openRoster]);
+  useEffect(
+    () =>
+      startOrgPolling(
+        load,
+        presenting ? PRESENT_POLL_MS : polling ? POLL_MS : null,
+        { immediate: presenting },
+      ),
+    [load, polling, presenting],
+  );
 
   const grouped = useMemo(
     () => groupLeaderboardByEntry(board?.rows ?? [], entered),
@@ -230,6 +249,8 @@ function LeaderboardContent({
     return <SkeletonTable rows={8} />;
   }
 
+  const bench = board.scoring_mode === "bench";
+
   return (
     <div>
       <ParticipantModal
@@ -243,6 +264,7 @@ function LeaderboardContent({
           entryLoaded={entryLoaded}
           people={people}
           scoringMode={board.scoring_mode}
+          problemLabels={problemLabels}
           frozen={board.frozen}
           updatedAt={board.generated_at}
           stale={Boolean(error)}
@@ -387,9 +409,20 @@ function LeaderboardContent({
                       Rank
                     </th>
                     <th className="px-4 py-2.5">Candidate</th>
-                    <th className="px-3 py-2.5 text-right">Solved</th>
-                    <th className="px-3 py-2.5 text-right">Score</th>
-                    <th className="px-3 py-2.5 text-right">Penalty</th>
+                    {bench ? (
+                      <th
+                        className="px-3 py-2.5 text-right"
+                        title="Times faster than the starter, averaged across the problems"
+                      >
+                        Avg speedup
+                      </th>
+                    ) : (
+                      <>
+                        <th className="px-3 py-2.5 text-right">Solved</th>
+                        <th className="px-3 py-2.5 text-right">Score</th>
+                        <th className="px-3 py-2.5 text-right">Penalty</th>
+                      </>
+                    )}
                     {problemLabels.map((label) => (
                       <th key={label} className="px-3 py-2.5 text-center">
                         {label}
@@ -421,21 +454,33 @@ function LeaderboardContent({
                           {row.username}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {row.solved}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums font-medium">
-                        {row.score}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-slate-500">
-                        {row.penalty}
-                      </td>
+                      {bench ? (
+                        <td className="px-3 py-2 text-right tabular-nums font-medium">
+                          {row.speedup != null ? formatSpeedup(row.speedup) : "–"}
+                        </td>
+                      ) : (
+                        <>
+                          <td className="px-3 py-2 text-right tabular-nums">
+                            {row.solved}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums font-medium">
+                            {row.score}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums text-slate-500">
+                            {row.penalty}
+                          </td>
+                        </>
+                      )}
                       {problemLabels.map((label) => (
                         <td key={label} className="px-3 py-2 text-center">
-                          <ProblemCell
-                            cell={row.cells[label]}
-                            ioi={board.scoring_mode === "ioi"}
-                          />
+                          {bench ? (
+                            <BenchCell cell={row.cells[label]} />
+                          ) : (
+                            <ProblemCell
+                              cell={row.cells[label]}
+                              ioi={board.scoring_mode === "ioi"}
+                            />
+                          )}
                         </td>
                       ))}
                     </tr>
@@ -452,6 +497,31 @@ function LeaderboardContent({
         </>
       )}
     </div>
+  );
+}
+
+/** Best speedup on one problem, with the time behind it. */
+function BenchCell({ cell }: { cell: Cell | undefined }) {
+  if (cell?.speedup == null) {
+    if (cell?.timing) return <span className="text-xs text-slate-400">timing…</span>;
+    if (cell?.attempts)
+      return (
+        <span className="text-xs text-slate-400">
+          {cell.attempts} {cell.attempts === 1 ? "try" : "tries"}
+        </span>
+      );
+    return <span className="text-slate-300">·</span>;
+  }
+  return (
+    <span className="inline-flex flex-col leading-tight">
+      <span className="font-medium tabular-nums text-emerald-700">
+        {formatSpeedup(cell.speedup)}
+      </span>
+      <span className="text-[11px] text-slate-400 tabular-nums">
+        {cell.median_ns != null && `${Math.round(cell.median_ns / 1e6)} ms`}
+        {cell.timing && " · timing"}
+      </span>
+    </span>
   );
 }
 

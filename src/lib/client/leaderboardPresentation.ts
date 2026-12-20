@@ -1,3 +1,4 @@
+import { formatSpeedup } from "../benchStandings.ts";
 import { participantEntered } from "./orgEntry.ts";
 
 /**
@@ -28,13 +29,22 @@ export type PresentationSourceRow = {
   penalty: number;
   score: number;
   partial?: number;
-  cells?: Record<string, { attempts: number } | undefined>;
+  /** Benchmarking rounds: average speedup, null until something is timed. */
+  speedup?: number | null;
+  cells?: Record<
+    string,
+    | { attempts: number; speedup?: number | null; timing?: boolean }
+    | undefined
+  >;
 };
 
 export type PresentationColumn = {
-  key: "score" | "solved" | "attempts" | "penalty";
+  key: string;
   label: string;
 };
+
+/** `number` is what moves; `text` is how it reads at any point on the way. */
+export type PresentationValue = number | { speedup: number } | string;
 
 export type PresentationRow = {
   uid: string;
@@ -42,7 +52,7 @@ export type PresentationRow = {
   name: string;
   college: string;
   /** One value per presentation column, in column order. */
-  values: number[];
+  values: PresentationValue[];
 };
 
 const SCORE: PresentationColumn = { key: "score", label: "Score" };
@@ -59,7 +69,14 @@ const PENALTY: PresentationColumn = { key: "penalty", label: "Penalty" };
  */
 export function presentationColumns(
   scoringMode: string | null | undefined,
+  problemLabels: readonly string[] = [],
 ): PresentationColumn[] {
+  // Speedup is the whole ranking, and the problems are what explain it.
+  if (scoringMode === "bench")
+    return [
+      { key: "speedup", label: "Average" },
+      ...problemLabels.map((label) => ({ key: `problem:${label}`, label })),
+    ];
   if (scoringMode === "icpc") return [SOLVED, ATTEMPTS, PENALTY];
   if (scoringMode === "ioi") return [SCORE, ATTEMPTS, PENALTY];
   return [SCORE, SOLVED, ATTEMPTS, PENALTY];
@@ -74,7 +91,24 @@ function attemptsOf(row: PresentationSourceRow): number {
 }
 
 const hasScored = (row: PresentationSourceRow) =>
-  row.score > 0 || row.solved > 0;
+  row.speedup !== undefined
+    ? row.speedup !== null
+    : row.score > 0 || row.solved > 0;
+
+export function presentationText(value: PresentationValue): string {
+  return typeof value === "object" ? formatSpeedup(value.speedup) : String(value);
+}
+
+function valueOf(row: PresentationSourceRow, key: string): PresentationValue {
+  if (key === "attempts") return attemptsOf(row);
+  if (key === "score") return row.score;
+  if (key === "solved") return row.solved;
+  if (key === "penalty") return row.penalty;
+  if (key === "speedup") return { speedup: row.speedup ?? 1 };
+  const cell = row.cells?.[key.slice("problem:".length)];
+  if (cell?.speedup != null) return { speedup: cell.speedup };
+  return cell?.timing ? "timing" : "–";
+}
 
 export type PresentationRoom = {
   started: number;
@@ -122,8 +156,9 @@ export function presentationRows(
   people: ReadonlyMap<string, { college?: string }>,
   scoringMode: string | null | undefined,
   entryLoaded: boolean,
+  problemLabels: readonly string[] = [],
 ): PresentationRow[] {
-  const columns = presentationColumns(scoringMode);
+  const columns = presentationColumns(scoringMode, problemLabels);
   return rows
     .filter((row) => tookPart(row, entered, entryLoaded) && hasScored(row))
     .slice(0, PRESENTATION_LIMIT)
@@ -132,8 +167,6 @@ export function presentationRows(
       rank: String(index + 1).padStart(2, "0"),
       name: row.display_name?.trim() || row.username,
       college: people.get(row.user_uid)?.college?.trim() ?? "",
-      values: columns.map(({ key }) =>
-        key === "attempts" ? attemptsOf(row) : row[key],
-      ),
+      values: columns.map(({ key }) => valueOf(row, key)),
     }));
 }

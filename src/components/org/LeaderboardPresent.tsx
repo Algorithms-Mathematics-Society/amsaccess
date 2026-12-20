@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { AccessLogo } from "@/components/AccessLogo";
@@ -9,7 +9,9 @@ import {
   presentationColumns,
   presentationRoom,
   presentationRows,
+  presentationText,
   type PresentationSourceRow,
+  type PresentationValue,
 } from "@/lib/client/leaderboardPresentation.ts";
 import { presentationPartner } from "@/lib/client/presentationPartner.ts";
 import { useBodyScrollLock } from "@/lib/client/useBodyScrollLock";
@@ -37,6 +39,79 @@ function leaveFullscreen() {
   }
 }
 
+const calm = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Rows glide to a new place instead of jumping, and a row that climbed is lit
+ * gold on the way. Moves are counted in places, not pixels, so resizing the
+ * projector between two reads never looks like a change of rank.
+ */
+function useRowMotion(order: string[]) {
+  const body = useRef<HTMLTableSectionElement>(null);
+  const previous = useRef<Map<string, number> | null>(null);
+  const key = order.join(" ");
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = new Map(order.map((uid, i) => [uid, i]));
+    if (!before || !body.current || calm()) return;
+    for (const row of body.current.querySelectorAll<HTMLElement>("[data-uid]")) {
+      const now = previous.current.get(row.dataset.uid ?? "") ?? 0;
+      // Someone new to the board rises in from just below it.
+      const was = before.get(row.dataset.uid ?? "") ?? PRESENTATION_LIMIT;
+      if (was === now) continue;
+      const climbed = was > now;
+      row.style.position = "relative";
+      row.style.zIndex = climbed ? "1" : "0";
+      row.animate(
+        [
+          { transform: `translateY(${(was - now) * row.offsetHeight}px)` },
+          { transform: "none" },
+        ],
+        { duration: 900, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+      if (climbed)
+        row.animate(
+          [
+            { backgroundColor: "rgb(246 234 205)" },
+            { backgroundColor: "rgb(246 234 205)", offset: 0.5 },
+            { backgroundColor: "rgb(246 234 205 / 0%)" },
+          ],
+          { duration: 3200, easing: "ease-out" },
+        );
+    }
+    // `order` is rebuilt on every render; `key` is the same list by value.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return body;
+}
+
+/** A speedup that counts to its new value. Everything else just changes. */
+function Value({ value }: { value: PresentationValue }) {
+  const target = typeof value === "object" ? value.speedup : null;
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    const start = from.current;
+    if (target === null || start === null || start === target || calm()) {
+      from.current = target;
+      setShown(target);
+      return;
+    }
+    let frame = 0;
+    const began = performance.now();
+    const step = (now: number) => {
+      const t = Math.min((now - began) / 900, 1);
+      from.current = t === 1 ? target : start + (target - start) * (1 - (1 - t) ** 3);
+      setShown(from.current);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return <>{presentationText(target === null ? value : { speedup: shown ?? target })}</>;
+}
+
 /** Beyond this the dots stop reading as people; the counts still show. */
 const MAX_DOTS = 60;
 
@@ -50,6 +125,7 @@ export function LeaderboardPresent({
   entryLoaded,
   people,
   scoringMode,
+  problemLabels,
   frozen,
   updatedAt,
   stale,
@@ -61,6 +137,8 @@ export function LeaderboardPresent({
   entryLoaded: boolean;
   people: ReadonlyMap<string, { college?: string }>;
   scoringMode?: string;
+  /** In contest order. A benchmarking round gives each its own column. */
+  problemLabels: readonly string[];
   /** Staff see through a freeze; the hall must not. */
   frozen: boolean;
   updatedAt: string;
@@ -122,14 +200,17 @@ export function LeaderboardPresent({
     };
   }, []);
 
-  const columns = presentationColumns(scoringMode);
+  const bench = scoringMode === "bench";
+  const columns = presentationColumns(scoringMode, problemLabels);
   const shown = presentationRows(
     rows,
     entered,
     people,
     scoringMode,
     entryLoaded,
+    problemLabels,
   );
+  const body = useRowMotion(shown.map((row) => row.uid));
   const openPlaces = Array.from(
     { length: PRESENTATION_LIMIT - shown.length },
     (_, i) => shown.length + i,
@@ -185,7 +266,9 @@ export function LeaderboardPresent({
             )}
             <p className={styles.roomLabel}>
               {room.started} started · {room.attempts}{" "}
-              {room.attempts === 1 ? "attempt" : "attempts"}
+              {bench
+                ? room.attempts === 1 ? "submission" : "submissions"
+                : room.attempts === 1 ? "attempt" : "attempts"}
             </p>
           </div>
         )}
@@ -207,7 +290,7 @@ export function LeaderboardPresent({
       {frozen ? (
         <p className={styles.empty}>Standings are frozen.</p>
       ) : (
-        <table className={styles.table}>
+        <table className={`${styles.table} ${bench ? styles.bench : ""}`}>
           <colgroup>
             <col className={styles.rankCol} />
             <col />
@@ -228,11 +311,12 @@ export function LeaderboardPresent({
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={body}>
             {shown.map((row, index) => (
               <tr
                 key={row.uid}
                 data-present-row
+                data-uid={row.uid}
                 className={index === 0 ? styles.first : undefined}
               >
                 <td data-present-rank className={styles.rank}>
@@ -244,7 +328,11 @@ export function LeaderboardPresent({
                 <td className={styles.college}>{row.college}</td>
                 {row.values.map((value, i) => (
                   <td key={columns[i].key} className={styles.value}>
-                    {value}
+                    {typeof value === "string" ? (
+                      <span className={styles.pending}>{value}</span>
+                    ) : (
+                      <Value value={value} />
+                    )}
                   </td>
                 ))}
               </tr>
@@ -260,7 +348,9 @@ export function LeaderboardPresent({
                 </td>
                 {place === 0 ? (
                   <td colSpan={2} className={styles.invite}>
-                    First solve takes this place
+                    {bench
+                      ? "First timed solution takes this place"
+                      : "First solve takes this place"}
                   </td>
                 ) : (
                   <>
@@ -289,8 +379,15 @@ export function LeaderboardPresent({
         </table>
       )}
 
+      {!frozen && bench && (
+        <p data-present-basis className={styles.basis}>
+          Times faster than the starter code, averaged across the problems
+        </p>
+      )}
+
       {!frozen && updatedTime && (
         <p data-present-updated className={styles.updated}>
+          {bench && "Provisional · "}
           {stale ? "Not updating · last updated" : "Updated"} {updatedTime}
         </p>
       )}

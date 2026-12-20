@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
 import { requireSubject } from "@/lib/server/session";
+import { rankBySpeedup, type BenchRunRow } from "@/lib/benchStandings.ts";
+
+type Board = { scoring_mode?: string; rows: Parameters<typeof rankBySpeedup>[0] };
 
 /** The live standings. Staff see through a freeze; the board says when. */
 export async function GET(_request: Request, ctx: { params: Promise<{ uid: string }> }) {
@@ -15,5 +18,20 @@ export async function GET(_request: Request, ctx: { params: Promise<{ uid: strin
     subject,
   );
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
-  return NextResponse.json(res.data);
+
+  const board = res.data as Board;
+  if (board.scoring_mode !== "bench") return NextResponse.json(board);
+
+  // A benchmarking round ranks on measured speedup. A failed read is an error
+  // rather than a fallback: the points order would look right and be wrong.
+  const bench = await callAmsApi(
+    "GET",
+    `/contests/${encodeURIComponent(uid)}/bench-round/benchmarks`,
+    null,
+    subject,
+  );
+  if (!bench.ok && bench.status !== 404)
+    return NextResponse.json({ error: errorMessage(bench.data) }, { status: bench.status });
+  const runs = bench.ok ? (bench.data as BenchRunRow[]) : [];
+  return NextResponse.json({ ...board, rows: rankBySpeedup(board.rows, runs) });
 }
