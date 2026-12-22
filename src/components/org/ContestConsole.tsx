@@ -968,6 +968,7 @@ function ContestContent({ contestUid }: { contestUid: string }) {
               pending={pending}
               contestUid={contestUid}
               live={notificationsEnabled}
+              showScore={contest.scoring_mode === "ioi" && feed !== "runs"}
             />
           </div>
         </>,
@@ -1861,10 +1862,13 @@ function SubmissionsTab({
   pending,
   contestUid,
   live,
+  showScore = false,
   noun = "submissions",
 }: {
   contestUid: string;
   live: boolean;
+  /** IOI only: elsewhere a submission's points do not add to the standings. */
+  showScore?: boolean;
   /** What this list holds, so the empty and partial copy can say it. */
   noun?: string;
   submissions: ContestSubmission[] | null;
@@ -1970,6 +1974,9 @@ function SubmissionsTab({
               <th className="px-4 py-2.5">Who</th>
               <th className="px-4 py-2.5">Problem</th>
               <th className="px-4 py-2.5">Verdict</th>
+              {showScore && (
+                <th className="px-4 py-2.5 text-right">Points</th>
+              )}
               <th className="px-4 py-2.5 text-right">Tests</th>
               <th className="px-4 py-2.5 text-right">Time</th>
               <th className="px-4 py-2.5 text-right">Memory</th>
@@ -2006,6 +2013,11 @@ function SubmissionsTab({
                     {s.verdict ?? s.status}
                   </span>
                 </td>
+                {showScore && (
+                  <td className="px-4 py-2.5 text-right font-medium tabular-nums text-slate-900">
+                    {s.verdict ? s.score : ""}
+                  </td>
+                )}
                 <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
                   {s.total_count ? `${s.passed_count}/${s.total_count}` : "—"}
                 </td>
