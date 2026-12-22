@@ -8,13 +8,22 @@ export type SessionSnapshot = {
   loaded: boolean;
   error: string;
   updatedAt: number | null;
+  /** False when the API stopped at its row limit, so people are missing. */
+  complete: boolean;
 };
+/**
+ * The most sessions the API returns, longest silent first. A list of exactly
+ * this length is taken as cut short: the people left out are the ones working,
+ * so their absence must never read as "did not enter".
+ */
+export const SESSION_LIST_LIMIT = 5_000;
 const empty = (): SessionSnapshot => ({
   rows: [],
   entered: new Set(),
   loaded: false,
   error: "",
   updatedAt: null,
+  complete: true,
 });
 export const emptySessionSnapshot = empty();
 
@@ -25,6 +34,7 @@ export function createOrgSessionStore(contestUid: string, dispose = () => {}) {
     entered: snapshot.entered,
     loaded: snapshot.loaded,
     error: snapshot.error,
+    complete: snapshot.complete,
   };
   let generation = 0;
   let suspended = false;
@@ -41,12 +51,14 @@ export function createOrgSessionStore(contestUid: string, dispose = () => {}) {
     if (
       entrySnapshot.entered !== snapshot.entered ||
       entrySnapshot.loaded !== snapshot.loaded ||
-      entrySnapshot.error !== snapshot.error
+      entrySnapshot.error !== snapshot.error ||
+      entrySnapshot.complete !== snapshot.complete
     ) {
       entrySnapshot = {
         entered: snapshot.entered,
         loaded: snapshot.loaded,
         error: snapshot.error,
+        complete: snapshot.complete,
       };
     }
     listeners.forEach((_live, fn) => fn());
@@ -92,6 +104,7 @@ export function createOrgSessionStore(contestUid: string, dispose = () => {}) {
           loaded: true,
           error: "",
           updatedAt: Date.now(),
+          complete: rows.length !== SESSION_LIST_LIMIT,
         });
         return rows;
       } catch (error) {
@@ -165,6 +178,7 @@ export function createOrgSessionStore(contestUid: string, dispose = () => {}) {
               entered: snapshot.entered,
               loaded: snapshot.loaded,
               error: snapshot.error,
+              complete: snapshot.complete,
             };
             observers.forEach((fn) => fn());
             dispose();

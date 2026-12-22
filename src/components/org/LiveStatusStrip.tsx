@@ -1,6 +1,7 @@
 "use client";
 
 import { Megaphone, RefreshCw } from "lucide-react";
+import { SESSION_LIST_LIMIT } from "@/lib/client/orgSessions";
 import { useOrgNotifications } from "@/lib/client/useOrgNotifications";
 import { useNow } from "@/components/org/dashboard/useClock";
 import { countWaitingOnStaff } from "@/lib/client/issuesInbox";
@@ -84,6 +85,8 @@ export function LiveStatusStrip({
   const sitting = sessions.filter(
     (s) => s.status === "active" || s.status === "pending",
   ).length;
+  // The list stops at the API's limit, so the counts are then a minimum.
+  const more = sessions.length === SESSION_LIST_LIMIT ? "+" : "";
   const started = new Date(startsAt).getTime() <= now;
   const remaining = new Date(endsAt).getTime() - now;
   const loaded = !feed.loading;
@@ -133,9 +136,9 @@ export function LiveStatusStrip({
           className={button}
         >
           <span className={label}>In the room</span>
-          <span className={value}>{unknown ?? sitting}</span>
+          <span className={value}>{unknown ?? `${sitting.toLocaleString()}${more}`}</span>
           <span className="block text-xs text-slate-500">
-            {unknown ? " " : `${sessions.length} started`}
+            {unknown ? " " : `${sessions.length.toLocaleString()}${more} started`}
           </span>
         </button>
         <button

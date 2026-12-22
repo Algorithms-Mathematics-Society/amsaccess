@@ -7,6 +7,12 @@ import { useOrgDesktopLayout } from "@/lib/client/useOrgDesktopLayout";
 import { reportOrgResponse, startOrgPolling } from "@/lib/client/orgPolling";
 import { useOrgReadTask } from "@/lib/client/useOrgReadTask";
 import { idleLabel } from "@/lib/client/personPanel";
+import { SESSION_LIST_LIMIT } from "@/lib/client/orgSessions";
+import {
+  ROWS_PER_PAGE,
+  RowPager,
+  usePagedRows,
+} from "@/components/org/RowPager";
 import { ParticipantModal } from "@/components/org/ParticipantModal";
 import { IssuesInbox } from "@/components/org/IssuesInbox";
 import type { Override, ReadinessRow } from "@/lib/client/issuesInbox";
@@ -238,6 +244,21 @@ export function InvigilationPanel({
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  // Only a room past one page needs this; a shorter list is searchable as is.
+  const [needle, setNeedle] = useState("");
+  const wanted = needle.trim().toLowerCase();
+  const found = useMemo(
+    () =>
+      wanted
+        ? sessions.filter((row) =>
+            `${row.display_name} ${row.login_id}`
+              .toLowerCase()
+              .includes(wanted),
+          )
+        : sessions,
+    [sessions, wanted],
+  );
+  const paged = usePagedRows(found, wanted);
 
   const read = useCallback(
     async (signal: AbortSignal) => {
@@ -424,13 +445,33 @@ export function InvigilationPanel({
           or no contact for at least 2 minutes while active or pending. Check
           with the candidate; quiet sessions and flags are signals to review,
           not a verdict.
+          {sessions.length === SESSION_LIST_LIMIT &&
+            ` The server lists at most ${SESSION_LIST_LIMIT.toLocaleString()} sessions, longest silent first. Find anyone else in Participants.`}
         </p>
+
+        {(sessions.length > ROWS_PER_PAGE || wanted) && (
+          <label className="mb-2 block max-w-sm text-xs text-slate-600">
+            Find a session by name or handle
+            <input
+              type="search"
+              value={needle}
+              onChange={(event) => setNeedle(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+            />
+          </label>
+        )}
+        {wanted && found.length === 0 && (
+          <p role="status" className="mb-2 text-sm text-slate-600">
+            No listed session matches that.
+          </p>
+        )}
+        <RowPager paged={paged} label="Sessions" />
 
         {/* Below xl each candidate is a card: the same fields and the same
             quiet highlight, without a 780px table to scroll sideways. */}
         {!desktop && sessions.length > 0 && (
           <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white xl:hidden">
-            {sessions.map((row) => {
+            {paged.shown.map((row) => {
               const running =
                 row.status === "active" || row.status === "pending";
               const isQuiet =
@@ -544,7 +585,7 @@ export function InvigilationPanel({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {sessions.map((row) => {
+                {paged.shown.map((row) => {
                   const running =
                     row.status === "active" || row.status === "pending";
                   const isQuiet =

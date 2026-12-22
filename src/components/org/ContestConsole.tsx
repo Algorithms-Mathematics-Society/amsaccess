@@ -216,6 +216,10 @@ async function readConsoleJson<T>(
 // contest should not generate steady load for hours.
 const POLL_BUSY_MS = 2_000;
 const POLL_IDLE_MS = 20_000;
+/** Past this many submissions the queue is never empty, so "busy" would mean
+ *  a whole-contest count every two seconds from every open console. */
+const LARGE_CONTEST_SUBMISSIONS = 2_000;
+const POLL_BUSY_LARGE_MS = 10_000;
 
 export function ContestConsole({ contestUid }: { contestUid: string }) {
   return (
@@ -514,7 +518,7 @@ function ContestContent({ contestUid }: { contestUid: string }) {
       const promise = (async () => {
         try {
           const page = await readConsoleJson<ContestSubmission[]>(
-            `/api/org/contests/${contestUid}/submissions?limit=${SUBMISSION_PAGE}` +
+            `/api/org/contests/${contestUid}/submissions?limit=${SUBMISSION_PAGE}&fields=table` +
               (feed === "runs" ? "&mode=run" : ""),
             controller,
             () => {
@@ -588,7 +592,11 @@ function ContestContent({ contestUid }: { contestUid: string }) {
       ? summary.pending > 0 ||
         ((tab === "submissions" || Boolean(summaryError)) && pagePending)
       : pagePending;
-  const pollMs = pending ? POLL_BUSY_MS : POLL_IDLE_MS;
+  const pollMs = !pending
+    ? POLL_IDLE_MS
+    : (summary?.total ?? 0) > LARGE_CONTEST_SUBMISSIONS
+      ? POLL_BUSY_LARGE_MS
+      : POLL_BUSY_MS;
 
   useEffect(() => {
     if (sessionReset) return;

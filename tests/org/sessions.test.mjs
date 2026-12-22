@@ -140,3 +140,13 @@ test('passive observers do not keep a departed tab polling or retain its snapsho
   assert.equal(env.calls.length,1);assert.equal(env.timers.size,0);
  } finally {unobserve();await flush();env.restore();}
 });
+
+test('a list cut at the API limit is marked incomplete',async()=>{
+ const env=environment();const store=createOrgSessionStore('one');const stop=store.subscribe(()=>{});
+ try {
+  env.respond(0,Array.from({length:5000},(_,i)=>row(`u${i}`)));await flush();
+  assert.equal(store.getEntrySnapshot().complete,false);
+  const next=store.refresh();env.respond(1,Array.from({length:4999},(_,i)=>row(`u${i}`)));await next;
+  assert.equal(store.getEntrySnapshot().complete,true);
+ }finally{stop();await flush();env.restore();}
+});

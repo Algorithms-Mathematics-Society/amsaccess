@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { callAmsApi, errorMessage, streamedJson } from "@/lib/server/amsApi";
 import { requireSubject } from "@/lib/server/session";
 
 const VIEWS = new Set([
@@ -43,7 +43,7 @@ export async function GET(
       { error: errorMessage(res.data) },
       { status: res.status },
     );
-  return NextResponse.json(res.data);
+  return streamedJson(res.data);
 }
 
 /**

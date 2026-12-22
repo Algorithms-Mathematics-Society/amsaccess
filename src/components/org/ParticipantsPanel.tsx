@@ -14,6 +14,8 @@ import {
 import { useContestRead } from "@/lib/client/useContestRead";
 import { useUnsavedCredentials } from "@/lib/client/useUnsavedCredentials";
 import { useOrgSessions } from "@/lib/client/useOrgSessions";
+import { SESSION_LIST_LIMIT } from "@/lib/client/orgSessions";
+import { RowPager, usePagedRows } from "./RowPager";
 import { SessionFreshness } from "./SessionFreshness";
 import { participantEntered } from "@/lib/client/orgEntry";
 import {
@@ -166,6 +168,7 @@ function ParticipantsContent({
     entered,
     error: entryError,
     loaded: entryLoaded,
+    complete: entryComplete,
     refresh: refreshEntry,
   } = useOrgSessions(contestUid, live);
   const {
@@ -391,6 +394,8 @@ function ParticipantsContent({
       <p className="mb-3 text-xs text-slate-500" role="status">
         Green names have started this contest. Signing in alone does not confirm
         entry.
+        {!entryComplete &&
+          ` The server lists at most ${SESSION_LIST_LIMIT.toLocaleString()} sessions, so some people who entered are not marked.`}
         {!entryLoaded && !entryError && " Checking entry status…"}
         {entryError && (
           <>
@@ -446,7 +451,7 @@ function ParticipantsContent({
             contestUid={contestUid}
             contestTitle={contestTitle}
             entered={entered}
-            entryLoaded={entryLoaded}
+            entryLoaded={entryLoaded && entryComplete}
             rows={roster}
             onChange={load}
             notificationsEnabled={notificationsEnabled}
@@ -1472,6 +1477,11 @@ const RosterTable = memo(function RosterTable({
     [ordered, filter, entered, view, teamFilter, teamRoster.byUser],
   );
 
+  const paged = usePagedRows(
+    visible,
+    JSON.stringify([filter, view, teamFilter]),
+  );
+
   const viewCounts = useMemo(
     () =>
       Object.fromEntries(
@@ -1941,7 +1951,7 @@ const RosterTable = memo(function RosterTable({
   const tableBody = useMemo(
     () => (
       <tbody className="divide-y divide-slate-100">
-        {visible.map((row) => (
+        {paged.shown.map((row) => (
           <RosterRow
             key={row.login_id}
             row={row}
@@ -1978,7 +1988,8 @@ const RosterTable = memo(function RosterTable({
       </tbody>
     ),
     [
-      visible,
+      paged.shown,
+      visible.length,
       entered,
       actions,
       reissueLocked,
@@ -2191,6 +2202,11 @@ const RosterTable = memo(function RosterTable({
           </p>
         )}
       </div>
+      <RowPager
+        paged={paged}
+        label="Roster"
+        note="Search, filters and the select-all controls cover every page."
+      />
       {tableOverflows && (
         <p id={overflowHintId} className="mb-2 text-xs text-slate-600">
           Scroll the table sideways to see more columns.
@@ -2253,6 +2269,7 @@ const RosterTable = memo(function RosterTable({
           {tableBody}
         </table>
       </div>
+      <RowPager paged={paged} label="Roster, below the table" />
     </div>
   );
 });

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useSyncExternalStore } from "react";
 import { emptySessionSnapshot, getOrgSessionStore } from "./orgSessions";
-const emptyEntry = { entered: emptySessionSnapshot.entered, loaded: false, error: "" };
+const emptyEntry = { entered: emptySessionSnapshot.entered, loaded: false, error: "", complete: true };
 const getEmpty = () => emptyEntry;
 export function useOrgSessions(contestUid: string, live: boolean) {
   const store = getOrgSessionStore(contestUid);
