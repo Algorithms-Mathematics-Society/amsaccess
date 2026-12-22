@@ -183,12 +183,25 @@ function LeaderboardContent({
     void openRoster();
     rosterAt.current = Date.now();
   }, [openBoard, openRoster]);
-  const poll = useCallback(() => {
+  const poll = useCallback(async () => {
     if (hasRoster.current && Date.now() - rosterAt.current < ROSTER_POLL_MS)
       return loadBoard();
+    // Stamped first, so a return to the window during the read still counts.
     rosterAt.current = Date.now();
-    return load();
+    const read = await load();
+    // A failed read is due again at the next poll.
+    if (!read) rosterAt.current = 0;
+    return read;
   }, [load, loadBoard]);
+  // Coming back to the window reads both. Registered before the poller below,
+  // which hears the same event and reads right after.
+  useEffect(() => {
+    const due = () => {
+      rosterAt.current = 0;
+    };
+    window.addEventListener("focus", due);
+    return () => window.removeEventListener("focus", due);
+  }, []);
   useEffect(
     () =>
       startOrgPolling(
