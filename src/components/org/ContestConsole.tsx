@@ -57,6 +57,7 @@ import {
 } from "@/lib/client/contestReads";
 import { ContestOverview } from "./ContestOverview";
 import { ContestFormatFields, type ContestFormat } from "./ContestFormatFields";
+import { FreezeSettings } from "./FreezeSettings";
 import { penaltyProblem } from "@/lib/client/contestSettings.ts";
 import { SCORING_MODES, type ScoringMode } from "@/lib/orgTypes";
 
@@ -730,6 +731,10 @@ function ContestContent({ contestUid }: { contestUid: string }) {
                 onChanged={refreshContestAfterWrite}
               />
               <FormatSettings
+                contest={contest}
+                onChanged={refreshContestAfterWrite}
+              />
+              <FreezeSettings
                 contest={contest}
                 onChanged={refreshContestAfterWrite}
               />
