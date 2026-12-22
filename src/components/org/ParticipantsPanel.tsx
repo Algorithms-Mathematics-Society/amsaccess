@@ -22,6 +22,7 @@ import {
   ROSTER_VIEWS,
   matchesRosterView,
   rosterCsv,
+  signedInCount,
   type RosterView,
 } from "@/lib/client/rosterViews";
 import { PeopleFilters } from "@/components/org/PeopleFilters";
@@ -38,6 +39,7 @@ import { ParticipantModal } from "@/components/org/ParticipantModal";
 import { extractEmails } from "@/lib/roster";
 import { useOrgRole } from "@/lib/client/useOrgRole";
 import { AddFromAccess } from "./AddFromAccess";
+import { SignInCodeDialog } from "./SignInCodeDialog";
 import { useConfirm } from "./ConfirmDialog";
 import {
   AlertTriangle,
@@ -47,6 +49,7 @@ import {
   Download,
   KeyRound,
   Loader2,
+  LogIn,
   Mail,
   Plus,
   Printer,
@@ -226,20 +229,14 @@ function ParticipantsContent({
 
   useUnsavedCredentials(issued !== null && !saved);
 
-  const { active, loggedIn, unkeyed, rosterUids } = useMemo(() => {
-    let active = 0,
-      loggedIn = 0,
-      unkeyed = 0;
+  const { active, signedIn, unkeyed, rosterUids } = useMemo(() => {
+    let unkeyed = 0;
     const rosterUids = new Set<string>();
     for (const row of roster ?? []) {
       rosterUids.add(row.user_uid);
-      if (!row.revoked) {
-        active++;
-        if (!row.has_passphrase) unkeyed++;
-      }
-      if (row.last_login_at) loggedIn++;
+      if (!row.revoked && !row.has_passphrase) unkeyed++;
     }
-    return { active, loggedIn, unkeyed, rosterUids };
+    return { ...signedInCount(roster ?? []), unkeyed, rosterUids };
   }, [roster]);
 
   if (issued !== null) {
@@ -266,13 +263,22 @@ function ParticipantsContent({
         </p>
       )}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-500">
-          {roster === null
-            ? null
-            : `${active} active · ${loggedIn} signed in${
-                unkeyed > 0 ? ` · ${unkeyed} awaiting a passphrase` : ""
-              }${roster.length - active > 0 ? ` · ${roster.length - active} revoked` : ""}`}
-        </p>
+        {roster !== null && (
+          <div className="text-sm text-slate-500">
+            <p>
+              <span className="font-medium text-slate-900">
+                Signed in: {signedIn.toLocaleString()} of{" "}
+                {active.toLocaleString()} active
+              </span>
+              {unkeyed > 0 && ` · ${unkeyed} awaiting a passphrase`}
+              {roster.length > active && ` · ${roster.length - active} revoked`}
+            </p>
+            <p className="mt-0.5 text-xs">
+              Counts anyone who has ever signed in to the app with this login,
+              for any contest.
+            </p>
+          </div>
+        )}
         <SessionFreshness contestUid={contestUid} />
         {roster === null && (!error || refreshing) && (
           <div
@@ -1359,6 +1365,8 @@ const RosterTable = memo(function RosterTable({
   }, []);
   const [openParticipant, setOpenParticipant] = useState<string | null>(null);
   const [reissued, setReissued] = useState<IssuedCredential | null>(null);
+  const [codeFor, setCodeFor] = useState<Participant | null>(null);
+  const closeCode = useCallback(() => setCodeFor(null), []);
   const [actions, setActions] = useState<Record<string, RowActionState>>({});
   const [confirmDialog, confirm] = useConfirm();
   const pending = useRef(new Set<string>());
@@ -1970,6 +1978,7 @@ const RosterTable = memo(function RosterTable({
             }
             onSelect={toggleSelected}
             onOpen={setOpenParticipant}
+            onSignInCode={setCodeFor}
             onAction={rowAction}
           />
         ))}
@@ -2014,6 +2023,13 @@ const RosterTable = memo(function RosterTable({
         contest={{ uid: contestUid, live: notificationsEnabled }}
       />
       {confirmDialog}
+      {codeFor && (
+        <SignInCodeDialog
+          contestUid={contestUid}
+          person={codeFor}
+          onClose={closeCode}
+        />
+      )}
       <CredentialModal
         row={reissued}
         contestTitle={contestTitle}
@@ -2323,6 +2339,7 @@ const RosterRow = memo(
     team,
     onSelect,
     onOpen,
+    onSignInCode,
     onAction,
   }: {
     row: Participant;
@@ -2338,6 +2355,7 @@ const RosterRow = memo(
     team?: RowTeam | null;
     onSelect: (loginId: string) => void;
     onOpen: (uid: string) => void;
+    onSignInCode: (row: Participant) => void;
     onAction: (loginId: string, action: RowAction) => void;
   }) {
     return (
@@ -2483,7 +2501,7 @@ const RosterRow = memo(
           )}
         </td>
         <td className="px-4 py-2.5 sm:sticky sm:right-0 sm:border-l sm:border-slate-200 sm:bg-white">
-          <div className="flex justify-end gap-1">
+          <div className="flex flex-wrap justify-end gap-x-1">
             <button
               type="button"
               onClick={() => onAction(row.login_id, "credentials")}
@@ -2500,6 +2518,20 @@ const RosterRow = memo(
                 <KeyRound className="h-3.5 w-3.5" />
               )}
               Show Credentials
+            </button>
+            <button
+              type="button"
+              onClick={() => onSignInCode(row)}
+              disabled={row.revoked}
+              title={
+                row.revoked
+                  ? "Restore this login before creating a sign-in code"
+                  : "Create a one-time code to read out when their email is not arriving"
+              }
+              className="inline-flex min-h-8 items-center gap-1.5 rounded px-2 py-1 text-xs text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 disabled:opacity-40 [@media(pointer:coarse)]:min-h-[44px]"
+            >
+              <LogIn aria-hidden="true" className="h-3.5 w-3.5" />
+              Sign-in code
             </button>
             {row.revoked ? (
               <button
@@ -2553,6 +2585,7 @@ const RosterRow = memo(
     previous.credentialLocked === next.credentialLocked &&
     sameTeam(previous.team, next.team) &&
     previous.onOpen === next.onOpen &&
+    previous.onSignInCode === next.onSignInCode &&
     previous.onAction === next.onAction &&
     // Roster refreshes deserialize new objects. Compare every primitive field,
     // not object identity, so a one-person update does not repaint all rows.
