@@ -8,7 +8,13 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
 
   const { uid } = await ctx.params;
 
-  let body: { problem_version_uid?: string; label?: string; score?: number };
+  let body: {
+    problem_version_uid?: string;
+    label?: string;
+    score?: number;
+    custom_time_limit_ms?: number;
+    custom_memory_limit_mb?: number;
+  };
   try {
     body = await request.json();
   } catch {
@@ -28,6 +34,13 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
       problem_version_uid: body.problem_version_uid,
       label,
       score: Number(body.score ?? 100),
+      // Sent only when set: absent means the package's own limit.
+      ...(body.custom_time_limit_ms == null
+        ? {}
+        : { custom_time_limit_ms: Number(body.custom_time_limit_ms) }),
+      ...(body.custom_memory_limit_mb == null
+        ? {}
+        : { custom_memory_limit_mb: Number(body.custom_memory_limit_mb) }),
     },
     subject,
   );

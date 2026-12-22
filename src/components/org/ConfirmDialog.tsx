@@ -13,6 +13,8 @@ export type ConfirmOptions = {
   danger?: boolean;
   /** For actions that cannot be undone and hit everyone: the user must type this word. */
   typeToConfirm?: string;
+  /** The action cannot go ahead yet; the body says why. */
+  blocked?: boolean;
 };
 
 /**
@@ -45,13 +47,15 @@ export function useConfirm(): [React.ReactNode, (options: ConfirmOptions) => Pro
   }
 
   const word = options?.typeToConfirm;
-  const blocked = Boolean(word) && typed.trim().toUpperCase() !== word!.toUpperCase();
+  const blocked =
+    Boolean(options?.blocked) ||
+    (Boolean(word) && typed.trim().toUpperCase() !== word!.toUpperCase());
 
   const dialog = (
     <Modal open={options !== null} onClose={() => close(false)} labelledBy={titleId} describedBy={bodyId} cardClassName="max-w-md">
       {options && (
         <form
-          className="p-5"
+          className="p-5 text-left"
           onSubmit={(event) => {
             event.preventDefault();
             if (!blocked) close(true);
