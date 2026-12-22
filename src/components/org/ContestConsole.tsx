@@ -57,6 +57,7 @@ import {
 } from "@/lib/client/contestReads";
 import { ContestOverview } from "./ContestOverview";
 import { ContestFormatFields, type ContestFormat } from "./ContestFormatFields";
+import { penaltyProblem } from "@/lib/client/contestSettings.ts";
 import { SCORING_MODES, type ScoringMode } from "@/lib/orgTypes";
 
 const loadTeamRound = () => import("./TeamRoundPanel");
@@ -1064,7 +1065,11 @@ function FormatSettings({ contest, onChanged }: { contest: Contest; onChanged: (
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             scoring_mode: format.scoring_mode,
-            penalty_minutes: format.penalty_minutes,
+            // Only ICPC shows the field, so only ICPC may change it.
+            penalty_minutes:
+              format.scoring_mode === "icpc"
+                ? format.penalty_minutes
+                : initial.penalty_minutes,
             languages: format.languages,
           }),
         }),
@@ -1104,7 +1109,11 @@ function FormatSettings({ contest, onChanged }: { contest: Contest; onChanged: (
         <button
           type="button"
           onClick={save}
-          disabled={busy}
+          disabled={
+            busy ||
+            (format.scoring_mode === "icpc" &&
+              Boolean(penaltyProblem(format.penalty_minutes)))
+          }
           className="rounded bg-slate-900 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-40"
         >
           {busy ? "Saving…" : "Save format"}
