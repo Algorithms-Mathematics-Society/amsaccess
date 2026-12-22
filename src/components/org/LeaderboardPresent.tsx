@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { AccessLogo } from "@/components/AccessLogo";
 import {
   PRESENTATION_LIMIT,
+  presentationBasis,
   presentationColumns,
   presentationRoom,
   presentationRows,
@@ -123,6 +124,7 @@ export function LeaderboardPresent({
   rows,
   entered,
   entryLoaded,
+  entryComplete = true,
   people,
   scoringMode,
   problemLabels,
@@ -135,6 +137,8 @@ export function LeaderboardPresent({
   rows: readonly PresentationSourceRow[];
   entered: Set<string>;
   entryLoaded: boolean;
+  /** False when the session list was cut short, so no head count is known. */
+  entryComplete?: boolean;
   people: ReadonlyMap<string, { college?: string }>;
   scoringMode?: string;
   /** In contest order. A benchmarking round gives each its own column. */
@@ -216,6 +220,7 @@ export function LeaderboardPresent({
     (_, i) => shown.length + i,
   );
   const room = presentationRoom(rows, entered, entryLoaded);
+  const basis = presentationBasis(rows, entered, scoringMode, entryLoaded);
   const updated = new Date(updatedAt);
   const updatedTime = Number.isNaN(updated.getTime())
     ? null
@@ -242,7 +247,7 @@ export function LeaderboardPresent({
         </div>
         {!frozen && room.started > 0 && (
           <div data-present-room className={styles.room}>
-            {room.started <= MAX_DOTS && (
+            {entryComplete && room.started <= MAX_DOTS && (
               <div
                 aria-hidden="true"
                 className={styles.dots}
@@ -265,7 +270,8 @@ export function LeaderboardPresent({
               </div>
             )}
             <p className={styles.roomLabel}>
-              {room.started} started · {room.attempts}{" "}
+              {entryComplete && `${room.started} started · `}
+              {room.attempts}{" "}
               {bench
                 ? room.attempts === 1 ? "submission" : "submissions"
                 : room.attempts === 1 ? "attempt" : "attempts"}
@@ -379,9 +385,9 @@ export function LeaderboardPresent({
         </table>
       )}
 
-      {!frozen && bench && (
+      {!frozen && basis && (
         <p data-present-basis className={styles.basis}>
-          Times faster than the starter code, averaged across the problems
+          {basis}
         </p>
       )}
 

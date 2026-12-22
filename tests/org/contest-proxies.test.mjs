@@ -1,0 +1,112 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import ts from "typescript";
+import * as settings from "../../src/lib/client/contestSettings.ts";
+import * as bench from "../../src/lib/benchStandings.ts";
+
+const read = (path) => readFileSync(new URL(`../../src/${path}`, import.meta.url), "utf8");
+class NextResponse extends Response {
+  static json(data, init) {
+    return new NextResponse(JSON.stringify(data), init);
+  }
+}
+function load(path, modules, globals = {}) {
+  const context = {
+    exports: {}, URL, URLSearchParams, Response, ReadableStream, TextEncoder, crypto,
+    AbortController, setTimeout, clearTimeout, process: { env: { AMS_INTERNAL_API_SECRET: "x" } },
+    require(name) {
+      if (name === "next/server") return { NextResponse };
+      if (name in modules) return modules[name];
+      throw Error(name);
+    },
+    ...globals,
+  };
+  const { outputText } = ts.transpileModule(read(path), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  vm.runInNewContext(outputText, context);
+  return context.exports;
+}
+const server = load("lib/server/amsApi.ts", {});
+function route(path, calls = [], data = { uid: "c" }) {
+  return load(path, {
+    "@/lib/server/session": { requireSubject: async () => "staff" },
+    "@/lib/server/amsApi": { ...server, callAmsApi: async (...args) => (calls.push(args), { ok: true, status: 200, data }) },
+    "@/lib/client/contestSettings.ts": settings,
+    "@/lib/benchStandings.ts": bench,
+    "@/lib/teamSetup": { UUID: /./ },
+  });
+}
+const post = (body) => new Request("http://x/", { method: "POST", body: JSON.stringify(body) });
+const ctx = { params: Promise.resolve({ uid: "c" }) };
+const BASE = "app/api/org/contests/";
+
+test("custom limits reach the API only when set", async () => {
+  const calls = [];
+  const { POST } = route(`${BASE}[uid]/problems/route.ts`, calls);
+  await POST(post({ problem_version_uid: "v", label: "a" }), ctx);
+  await POST(post({ problem_version_uid: "v", label: "a", score: 50, custom_time_limit_ms: 3000, custom_memory_limit_mb: 512 }), ctx);
+  assert.deepEqual(calls.map((c) => ({ ...c[2] })), [
+    { problem_version_uid: "v", label: "A", score: 100 },
+    { problem_version_uid: "v", label: "A", score: 50, custom_time_limit_ms: 3000, custom_memory_limit_mb: 512 },
+  ]);
+});
+
+test("a title without Latin letters or digits is refused in words", async () => {
+  const calls = [];
+  const { POST } = route(`${BASE}route.ts`, calls);
+  const when = { starts_at: "2027-01-01T00:00:00Z", ends_at: "2027-01-01T02:00:00Z" };
+  const res = await POST(post({ title: "\u0926\u094c\u0930", ...when }));
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, settings.TITLE_NEEDS_LATIN);
+  assert.equal(calls.length, 0);
+  assert.equal((await POST(post({ title: "Derive 27", ...when }))).status, 201);
+});
+
+test("a fractional penalty or freeze is refused in words; whole ones pass unchanged", async () => {
+  const calls = [];
+  const { PATCH } = route(`${BASE}[uid]/route.ts`, calls);
+  for (const body of [{ penalty_minutes: 2.5 }, { freeze_minutes_before_end: 0.5 }]) {
+    const res = await PATCH(post(body), ctx);
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).error, /whole number/);
+  }
+  assert.equal(calls.length, 0);
+  await PATCH(post({ freeze_minutes_before_end: 60 }), ctx);
+  assert.deepEqual({ ...calls[0][2] }, { freeze_minutes_before_end: 60 });
+});
+
+test("lists that grow with the contest are streamed in pieces and arrive whole", async () => {
+  const rows = Array.from({ length: 10_000 }, (_, i) => ({ user_uid: `u${i}`, display_name: "\u0928\u093e\u092e ".repeat(12), rank: i }));
+  const big = { scoring_mode: "icpc", rows };
+  assert.ok(Buffer.byteLength(JSON.stringify(big)) > 1024 * 1024);
+  const { GET } = route(`${BASE}[uid]/scoreboard/route.ts`, [], big);
+  const res = await GET(new Request("http://x/"), ctx);
+  let pieces = 0;
+  const parts = [];
+  for await (const part of res.body) { pieces += 1; parts.push(part); }
+  assert.ok(pieces > 3, `sent in ${pieces}`);
+  assert.deepEqual(JSON.parse(Buffer.concat(parts).toString()), big);
+  for (const empty of [[], null])
+    assert.deepEqual(await server.streamedJson(empty).json(), empty);
+});
+
+test("a CSV export passes the upstream body through without buffering it", async () => {
+  let sent;
+  const { downloadFromAmsApi } = load("lib/server/amsApi.ts", {}, {
+    fetch: async () => (sent = new Response("rank,name\n1,A\n", { headers: { "content-type": "text/csv", "content-disposition": 'attachment; filename="s.csv"' } })),
+  });
+  const res = await downloadFromAmsApi("/x", "staff");
+  assert.equal(res.body, sent.body);
+  assert.equal(res.headers.get("content-disposition"), 'attachment; filename="s.csv"');
+  assert.equal(await res.text(), "rank,name\n1,A\n");
+});
+
+test("the console table asks for rows without per-test detail; other callers keep it", async () => {
+  const row = { uid: "s", score: 40, testcases: [{ testcase_no: 1 }], compile_output: "note" };
+  const { GET } = route(`${BASE}[uid]/submissions/route.ts`, [], [row]);
+  assert.deepEqual(await (await GET(new Request("http://x/?limit=200&fields=table"), ctx)).json(), [{ ...row, testcases: [], compile_output: "" }]);
+  assert.deepEqual(await (await GET(new Request("http://x/?limit=200"), ctx)).json(), [row]);
+});

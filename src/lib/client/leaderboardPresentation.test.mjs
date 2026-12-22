@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import {
+  presentationBasis,
   presentationColumns,
   presentationRoom,
   presentationRows,
@@ -141,7 +142,7 @@ test("score columns follow what each scoring mode ranks by", () => {
   const labels = (mode) => presentationColumns(mode).map((c) => c.label);
   const values = (mode) => present(board(1), undefined, nobody, mode)[0].values;
   assert.deepEqual(labels("icpc"), ["Solved", "Attempts", "Penalty"]);
-  assert.deepEqual(labels("ioi"), ["Score", "Attempts", "Penalty"]);
+  assert.deepEqual(labels("ioi"), ["Score", "Attempts", "Reached (min)"]);
   for (const mode of ["ams", null, "something-new"]) {
     assert.deepEqual(labels(mode), ["Score", "Solved", "Attempts", "Penalty"]);
     assert.deepEqual(values(mode), [3000, 30, 0, 100]);
@@ -163,4 +164,22 @@ test("a benchmarking round shows the average and every problem's speedup", () =>
   assert.equal(shown.length, 1);
   assert.deepEqual(shown[0].values, [{ speedup: 6.5 }, { speedup: 12.5 }, "timing", "–"]);
   assert.deepEqual(presentationRoom(rows, keys(rows), true), { started: 2, tried: 1, scored: 1, attempts: 3 });
+});
+
+test("icpc and ioi show the API's shared ranks and never renumber", () => {
+  const rows = board(4).map((row, i) => ({ ...row, rank: [1, 2, 2, 4][i] }));
+  for (const mode of ["icpc", "ioi"]) {
+    assert.deepEqual(present(rows, undefined, nobody, mode).map((r) => r.rank), ["01", "=02", "=02", "04"]);
+    // A person the session list missed leaves a gap rather than a new number.
+    assert.deepEqual(present(rows, keys([rows[0], rows[3]]), nobody, mode).map((r) => r.rank), ["01", "04"]);
+  }
+  assert.deepEqual(present(rows).map((r) => r.rank), ["01", "02", "03", "04"]);
+});
+
+test("the line under the board explains ties and who the cut left out", () => {
+  const rows = board(12).map((row, i) => ({ ...row, rank: i < 9 ? i + 1 : 10 }));
+  const basis = (r, mode) => presentationBasis(r, keys(r), mode, true);
+  assert.equal(basis(rows, "icpc"), "Ranked by problems solved, then penalty \u00b7 = marks a shared rank \u00b7 2 more at rank 10");
+  assert.equal(basis(board(3), "ioi"), "Ranked by total score, then who reached it first");
+  assert.equal(basis(rows, "ams"), "");
 });
