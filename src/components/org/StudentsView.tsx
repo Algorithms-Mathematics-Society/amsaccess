@@ -758,7 +758,7 @@ function FacetSelect({
       value={value}
       onChange={(event) => onChange(event.target.value)}
       aria-label={label}
-      className={`rounded-lg border px-2.5 py-1.5 text-sm ${
+      className={`max-w-full rounded-lg border px-2.5 py-1.5 text-sm sm:max-w-xs ${
         value
           ? "border-slate-900 bg-slate-900 text-white"
           : "border-slate-300 bg-white text-slate-700"
