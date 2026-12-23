@@ -1,4 +1,4 @@
-import { cleanName } from "./invigilation-tail.ts";
+import { cleanName, readDetail } from "./invigilation-tail.ts";
 
 /**
  * The one place that turns what the exam app records into plain words.
@@ -711,6 +711,23 @@ export function programName(file: string): string {
   const name = cleanName(file);
   const key = name.toLowerCase().replace(/\.exe$/, "");
   return Object.hasOwn(PROGRAMS, key) ? PROGRAMS[key] : name;
+}
+
+/**
+ * The programs in one entry of an older app. It lists every process, so one
+ * program can stand there six times.
+ */
+export const programNames = (detail: string): string[] =>
+  [
+    ...new Set(readDetail(detail).text.split(",").map(programName).filter(Boolean)),
+  ].slice(0, 10);
+
+/** What a help request that the app filed by itself says, in one sentence. */
+export function appReportText(category: string, message: string): string {
+  const programs = programNames(message).join(", ") || "A program from the list";
+  if (category === "blocked_app_started") return `Program opened: ${programs}`;
+  if (category === "blocked_app_resolved") return `Program closed: ${programs}`;
+  return readDetail(message).text || category.replace(/_/g, " ");
 }
 
 /** Entry-gate checks by the names the app reports them under. */

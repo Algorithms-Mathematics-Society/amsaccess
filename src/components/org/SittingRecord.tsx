@@ -38,6 +38,11 @@ const pill =
 const clock = (at: number) =>
   new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
+const sentence = (text: string) =>
+  text.charAt(0).toUpperCase() +
+  text.slice(1) +
+  (/[.!?]$/.test(text) ? "" : ".");
+
 /** The same zero as the photo strip, so both carry the same labels. */
 const zeroOf = (sitting: ContestInvigilation) =>
   sitting.started_at ?? sitting.photos[0]?.captured_at ?? null;
@@ -166,8 +171,7 @@ function IncidentCard({
                   {label}
                 </dt>
                 <dd className="mb-1 sm:mb-0">
-                  {text.charAt(0).toUpperCase() + text.slice(1)}
-                  {/[.!?]$/.test(text) ? "" : "."}
+                  {sentence(text)}
                 </dd>
               </div>
             ),
@@ -263,7 +267,7 @@ function Checks({
             photos === 0
               ? "None arrived"
               : photoGaps.length > 0
-                ? undefined
+                ? `${photoGaps.length} ${photoGaps.length === 1 ? "gap" : "gaps"}`
                 : "No gaps"
           }
         >
@@ -295,7 +299,9 @@ function Checks({
                     {": "}
                   </>
                 )}
-                {gap.reason}.
+                {gap.from === null && row.state !== "seen"
+                  ? sentence(gap.reason)
+                  : `${gap.reason}.`}
               </span>
             ))}
             {row.gaps.length > 4 && (
@@ -304,6 +310,8 @@ function Checks({
             {row.ran !== null &&
               row.of !== null &&
               row.ran < row.of &&
+              // "Does not allow it" already says all of it.
+              !row.gaps.some((gap) => gap.from === null) &&
               `It ran for ${Math.floor((100 * row.ran) / row.of)}% of the exam.`}
           </CheckLine>
         ))}

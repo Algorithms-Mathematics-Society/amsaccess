@@ -376,3 +376,13 @@ test("lengths are said the way people say them", () => {
     "5 s", "59 s", "1 min", "1 h", "1 h", "1 h 11 min",
   ]);
 });
+
+test("longest first, and one picture without a length is not longer than five minutes", () => {
+  const { toRead } = sitting([
+    flag(8000, "face_missing", "presence check: 0 face(s) over 3 samples", true),
+    ...every(4200, 4500, 5, (s) =>
+      flag(s, "object_suspected", "possible cell phone in frame", true),
+    ),
+  ]);
+  assert.deepEqual(toRead.map((row) => row.topic), ["phone", "no_face"]);
+});

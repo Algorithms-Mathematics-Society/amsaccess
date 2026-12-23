@@ -13,6 +13,7 @@ import {
   isCheck,
   KINDS,
   programName,
+  programNames,
   REASON,
   topicOf,
   type CheckName,
@@ -226,10 +227,7 @@ function readFlag(flag: FlagInput): Seen[] {
     }
     case "blocked_app_started":
     case "blocked_app_resolved": {
-      // The list names every process, so one program can stand there six times.
-      const names = [
-        ...new Set(text.split(",").map(programName).filter(Boolean)),
-      ].slice(0, 10);
+      const names = programNames(text);
       if (names.length === 0) names.push("A program from the list");
       return names.map((name, index) => ({
         ...seen,
@@ -487,12 +485,17 @@ export function readSitting(sitting: SittingInput) {
     groups.set(key, rows);
   }
   const rows = [...groups.values()].flat().map(toRow);
+  const lasted = (row: IncidentRow) =>
+    row.seconds ??
+    (row.topic !== "undescribed" && topicOf(row.topic).paired
+      ? Number.MAX_SAFE_INTEGER
+      : 0);
   rows.sort(
     (a, b) =>
       ORDER.indexOf(a.level) - ORDER.indexOf(b.level) ||
-      // Longest first; a length nobody reported could be any length.
+      // Longest first; one whose end was never reported could be any length.
       (a.level === "first" || a.level === "look"
-        ? (b.seconds ?? Infinity) - (a.seconds ?? Infinity) || b.end - a.end
+        ? lasted(b) - lasted(a) || b.end - a.end
         : 0) ||
       a.start - b.start ||
       a.id.localeCompare(b.id),

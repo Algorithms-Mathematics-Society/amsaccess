@@ -334,7 +334,9 @@ export function ParticipantProfile({
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+        {/* min-w-0: the photo strip scrolls inside its card instead of
+            stretching the page to the length of the exam. */}
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           <Section title="Contests" count={profile.contests.length}>
             {profile.contests.length === 0 ? (
               <Empty>Not registered for any contest yet.</Empty>
@@ -427,7 +429,7 @@ export function ParticipantProfile({
           </Section>
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Section title="Topics" count={profile.tags.length}>
             {profile.tags.length === 0 ? (
               <Empty>No tagged problems attempted yet.</Empty>
