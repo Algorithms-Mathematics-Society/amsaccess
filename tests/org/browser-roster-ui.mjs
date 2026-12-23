@@ -354,6 +354,8 @@ try {
       const action = row(0).getByRole('button', { name: 'Show Credentials', exact: true });
       await action.focus(); assert(await action.evaluate(button => document.activeElement === button));
       await page.keyboard.press('Tab');
+      assert(await row(0).getByRole('button', { name: 'Sign-in code', exact: true }).evaluate(button => document.activeElement === button));
+      await page.keyboard.press('Tab');
       assert(await row(0).getByRole('button', { name: 'Revoke', exact: true }).evaluate(button => document.activeElement === button));
       await page.getByRole('button', { name: 'Credentials by email', exact: true }).click();
       await page.getByRole('button', { name: 'Send to 4', exact: true }).waitFor();
