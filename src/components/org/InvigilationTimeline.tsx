@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useApiQuery } from "@/lib/client/useApiQuery";
-import { X } from "lucide-react";
 import { elapsedLabel, gapMinutes } from "@/lib/invigilation-timeline";
+import { PictureViewer } from "./PictureViewer";
 import { SittingRecord } from "./SittingRecord";
 
 /**
@@ -85,12 +85,7 @@ function Frame({
   firstAt: string | null;
   onOpen: () => void;
 }) {
-  const label =
-    photo.kind === "entry"
-      ? "Arrived"
-      : photo.kind === "exit"
-        ? "Left"
-        : elapsedLabel(firstAt, photo.captured_at);
+  const label = photoLabel(photo, firstAt);
 
   return (
     <figure className="shrink-0">
@@ -103,7 +98,7 @@ function Frame({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={`/api/org/contests/${contestUid}/invigilation/photo/${sessionUid}/${photo.sequence}`}
+            src={photoSrc(contestUid, sessionUid, photo.sequence)}
             alt={`Candidate at ${label}`}
             loading="lazy"
             className="h-full w-full object-cover"
@@ -124,112 +119,19 @@ function Frame({
   );
 }
 
-function Lightbox({
-  contestUid,
-  sessionUid,
-  photos,
-  index,
-  firstAt,
-  onClose,
-  onMove,
-}: {
-  contestUid: string;
-  sessionUid: string;
-  photos: SessionPhoto[];
-  index: number;
-  firstAt: string | null;
-  onClose: () => void;
-  onMove: (next: number) => void;
-}) {
-  const photo = photos[index];
+const photoSrc = (contestUid: string, sessionUid: string, sequence: number) =>
+  `/api/org/contests/${encodeURIComponent(contestUid)}/invigilation/photo/${encodeURIComponent(sessionUid)}/${sequence}`;
 
-  // Arrow keys step along the strip. Comparing frame four with frame five is
-  // the whole task, and reopening a dialog between each pair would make the
-  // comparison impossible to hold in your head.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-      if (event.key === "ArrowLeft" && index > 0) onMove(index - 1);
-      if (event.key === "ArrowRight" && index < photos.length - 1) onMove(index + 1);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [index, onClose, onMove, photos.length]);
-
-  if (!photo) return null;
-  const label =
-    photo.kind === "entry"
-      ? "Arrived"
-      : photo.kind === "exit"
-        ? "Left"
-        : `${elapsedLabel(firstAt, photo.captured_at)} into the paper`;
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Invigilation frame"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-lg rounded-2xl bg-white shadow-xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-3">
-          <div>
-            <p className="text-sm font-semibold text-slate-900">{label}</p>
-            <p className="text-xs tabular-nums text-slate-500">
-              {new Date(photo.captured_at).toLocaleString()}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="aspect-[4/3] overflow-hidden bg-slate-50">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/api/org/contests/${contestUid}/invigilation/photo/${sessionUid}/${photo.sequence}`}
-            alt={`Candidate at ${label}`}
-            className="h-full w-full object-cover"
-          />
-        </div>
-
-        <div className="flex items-center justify-between px-5 py-3 text-xs text-slate-500">
-          <button
-            type="button"
-            disabled={index === 0}
-            onClick={() => onMove(index - 1)}
-            className="rounded-lg px-2 py-1 transition enabled:hover:bg-slate-100 disabled:opacity-40"
-          >
-            Previous
-          </button>
-          <span className="tabular-nums">
-            {index + 1} of {photos.length}
-          </span>
-          <button
-            type="button"
-            disabled={index === photos.length - 1}
-            onClick={() => onMove(index + 1)}
-            className="rounded-lg px-2 py-1 transition enabled:hover:bg-slate-100 disabled:opacity-40"
-          >
-            Next
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+function photoLabel(photo: SessionPhoto, firstAt: string | null) {
+  return photo.kind === "entry"
+    ? "Arrived"
+    : photo.kind === "exit"
+      ? "Left"
+      : elapsedLabel(firstAt, photo.captured_at);
 }
 
 export function InvigilationTimeline({ studentUid }: { studentUid: string }) {
-  const [open, setOpen] = useState<{ contest: string; session: string; index: number } | null>(
+  const [open, setOpen] = useState<{ contest: string; photo: string } | null>(
     null,
   );
 
@@ -268,7 +170,18 @@ export function InvigilationTimeline({ studentUid }: { studentUid: string }) {
       </p>
     );
 
-  const openRow = open ? rows.find((r) => r.contest_uid === open.contest) : null;
+  const openRow = open ? rows.find((r) => r.contest_uid === open.contest) : undefined;
+  const openPhotos = (openRow?.photos ?? []).filter((photo) => photo.available);
+  const openIndex = openPhotos.findIndex((photo) => photo.uid === open?.photo);
+  const zero = openRow?.started_at ?? openRow?.photos[0]?.captured_at ?? null;
+  const openPictures = openPhotos.map((photo) => ({
+    src: photoSrc(openRow!.contest_uid, openRow!.session_uid ?? "", photo.sequence),
+    label:
+      photo.kind === "entry" || photo.kind === "exit"
+        ? photoLabel(photo, zero)
+        : `${photoLabel(photo, zero)} into the paper`,
+    time: new Date(photo.captured_at).toLocaleString(),
+  }));
 
   return (
     <div className="space-y-5">
@@ -324,11 +237,7 @@ export function InvigilationTimeline({ studentUid }: { studentUid: string }) {
                         photo={photo}
                         firstAt={first}
                         onOpen={() =>
-                          setOpen({
-                            contest: row.contest_uid,
-                            session: row.session_uid ?? "",
-                            index,
-                          })
+                          setOpen({ contest: row.contest_uid, photo: photo.uid })
                         }
                       />
                     </div>
@@ -340,17 +249,13 @@ export function InvigilationTimeline({ studentUid }: { studentUid: string }) {
         );
       })}
 
-      {open && openRow && (
-        <Lightbox
-          contestUid={open.contest}
-          sessionUid={open.session}
-          photos={openRow.photos}
-          index={open.index}
-          firstAt={openRow.started_at ?? openRow.photos[0]?.captured_at ?? null}
-          onClose={() => setOpen(null)}
-          onMove={(next) => setOpen({ ...open, index: next })}
-        />
-      )}
+      {/* Only photos that are still stored: a hole in the strip is drawn there. */}
+      <PictureViewer
+        pictures={openPictures}
+        index={openIndex < 0 ? null : openIndex}
+        onClose={() => setOpen(null)}
+        onMove={(next) => open && setOpen({ ...open, photo: openPhotos[next].uid })}
+      />
     </div>
   );
 }

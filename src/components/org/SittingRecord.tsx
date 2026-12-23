@@ -10,6 +10,7 @@ import {
 import { elapsedLabel } from "@/lib/invigilation-timeline";
 import { LEVEL_LABEL, type Level } from "@/lib/invigilation-words";
 import type { ContestInvigilation } from "./InvigilationTimeline";
+import { PictureViewer } from "./PictureViewer";
 
 /**
  * What the exam app recorded during one sitting, for a person to read.
@@ -89,10 +90,15 @@ function Pictures({
   startedAt: string | null;
 }) {
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<number | null>(null);
   const count = row.pictures.length;
   if (count === 0) return null;
   const shown =
     all || count <= 2 ? row.pictures : [row.pictures[0], row.pictures[count - 1]];
+  const label = (picture: IncidentRow["pictures"][number]) =>
+    `${row.title}, picture at ${elapsedLabel(startedAt, new Date(picture.at).toISOString()) || clock(picture.at)}`;
+  const src = (picture: IncidentRow["pictures"][number]) =>
+    `/api/org/students/${encodeURIComponent(studentUid)}/invigilation/flag/${encodeURIComponent(picture.uid)}`;
   return (
     <div className="mt-3">
       <ul
@@ -102,14 +108,22 @@ function Pictures({
         {shown.map((picture) => {
           const at = elapsedLabel(startedAt, new Date(picture.at).toISOString());
           return (
-            <li key={picture.uid} className="w-36 shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/api/org/students/${encodeURIComponent(studentUid)}/invigilation/flag/${encodeURIComponent(picture.uid)}`}
-                alt={`${row.title}, picture at ${at || clock(picture.at)}`}
-                loading="lazy"
-                className="h-28 w-36 rounded-lg bg-slate-100 object-contain ring-1 ring-slate-300"
-              />
+            <li key={picture.uid} className="w-60 shrink-0 p-0.5">
+              <button
+                type="button"
+                title="Enlarge"
+                onClick={() => setOpen(row.pictures.indexOf(picture))}
+                className="block w-full cursor-zoom-in rounded-lg ring-1 ring-slate-300 hover:ring-2 hover:ring-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900"
+              >
+                <span className="sr-only">Enlarge: </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={src(picture)}
+                  alt={label(picture)}
+                  loading="lazy"
+                  className="h-44 w-full rounded-lg bg-slate-100 object-contain"
+                />
+              </button>
               <span className="mt-1 block text-center text-xs tabular-nums text-slate-500">
                 {at || clock(picture.at)}
               </span>
@@ -126,6 +140,16 @@ function Pictures({
           {all ? "Show the first and the last only" : `Show all ${count} pictures`}
         </button>
       )}
+      <PictureViewer
+        pictures={row.pictures.map((picture) => ({
+          src: src(picture),
+          label: label(picture),
+          time: new Date(picture.at).toLocaleString(),
+        }))}
+        index={open}
+        onMove={setOpen}
+        onClose={() => setOpen(null)}
+      />
     </div>
   );
 }
