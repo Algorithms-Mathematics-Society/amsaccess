@@ -402,7 +402,7 @@ try {
   const readsBefore = imageReads;
   await small.focus();
   await page.keyboard.press("Enter");
-  const viewer = page.getByRole("dialog", { name: /looks like a phone, picture at/ });
+  const viewer = page.getByRole("dialog", { name: /looks like a phone.*, picture at/ });
   await viewer.waitFor();
   const large = await whole(viewer.getByRole("img"));
   assert.equal(large.fit, "contain");
