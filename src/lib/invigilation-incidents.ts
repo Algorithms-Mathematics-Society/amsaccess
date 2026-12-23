@@ -57,6 +57,8 @@ export type SittingInput = {
   session_status: string;
   session_uid: string | null;
   flags?: FlagInput[];
+  /** Checks that could not run. Only from an API that sends them. */
+  checks?: FlagInput[];
   incidents?: HelpInput[];
   photos: { captured_at: string }[];
 };
@@ -436,6 +438,7 @@ export function readSitting(sitting: SittingInput) {
   const help = sitting.incidents ?? [];
   const flags = [
     ...(sitting.flags ?? []),
+    ...(sitting.checks ?? []),
     ...help.filter((item) => isAppReport(item.category)).map(readAppReport),
   ].filter((flag) => flag && typeof flag.kind === "string");
   const about = flags.filter((flag) => ABOUT_CHECKS.has(flag.kind));

@@ -375,8 +375,9 @@ export function ParticipantProfile({
               many problems they solved. */}
           <Section title="Invigilation" count={0}>
             <p className="mb-3 text-xs text-slate-500">
-              A frame every half hour while they sat. Read left to right: one
-              face across the whole strip is the answer you want.
+              What the exam app recorded, then a photo every two minutes while
+              they sat. Read the photos left to right: one face across the whole
+              strip is the answer you want.
             </p>
             <InvigilationTimeline studentUid={profile.uid} />
           </Section>

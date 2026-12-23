@@ -56,6 +56,16 @@ export function idleLabel(seconds: number | null): string {
 }
 
 /**
+ * How many entries the exam app wrote, in words that do not judge. The number
+ * counts setup notes and repeats, so it says nothing about the person.
+ */
+export function entriesLabel(count: number): string {
+  return count === 0
+    ? "nothing recorded"
+    : `${count.toLocaleString("en")} ${count === 1 ? "entry" : "entries"} recorded`;
+}
+
+/**
  * One person's slice of the shared live feed. `handle` is the uid the roster
  * and invigilation lists open with (the drawer may fall back to a login id).
  * Requests and incidents carry no uid, only the contest login id.

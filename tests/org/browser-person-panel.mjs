@@ -330,7 +330,7 @@ try {
   );
   await trigger.click();
   await here.getByText("State:", { exact: false }).waitFor();
-  await here.getByText("2 violations", { exact: true }).waitFor();
+  await here.getByText("2 entries recorded", { exact: true }).waitFor();
   await here.getByText("reopened 1×", { exact: true }).waitFor();
   await here.getByText("Last contact: 30s ago", { exact: true }).waitFor();
   await here.getByText("signed in", { exact: true }).waitFor();
@@ -367,7 +367,7 @@ try {
     .filter({ hasText: "Camera frozen" })
     .getByRole("button", { name: "Person 1", exact: true });
   await helpTrigger.click();
-  await here.getByText("2 violations", { exact: true }).waitFor();
+  await here.getByText("2 entries recorded", { exact: true }).waitFor();
   await here.getByText("Camera frozen", { exact: true }).waitFor();
   await page.keyboard.press("Escape");
   await panel.waitFor({ state: "detached" });
@@ -418,7 +418,7 @@ try {
   await here.getByText("Outside recent page", { exact: true }).waitFor();
   await here.getByText("Latest 100", { exact: false }).waitFor();
   await here.getByText("p1", { exact: true }).waitFor();
-  await here.getByText("2 violations", { exact: true }).waitFor();
+  await here.getByText("2 entries recorded", { exact: true }).waitFor();
   await page.keyboard.press("Escape");
   await panel.waitFor({ state: "detached" });
   assert(
@@ -466,7 +466,7 @@ try {
     .getByRole("button", { name: "Legacy person", exact: true })
     .click();
   await here.getByText("p1", { exact: true }).waitFor();
-  await here.getByText("2 violations", { exact: true }).waitFor();
+  await here.getByText("2 entries recorded", { exact: true }).waitFor();
   await here.getByText("Outside recent page", { exact: true }).waitFor();
   await page.keyboard.press("Escape");
   await panel.waitFor({ state: "detached" });
@@ -534,7 +534,7 @@ try {
   await here
     .getByText("Live updates are unavailable.", { exact: false })
     .waitFor();
-  await here.getByText("2 violations", { exact: true }).waitFor();
+  await here.getByText("2 entries recorded", { exact: true }).waitFor();
   failSessions = false;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await here

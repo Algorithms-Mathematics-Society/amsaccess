@@ -1,0 +1,445 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  readSitting,
+  STATE_LABEL,
+  type CheckState,
+  type IncidentRow,
+} from "@/lib/invigilation-incidents";
+import { elapsedLabel } from "@/lib/invigilation-timeline";
+import { LEVEL_LABEL, type Level } from "@/lib/invigilation-words";
+import type { ContestInvigilation } from "./InvigilationTimeline";
+
+/**
+ * What the exam app recorded during one sitting, for a person to read.
+ *
+ * In the order a fair reader needs it: first what we were able to look at at
+ * all, then the few things worth reading with their pictures, what we do not
+ * know and the honest reasons, and last, folded, everything ordinary. Nothing
+ * here decides anything and nothing is added up.
+ */
+
+const LEVEL_STYLE: Record<Level, string> = {
+  first: "bg-amber-400 text-slate-950",
+  look: "border border-amber-500 bg-white text-amber-900",
+  note: "bg-slate-100 text-slate-700",
+  setup: "bg-slate-100 text-slate-700",
+  blind: "border border-dashed border-slate-400 bg-white text-slate-700",
+};
+const STATE_STYLE: Record<CheckState, string> = {
+  seen: LEVEL_STYLE.look,
+  nothing: LEVEL_STYLE.note,
+  blind: LEVEL_STYLE.blind,
+};
+const pill =
+  "inline-flex shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium";
+
+const clock = (at: number) =>
+  new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+/** The same zero as the photo strip, so both carry the same labels. */
+const zeroOf = (sitting: ContestInvigilation) =>
+  sitting.started_at ?? sitting.photos[0]?.captured_at ?? null;
+
+/** "0:41 to 0:45" from the start of the exam, with the clock time beside it. */
+function When({
+  startedAt,
+  from,
+  to,
+}: {
+  startedAt: string | null;
+  from: number;
+  to: number | null;
+}) {
+  const into = (at: number) =>
+    elapsedLabel(startedAt, new Date(at).toISOString());
+  const range = (label: (at: number) => string) =>
+    to === null || label(from) === label(to)
+      ? label(from)
+      : `${label(from)} to ${label(to)}`;
+  const elapsed = startedAt ? range(into) : "";
+  return (
+    <span className="tabular-nums">
+      {elapsed && (
+        <>
+          <span className="sr-only">Hours and minutes into the exam: </span>
+          <span className="font-medium text-slate-700">{elapsed}</span>{" "}
+        </>
+      )}
+      <span className="text-slate-500">
+        {elapsed ? `(${range(clock)})` : range(clock)}
+      </span>
+    </span>
+  );
+}
+
+function Pictures({
+  row,
+  studentUid,
+  startedAt,
+}: {
+  row: IncidentRow;
+  studentUid: string;
+  startedAt: string | null;
+}) {
+  const [all, setAll] = useState(false);
+  const count = row.pictures.length;
+  if (count === 0) return null;
+  const shown =
+    all || count <= 2 ? row.pictures : [row.pictures[0], row.pictures[count - 1]];
+  return (
+    <div className="mt-3">
+      <ul
+        aria-label={`Pictures: ${row.title}`}
+        className="flex items-start gap-3 overflow-x-auto pb-1"
+      >
+        {shown.map((picture) => {
+          const at = elapsedLabel(startedAt, new Date(picture.at).toISOString());
+          return (
+            <li key={picture.uid} className="w-36 shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/api/org/students/${encodeURIComponent(studentUid)}/invigilation/flag/${encodeURIComponent(picture.uid)}`}
+                alt={`${row.title}, picture at ${at || clock(picture.at)}`}
+                loading="lazy"
+                className="h-28 w-36 rounded-lg bg-slate-100 object-contain ring-1 ring-slate-300"
+              />
+              <span className="mt-1 block text-center text-xs tabular-nums text-slate-500">
+                {at || clock(picture.at)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {count > 2 && (
+        <button
+          type="button"
+          onClick={() => setAll((value) => !value)}
+          className="mt-1 min-h-11 rounded-lg px-1 text-xs font-medium text-slate-700 underline underline-offset-2 hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900 xl:min-h-8"
+        >
+          {all ? "Show the first and the last only" : `Show all ${count} pictures`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function IncidentCard({
+  row,
+  studentUid,
+  startedAt,
+}: {
+  row: IncidentRow;
+  studentUid: string;
+  startedAt: string | null;
+}) {
+  return (
+    <li
+      data-level={row.level}
+      className={`min-w-0 rounded-xl border bg-white p-4 ${row.level === "first" ? "border-amber-500" : "border-slate-200"}`}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <p className="min-w-0 flex-1 basis-56 text-sm font-medium text-slate-900 [overflow-wrap:anywhere]">
+          {row.title}
+        </p>
+        <span className={`${pill} ${LEVEL_STYLE[row.level]}`}>
+          {LEVEL_LABEL[row.level]}
+        </span>
+      </div>
+      <p className="mt-1 text-xs">
+        <When startedAt={startedAt} from={row.start} to={row.end} />
+      </p>
+      {row.extra && <p className="mt-2 text-sm text-slate-700">{row.extra}</p>}
+      <dl className="mt-3 grid gap-x-3 gap-y-1 text-sm text-slate-700 sm:grid-cols-[8.5rem_1fr]">
+        {(
+          [
+            ["We do not know", row.unknown],
+            ["Honest reasons", row.honest],
+            ["What to do", row.todo],
+          ] as const
+        ).map(
+          ([label, text]) =>
+            text && (
+              <div key={label} className="contents">
+                <dt className="text-xs font-medium text-slate-500 sm:pt-0.5">
+                  {label}
+                </dt>
+                <dd className="mb-1 sm:mb-0">
+                  {text.charAt(0).toUpperCase() + text.slice(1)}
+                  {/[.!?]$/.test(text) ? "" : "."}
+                </dd>
+              </div>
+            ),
+        )}
+      </dl>
+      <Pictures row={row} studentUid={studentUid} startedAt={startedAt} />
+      <Wrote row={row} />
+    </li>
+  );
+}
+
+/** The app's own words, for support. Plain text, whatever it contains. */
+function Wrote({ row }: { row: IncidentRow }) {
+  if (row.wrote.length === 0) return null;
+  return (
+    <details className="mt-2 text-xs text-slate-500">
+      <summary className="min-h-11 cursor-pointer py-3 hover:text-slate-900 xl:min-h-0 xl:py-1">
+        What the app wrote, {row.entries}{" "}
+        {row.entries === 1 ? "entry" : "entries"}
+      </summary>
+      <ul className="space-y-0.5 pl-4">
+        {row.wrote.map((text) => (
+          <li key={text} className="[overflow-wrap:anywhere]">
+            {text}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function Fold({
+  label,
+  hint,
+  rows,
+  startedAt,
+}: {
+  label: string;
+  hint: string;
+  rows: IncidentRow[];
+  startedAt: string | null;
+}) {
+  if (rows.length === 0) return null;
+  return (
+    <details className="rounded-xl border border-slate-200 bg-white">
+      <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-medium text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900 xl:min-h-0 xl:py-2.5">
+        {label}, {rows.length}{" "}
+        <span className="font-normal text-slate-500">{hint}</span>
+      </summary>
+      <ul className="divide-y divide-slate-100 border-t border-slate-100 px-4">
+        {rows.map((row) => (
+          <li key={row.id} className="py-2.5">
+            <p className="text-sm text-slate-800 [overflow-wrap:anywhere]">
+              {row.title}
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              <When startedAt={startedAt} from={row.start} to={row.end} />
+              {" · "}
+              {row.honest}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+type Reading = ReturnType<typeof readSitting>;
+
+function Checks({
+  reading,
+  sitting,
+}: {
+  reading: Reading;
+  sitting: ContestInvigilation;
+}) {
+  const { checks, photoGaps, coverageReported, silentAfter } = reading;
+  const startedAt = zeroOf(sitting);
+  const photos = sitting.photos.length;
+  const shown = coverageReported
+    ? checks
+    : checks.filter((row) => row.gaps.length > 0);
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        What we could look at
+      </h4>
+      <ul className="mt-2 divide-y divide-slate-200/70 text-sm">
+        <CheckLine
+          label="Photos"
+          state={photos === 0 || photoGaps.length > 0 ? "blind" : "nothing"}
+          stateLabel={
+            photos === 0
+              ? "None arrived"
+              : photoGaps.length > 0
+                ? undefined
+                : "No gaps"
+          }
+        >
+          {photos === 0
+            ? "We cannot tell from photos who sat here."
+            : `${photos} arrived.`}
+          {photoGaps.slice(0, 4).map((gap) => (
+            <span key={gap.from} className="block">
+              No photo for {gap.minutes} min:{" "}
+              <When startedAt={startedAt} from={gap.from} to={gap.to} />
+            </span>
+          ))}
+          {photoGaps.length > 4 && (
+            <span className="block">
+              And {photoGaps.length - 4} more gaps.
+            </span>
+          )}
+        </CheckLine>
+        {shown.map((row) => (
+          <CheckLine key={row.check} label={row.label} state={row.state}>
+            {row.gaps.slice(0, 4).map((gap, index) => (
+              <span key={index} className="block">
+                {row.state === "seen" && "Could not look all the time: "}
+                {gap.from !== null && (
+                  <>
+                    {gap.to === null && "from "}
+                    <When startedAt={startedAt} from={gap.from} to={gap.to} />
+                    {gap.to === null && " on"}
+                    {": "}
+                  </>
+                )}
+                {gap.reason}.
+              </span>
+            ))}
+            {row.gaps.length > 4 && (
+              <span className="block">And {row.gaps.length - 4} more times.</span>
+            )}
+            {row.ran !== null &&
+              row.of !== null &&
+              row.ran < row.of &&
+              `It ran for ${Math.floor((100 * row.ran) / row.of)}% of the exam.`}
+          </CheckLine>
+        ))}
+      </ul>
+      {!coverageReported && (
+        <p className="mt-2 text-xs leading-relaxed text-slate-500">
+          This version of the exam app does not report whether each check was
+          running. Where nothing is listed, nothing was reported; that is not
+          proof that nothing happened.
+        </p>
+      )}
+      {silentAfter !== null && (
+        <p className="mt-2 text-xs leading-relaxed text-slate-700">
+          The app&apos;s last report never arrived. What happened after{" "}
+          <When startedAt={startedAt} from={silentAfter} to={null} /> is not
+          known.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CheckLine({
+  label,
+  state,
+  stateLabel,
+  children,
+}: {
+  label: string;
+  state: CheckState;
+  stateLabel?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="grid gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0 sm:grid-cols-[13rem_7.5rem_1fr]">
+      <span className="font-medium text-slate-800">{label}</span>
+      <span>
+        <span className={`${pill} ${STATE_STYLE[state]}`}>
+          {stateLabel ?? STATE_LABEL[state]}
+        </span>
+      </span>
+      <span className="min-w-0 text-xs leading-relaxed text-slate-600">
+        {children}
+      </span>
+    </li>
+  );
+}
+
+export function SittingRecord({
+  studentUid,
+  sitting,
+}: {
+  studentUid: string;
+  sitting: ContestInvigilation;
+}) {
+  const reading = useMemo(() => readSitting(sitting), [sitting]);
+  const { toRead, notes, setup, help } = reading;
+  const startedAt = zeroOf(sitting);
+  const late = [...toRead, ...notes].some((row) => !row.ownTime);
+  if (!sitting.session_uid && help.length === 0) return null;
+  return (
+    <div className="mb-4 space-y-3">
+      {sitting.session_uid && <Checks reading={reading} sitting={sitting} />}
+
+      {help.length > 0 && (
+        /* What the candidate said, next to what the camera saw. A reviewer
+           looking at a gap in the strip needs to know the person reported
+           their camera dying at that exact minute, or they will read an
+           equipment failure as an absence. */
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            What the candidate wrote
+          </h4>
+          <ul className="mt-1 divide-y divide-slate-100">
+            {help.map((item) => (
+              <li key={item.uid} className="py-2 text-sm">
+                <p className="text-slate-900 [overflow-wrap:anywhere]">
+                  {item.message || item.category.replace(/_/g, " ")}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  <When
+                    startedAt={startedAt}
+                    from={Date.parse(item.created_at)}
+                    to={null}
+                  />
+                  {" · "}
+                  {item.category.replace(/_/g, " ")}
+                  {item.resolved_at && " · resolved"}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {toRead.length > 0 ? (
+        <div>
+          <h4 className="text-sm font-semibold text-slate-900">
+            Worth reading, {toRead.length}
+          </h4>
+          <p className="mb-2 mt-0.5 text-xs leading-relaxed text-slate-500">
+            A flag alone is not enough. These are hints from the
+            candidate&apos;s computer, not proof.
+            {late &&
+              " Times are when an entry reached the server, so they can be late."}
+          </p>
+          <ul className="space-y-2">
+            {toRead.map((row) => (
+              <IncidentCard
+                key={row.id}
+                row={row}
+                studentUid={studentUid}
+                startedAt={startedAt}
+              />
+            ))}
+          </ul>
+        </div>
+      ) : (
+        sitting.session_uid && (
+          <p className="text-sm text-slate-600">
+            Nothing worth reading was reported.
+          </p>
+        )
+      )}
+      <Fold
+        label="Notes"
+        hint="ordinary things, for context"
+        rows={notes}
+        startedAt={startedAt}
+      />
+      <Fold
+        label="Setup"
+        hint="written once on every computer"
+        rows={setup}
+        startedAt={startedAt}
+      />
+    </div>
+  );
+}

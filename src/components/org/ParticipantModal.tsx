@@ -24,7 +24,9 @@ import { useConfirm } from "./ConfirmDialog";
 import { PersonSupportTickets } from "./PersonSupportTickets";
 import { useOrgNotifications } from "@/lib/client/useOrgNotifications";
 import { useContestRead } from "@/lib/client/useContestRead";
+import { isAppReport } from "@/lib/invigilation-words";
 import {
+  entriesLabel,
   idleLabel,
   loginState,
   personContestState,
@@ -317,14 +319,7 @@ function ContestPerson({
                   </span>
                 </span>
                 <span>Last contact: {idleLabel(session.idle_seconds)}</span>
-                <span
-                  className={
-                    session.violation_count > 0 ? "text-amber-700" : undefined
-                  }
-                >
-                  {session.violation_count} violation
-                  {session.violation_count === 1 ? "" : "s"}
-                </span>
+                <span>{entriesLabel(session.violation_count)}</span>
                 <span>reopened {session.resume_count}×</span>
               </>
             ) : feed.loading ? (
@@ -361,8 +356,7 @@ function ContestPerson({
                 </p>
                 <p>
                   Last contact: {idleLabel(sitting.idle_seconds)} · reopened{" "}
-                  {sitting.resume_count}× · {sitting.violation_count} violation
-                  {sitting.violation_count === 1 ? "" : "s"}
+                  {sitting.resume_count}× · {entriesLabel(sitting.violation_count)}
                 </p>
               </li>
             ))}
@@ -430,10 +424,13 @@ function ContestPerson({
             return (
               <li
                 key={id}
-                className="rounded-xl border border-amber-300 bg-white p-3"
+                className={`rounded-xl border bg-white p-3 ${isAppReport(incident.category) ? "border-slate-200" : "border-amber-300"}`}
               >
                 <p className="text-xs font-medium text-slate-600">
-                  Help request · {incident.category} ·{" "}
+                  {isAppReport(incident.category)
+                    ? "Reported by the app"
+                    : "Help request"}{" "}
+                  · {incident.category.replace(/_/g, " ")} ·{" "}
                   {new Date(incident.created_at).toLocaleTimeString()}
                 </p>
                 <p className="mt-1 break-words text-sm text-slate-700">
