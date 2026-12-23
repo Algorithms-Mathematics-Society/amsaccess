@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { Megaphone, RefreshCw } from "lucide-react";
 import { SESSION_LIST_LIMIT } from "@/lib/client/orgSessions";
 import { useOrgNotifications } from "@/lib/client/useOrgNotifications";
@@ -17,10 +18,15 @@ function clock(ms: number) {
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
-/** Pending re-entries and unanswered help requests of people, from the shared notification store. */
+/**
+ * Pending re-entries, unanswered help requests of people, and programs still
+ * open, from the shared notification store.
+ */
 export function useWaitingOnStaff(contestUid: string, enabled: boolean) {
   const feed = useOrgNotifications(contestUid, enabled);
-  return { feed, ...countWaitingOnStaff(feed.raw) };
+  const counts = useMemo(() => countWaitingOnStaff(feed.raw), [feed.raw]);
+  // Before the sessions are read nobody knows whose exam is over.
+  return { feed, ...counts, programs: feed.loading ? 0 : counts.programs };
 }
 
 /** Its own component so feed refreshes re-render the badge, not the whole console. */
@@ -31,11 +37,15 @@ export function WaitingOnStaffBadge({
   contestUid: string;
   enabled: boolean;
 }) {
-  const { waiting, openHelp } = useWaitingOnStaff(contestUid, enabled);
-  if (waiting + openHelp === 0) return null;
+  const { waiting, openHelp, programs } = useWaitingOnStaff(
+    contestUid,
+    enabled,
+  );
+  const total = waiting + openHelp + programs;
+  if (total === 0) return null;
   return (
     <span className="ml-2 rounded-full bg-red-50 px-1.5 py-0.5 text-xs font-semibold text-red-700">
-      {waiting + openHelp}
+      {total}
       <span className="sr-only"> waiting on staff</span>
     </span>
   );
@@ -80,7 +90,7 @@ export function LiveStatusStrip({
   onRefresh: () => void;
 }) {
   const now = useNow(1000);
-  const { feed, waiting, openHelp } = useWaitingOnStaff(
+  const { feed, waiting, openHelp, programs } = useWaitingOnStaff(
     contestUid,
     notificationsEnabled,
   );
@@ -161,7 +171,7 @@ export function LiveStatusStrip({
           type="button"
           disabled={!notificationsEnabled}
           onClick={() => onNavigate("invigilation")}
-          className={`${button} ${openHelp > 0 ? "bg-amber-50 hover:bg-amber-100" : ""}`}
+          className={`${button} ${openHelp + programs > 0 ? "bg-amber-50 hover:bg-amber-100" : ""}`}
         >
           <span className={`${label} ${openHelp > 0 ? "text-amber-800" : ""}`}>
             Help requests open
@@ -169,6 +179,11 @@ export function LiveStatusStrip({
           <span className={`${value} ${openHelp > 0 ? "text-amber-800" : ""}`}>
             {unknown ?? `${openHelp}${helpMayBeMissing(feed.raw) ? "+" : ""}`}
           </span>
+          {programs > 0 && (
+            <span className="block text-xs text-amber-800">
+              Programs still open: {programs}
+            </span>
+          )}
         </button>
         <button
           type="button"

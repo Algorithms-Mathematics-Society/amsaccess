@@ -57,11 +57,12 @@ export function idleLabel(seconds: number | null): string {
 
 /**
  * How many entries the exam app wrote, in words that do not judge. The number
- * counts setup notes and repeats, so it says nothing about the person.
+ * depends on the computer and the app version, and some entries are stored
+ * without being counted, so 0 is not "nothing was recorded".
  */
 export function entriesLabel(count: number): string {
   return count === 0
-    ? "nothing recorded"
+    ? "no counted entries"
     : `${count.toLocaleString("en")} ${count === 1 ? "entry" : "entries"} recorded`;
 }
 

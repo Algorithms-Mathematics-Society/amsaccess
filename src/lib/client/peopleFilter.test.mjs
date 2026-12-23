@@ -106,6 +106,9 @@ test("OS labels are tidied, and anything unknown is shown as it arrived", () => 
   assert.equal(osLabel("windows"), "Windows");
   assert.equal(osLabel("macos"), "macOS");
   assert.equal(osLabel("linux"), "Linux");
+  // A computer can claim any name; it must come back as text.
+  for (const name of ["__proto__", "constructor", "toString"])
+    assert.equal(osLabel(name), name);
   assert.equal(osLabel("haiku"), "haiku");
 });
 

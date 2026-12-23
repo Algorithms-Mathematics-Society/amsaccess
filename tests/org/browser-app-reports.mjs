@@ -39,6 +39,7 @@ const HOSTILE = `<img src=x onerror="window.__ran=1"><script>window.__ran=1</scr
 let count = 5;
 // Only from a server that sends it.
 let openNow = false;
+let gate = false;
 const remote = (seconds, still_open) => [
   { kind: "remote_session_started", severity: "critical", started_at: at(seconds), still_open },
 ];
@@ -214,6 +215,21 @@ await page.route("**/*", async (route) => {
       return ok({ status: "resolved" });
     }
     const view = url.searchParams.get("view");
+    if (view === "readiness" && gate)
+      return ok([
+        {
+          uid: "gate",
+          device_fingerprint: "sample-device",
+          os_name: "__proto__",
+          app_version: "6.0.1",
+          passed: false,
+          failed_checks: ["__proto__", "constructor"],
+          unsupported_checks: ["__proto__"],
+          failed_details: {},
+          display_name: "Sample 40",
+          created_at: at(1),
+        },
+      ]);
     return ok(view === "sessions" ? sessions() : view === "incidents" ? served() : []);
   }
   return ok([]);
@@ -232,21 +248,61 @@ try {
     .getByRole("region", { name: "Live contest status" })
     .getByRole("button")
     .filter({ hasText: "Help requests open" });
-  assert.match(await help.innerText(), /\n1\+$/);
+  assert.match(await help.innerText(), /\n1\+\nPrograms still open: 1$/);
   await page.getByText(/An older request for help may be missing/).waitFor();
   assert(await fits(), "no sideways page at 390 px");
   console.log("PASS: a real request stands above 198 reports of the app, and the cut list says so");
 
   // Counts of 5,000 sittings rise. Nobody is called.
   const bell = page.getByRole("button", { name: /^Open notifications,/ });
-  assert.match(await bell.getAttribute("aria-label"), /, 1 awaiting/);
+  assert.match(await bell.getAttribute("aria-label"), /, 2 awaiting/);
   count = 9;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.getByText("9 entries recorded").first().waitFor();
   await page.waitForTimeout(300);
   assert.equal(await page.locator("[data-notification-preview]").count(), 0);
-  assert.match(await bell.getAttribute("aria-label"), /, 1 awaiting/);
+  assert.match(await bell.getAttribute("aria-label"), /, 2 awaiting/);
   console.log("PASS: 5,000 rising counts make no pop-up and no number on the bell");
+
+  // A program that opens calls staff once. The app files its list again after
+  // every change; microphone clicks call nobody.
+  const poll = () => page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const preview = page.locator("[data-notification-preview]");
+  const earlier = incidents;
+  incidents = [
+    ...incidents,
+    incident("mic-new", "media_toggle_off", "Microphone turned off by contestant", 21, 1590),
+    incident("program-new", "blocked_app_started", "obs64.exe", 21, 1600),
+  ];
+  await poll();
+  await preview.waitFor();
+  assert.match(await preview.innerText(), /^Program still open\nSample 21\n/);
+  assert.match(await bell.getAttribute("aria-label"), /, 3 awaiting/);
+  assert.match(await help.innerText(), /\n1\+\nPrograms still open: 2$/);
+  await preview.getByRole("button", { name: /^Dismiss/ }).click();
+  incidents = [
+    ...incidents.map((i) => (i.uid === "program-new" ? { ...i, created_at: at(1599) } : i)),
+    incident("program-end", "blocked_app_resolved", "obs64.exe", 21, 1610),
+    incident("program-again", "blocked_app_started", "obs64.exe, obs64.exe", 21, 1611),
+  ];
+  await poll();
+  await until(
+    async () => (await cards()).length === 3 && /, 3 awaiting/.test(await bell.getAttribute("aria-label")),
+    "still one card and one call",
+  );
+  await page.waitForTimeout(300);
+  assert.equal(await preview.count(), 0, "the same program calls once");
+  await bell.click();
+  const drawer = page.getByRole("dialog", { name: "Notifications" });
+  await drawer.getByRole("tab", { name: "Help 3" }).click();
+  const calls = await drawer.getByRole("listitem").allInnerTexts();
+  assert.match(calls[0], /Help request/, "a person comes first here too");
+  assert(calls.slice(1).every((text) => /Program still open/.test(text)));
+  await page.keyboard.press("Escape");
+  incidents = earlier;
+  await poll();
+  await until(async () => (await cards()).length === 2, "back to one request and one program");
+  console.log("PASS: a program that opens calls staff once per person, a microphone click never");
 
   // Filters answer simple questions about the room.
   const filters = page.getByRole("group", { name: "Show sessions" });
@@ -262,23 +318,26 @@ try {
 
   // A remote desktop that is connected now. Nothing of it from an older server.
   const live = page.locator("main");
-  assert.equal(await live.getByText(/remote desktop/i).count(), 0);
+  const notSent = live.getByText(/This server does not send a connected remote desktop to this list/);
+  await notSent.waitFor();
+  assert.equal(await live.getByText(/^remote desktop/i).count(), 0);
   openNow = true;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await until(async () => (await cards()).length === 3, "the remote desktop is listed");
+  assert.equal(await notSent.count(), 0);
   const remoteCard = list.getByRole("listitem").nth(1);
   assert.match(await remoteCard.innerText(), /^Remote desktop\n[^]*Sample 12[^]*No end was reported/);
   assert.equal(await remoteCard.getByRole("button", { name: /resolved/ }).count(), 0, "staff cannot close it");
   await filters.getByRole("button", { name: "Remote desktop 1" }).click();
   await page.getByText(/^remote desktop since /).waitFor();
-  assert.equal(await page.locator("[data-notification-preview]").count(), 0);
+  assert.equal(await preview.count(), 0);
   assert(await fits(), "no sideways page at 390 px");
   await filters.getByRole("button", { name: "All 5,000" }).click();
   await page.getByText(/^remote desktop from .*, end not known: the app was restarted$/).waitFor();
   openNow = false;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await until(async () => (await cards()).length === 2, "it leaves when the end arrives");
-  assert.equal(await live.getByText(/remote desktop/i).count(), 0);
+  assert.equal(await live.getByText(/^remote desktop/i).count(), 0);
   console.log("PASS: a connected remote desktop stands after people, and only when the server sends it");
 
   // A refusal stops the rest and is said.
@@ -307,6 +366,13 @@ try {
   assert(most <= 2, `at most two requests at a time, saw ${most}`);
   assert.match((await cards())[0], /I have waited longest/, "longest waiting first");
   console.log("PASS: clearing touches only the app's own reports and brings back the hidden request");
+
+  // Names from a candidate's computer that every object has as well.
+  gate = true;
+  await page.reload();
+  await list.getByText(/^Failed: proto, constructor$/).waitFor();
+  await page.getByText(/^Failed: proto, constructor$/).nth(1).waitFor();
+  console.log("PASS: a computer that reports __proto__ as a failed check breaks no page");
 
   // The profile of one person with 2,000 entries.
   await page.goto(`${base}/org/participants/${studentUid}`);

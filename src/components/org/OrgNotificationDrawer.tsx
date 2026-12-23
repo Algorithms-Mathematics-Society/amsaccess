@@ -8,6 +8,8 @@ import { OrgTabPanel, OrgTabs } from "./OrgTabs";
 type Action = "approve-resume" | "reject-resume" | "resolve-incident";
 type Props = {
   items: OrgNotification[];
+  /** Items about a program that is still open, each with a key per program and person. */
+  programs: ReadonlyMap<string, readonly string[]>;
   loading: boolean;
   updatedAt?: number | null;
   errors: string[];
@@ -21,7 +23,7 @@ type Props = {
 type Group = "entries" | "help" | "history" | "records";
 const GROUPS = ["entries", "help", "history", "records"] as const;
 const LABELS = { entries: "Entries", help: "Help", history: "History", records: "Records" };
-/** Written by the exam app. Nobody waits for an answer, so it never calls for one. */
+/** Written by the exam app. It calls nobody, except about a program that is still open. */
 const isRecord = (item: OrgNotification) => item.kind === "flag" || item.fromApp === true;
 const PAGE_SIZE = 50;
 const timeFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -31,8 +33,8 @@ function timestamp(value: string) {
   return Number.isNaN(date.getTime()) ? "" : timeFormat.format(date);
 }
 
-const NotificationCard = memo(function NotificationCard({ item, busy, error, confirmation, onCancel, onConfirm, onAction, onReview, onReviewIntent }: {
-  item: OrgNotification; busy: boolean; error?: string;
+const NotificationCard = memo(function NotificationCard({ item, programOpen, busy, error, confirmation, onCancel, onConfirm, onAction, onReview, onReviewIntent }: {
+  item: OrgNotification; programOpen: boolean; busy: boolean; error?: string;
   confirmation?: Action;
   onCancel: () => void;
   onConfirm: (id: string, action: Action) => void;
@@ -58,11 +60,11 @@ const NotificationCard = memo(function NotificationCard({ item, busy, error, con
         <p className="break-words text-sm font-semibold text-slate-900">{item.person || item.loginId || "Participant"}</p>
         {item.loginId && item.loginId !== item.person && <p className="break-all text-xs text-slate-500">{item.loginId}</p>}
       </div>
-      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${item.pending && !item.fromApp ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${item.pending && (!item.fromApp || programOpen) ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
         {item.kind === "flag" ? `${(item.count ?? 1).toLocaleString("en")} ${item.count === 1 ? "entry" : "entries"}` : item.status === "unconfirmed" ? "Status unconfirmed" : item.status.replaceAll("_", " ")}
       </span>
     </div>
-    <p className="mt-2 text-xs font-medium text-slate-600">{item.kind === "resume" ? "Re-entry request" : isRecord(item) ? "Recorded by the app" : "Help request"}</p>
+    <p className="mt-2 text-xs font-medium text-slate-600">{item.kind === "resume" ? "Re-entry request" : programOpen ? "Program still open" : isRecord(item) ? "Recorded by the app" : "Help request"}</p>
     {item.message && item.kind !== "flag" && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{item.message}</p>}
     {item.status === "unconfirmed" && <p className="mt-2 text-xs text-slate-500">No longer in the latest response; it may have been handled elsewhere or omitted by the listing limit.</p>}
     <time dateTime={item.createdAt} className="mt-2 block text-[11px] text-slate-500">{timestamp(item.createdAt)}</time>
@@ -89,7 +91,7 @@ const NotificationCard = memo(function NotificationCard({ item, busy, error, con
 });
 
 /** Presentation only: the parent owns polling, authorization and retained records. */
-export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyIds, actionErrors, onAction, onRefresh, onReview, onReviewIntent }: Props) {
+export function OrgNotificationDrawer({ items, programs, loading, updatedAt, errors, busyIds, actionErrors, onAction, onRefresh, onReview, onReviewIntent }: Props) {
   const [open, setOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
   const [group, setGroup] = useState<Group>("entries");
@@ -102,6 +104,7 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const [refreshing, setRefreshing] = useState(false);
   const seenIds = useRef<Set<string> | null>(null);
+  const seenPrograms = useRef(new Set<string>());
   const inFlight = useRef(new Set<string>());
   const refreshInFlight = useRef(false);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -110,10 +113,16 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
   const titleId = useId();
   const grouped = useMemo(() => {
     const result: Record<Group, OrgNotification[]> = { entries: [], help: [], history: [], records: [] };
-    for (const item of items) result[isRecord(item) ? "records" : !item.pending ? "history" : item.kind === "resume" ? "entries" : "help"].push(item);
+    const open: OrgNotification[] = [];
+    for (const item of items) {
+      if (programs.has(item.id) && item.pending) open.push(item);
+      else result[isRecord(item) ? "records" : !item.pending ? "history" : item.kind === "resume" ? "entries" : "help"].push(item);
+    }
+    // People who wait for an answer always come first.
+    result.help.push(...open);
     return result;
-  }, [items]);
-  // Only people who wait for an answer.
+  }, [items, programs]);
+  // People who wait for an answer, and programs that are still open.
   const attentionCount = grouped.entries.length + grouped.help.length;
   const checkedTime = useMemo(() => updatedAt ? timestamp(new Date(updatedAt).toISOString()) : "", [updatedAt]);
 
@@ -125,6 +134,7 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
       setAnnouncement("");
       setLocalErrors({});
       seenIds.current = null;
+      seenPrograms.current.clear();
     };
     window.addEventListener("ams:org-session-reset", reset);
     return () => window.removeEventListener("ams:org-session-reset", reset);
@@ -132,16 +142,22 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
   useEffect(() => {
     if (!seenIds.current) {
       // All initial streams form the baseline; a slower initial response is not a new arrival.
-      if (!loading) seenIds.current = new Set(items.map(item => item.id));
+      if (!loading) {
+        seenIds.current = new Set(items.map(item => item.id));
+        for (const keys of programs.values()) for (const key of keys) seenPrograms.current.add(key);
+      }
       return;
     }
     const fresh = items.filter(item => item.pending && !isRecord(item) && !seenIds.current!.has(item.id));
+    // The app files its list again after every change: only a program not seen before calls.
+    for (const item of items) if (item.pending && programs.get(item.id)?.some(key => !seenPrograms.current.has(key))) fresh.push(item);
     for (const item of items) seenIds.current.add(item.id);
+    for (const keys of programs.values()) for (const key of keys) seenPrograms.current.add(key);
     if (fresh.length) {
       setAnnouncement(`${fresh.length} new admin notification${fresh.length === 1 ? "" : "s"}. Latest: ${fresh[0].person || fresh[0].loginId || "Participant"}.`);
       if (!open) setToast(fresh[0]);
     }
-  }, [items, loading, open]);
+  }, [items, programs, loading, open]);
   useEffect(() => {
     if (!toast) return;
     const timeout = window.setTimeout(() => setToast(null), 8000);
@@ -213,8 +229,8 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
   // Keep the visible card tree stable during timestamp-only polls and launcher updates.
   // Lazily create it on first open, then retain it so closing transitions and scroll position stay smooth.
   const cards = useMemo(() => hasOpened ? grouped[group].slice(0, limit).map(item =>
-    <NotificationCard key={item.id} item={item} busy={busyIds.has(item.id)} error={actionErrors[item.id] || localErrors[item.id]} confirmation={confirmation?.id === item.id ? confirmation.action : undefined} onCancel={cancelAction} onConfirm={confirmAction} onAction={requestAction} onReview={onReview ? review : undefined} onReviewIntent={onReviewIntent} />
-  ) : null, [hasOpened, grouped, group, limit, busyIds, actionErrors, localErrors, confirmation, cancelAction, confirmAction, requestAction, onReview, onReviewIntent, review]);
+    <NotificationCard key={item.id} item={item} programOpen={item.pending && programs.has(item.id)} busy={busyIds.has(item.id)} error={actionErrors[item.id] || localErrors[item.id]} confirmation={confirmation?.id === item.id ? confirmation.action : undefined} onCancel={cancelAction} onConfirm={confirmAction} onAction={requestAction} onReview={onReview ? review : undefined} onReviewIntent={onReviewIntent} />
+  ) : null, [hasOpened, grouped, programs, group, limit, busyIds, actionErrors, localErrors, confirmation, cancelAction, confirmAction, requestAction, onReview, onReviewIntent, review]);
 
   return (
     <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 max-w-[calc(100vw-2rem)] text-left">
@@ -243,7 +259,9 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
             <span className="block text-xs font-semibold text-slate-900">
               {toast.kind === "resume"
                 ? "Re-entry request"
-                : "Help request"}
+                : toast.fromApp
+                  ? "Program still open"
+                  : "Help request"}
             </span>
             <span className="mt-1 block truncate text-sm text-slate-600">
               {toast.person || toast.loginId || "Participant"}
@@ -361,8 +379,8 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
                 {group === "records" && (
                   <p className="mb-3 text-xs leading-relaxed text-slate-500">
                     Written by the exam app. Nobody is waiting for an answer
-                    here. Setup notes and repeats count too, so a high number
-                    says nothing by itself.
+                    here. The number depends on the computer and the app
+                    version and says nothing by itself.
                   </p>
                 )}
                 {grouped[group].length === 0 ? (

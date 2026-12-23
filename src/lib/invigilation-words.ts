@@ -765,5 +765,5 @@ export function gateCheckLabel(check: unknown): string {
   const name = cleanName(check);
   return Object.hasOwn(GATE_CHECKS, name)
     ? GATE_CHECKS[name]
-    : name.replace(/_/g, " ") || "unnamed check";
+    : name.replace(/_/g, " ").trim() || "unnamed check";
 }

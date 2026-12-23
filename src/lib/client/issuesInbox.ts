@@ -67,6 +67,17 @@ export const remoteNow = (row: SessionRow) =>
     ? row.open_now?.find((thing) => thing.kind === "remote_session_started")
     : undefined;
 
+/**
+ * The app's sentence for a failed check. The name of the check comes from the
+ * candidate's computer, so it may be any word, also one every object has.
+ */
+export function failedDetail(row: ReadinessRow, check: string): string {
+  const details = row.failed_details;
+  if (!details || !Object.hasOwn(details, check)) return "";
+  const text: unknown = details[check];
+  return typeof text === "string" ? text : "";
+}
+
 /** The live status strip's numbers. The inbox counts with this too, so the two never disagree. */
 export function countWaitingOnStaff(raw: NotificationRaw) {
   return {
@@ -75,6 +86,8 @@ export function countWaitingOnStaff(raw: NotificationRaw) {
     openHelp: raw.incidents.filter(
       (i) => i.status !== "resolved" && !isAppReport(i.category),
     ).length,
+    /** People with a program from the list still open: a reason to go and look. */
+    programs: readAppReports(raw).programs.length,
   };
 }
 
@@ -99,7 +112,8 @@ const time = (value: string) => {
 /**
  * What the app filed by itself: programs that are still open, as far as it
  * reported, and everything else. A program is open when the newest report on
- * programs of that person says so and they are still sitting the exam.
+ * programs of that person says so, unless their exam is known to be over. The
+ * session list can be missing or cut, so an unknown person counts as open.
  */
 export function readAppReports(raw: NotificationRaw) {
   const newest = new Map<string, Incident>();
@@ -109,17 +123,19 @@ export function readAppReports(raw: NotificationRaw) {
     if (!prior || time(i.created_at) > time(prior.created_at))
       newest.set(i.login_id, i);
   }
-  const sitting = new Set(
-    raw.sessions
-      .filter((s) => s.status === "active" || s.status === "pending")
-      .map((s) => s.login_id),
+  const reported = [...newest.values()].filter(
+    (i) => i.category === "blocked_app_started" && i.status !== "resolved",
   );
-  const programs = [...newest.values()].filter(
-    (i) =>
-      i.category === "blocked_app_started" &&
-      i.status !== "resolved" &&
-      sitting.has(i.login_id),
-  );
+  const over = new Map<string, boolean>();
+  if (reported.length > 0)
+    for (const s of raw.sessions)
+      over.set(
+        s.login_id,
+        s.status !== "active" &&
+          s.status !== "pending" &&
+          over.get(s.login_id) !== false,
+      );
+  const programs = reported.filter((i) => over.get(i.login_id) !== true);
   const shown = new Set(programs);
   return {
     programs,
@@ -128,6 +144,22 @@ export function readAppReports(raw: NotificationRaw) {
     ),
   };
 }
+
+/**
+ * The open programs by the id their notification has, each with one key per
+ * program and person. The app files its whole list again after every change, so
+ * only a new key is news.
+ */
+export const programCalls = (raw: NotificationRaw) =>
+  new Map(
+    readAppReports(raw).programs.map((i) => {
+      const names = programNames(i.message);
+      return [
+        `incident:${i.uid}`,
+        (names.length > 0 ? names : [""]).map((name) => `${i.login_id}\n${name}`),
+      ] as const;
+    }),
+  );
 
 export type AppReportGroup = {
   id: string;
@@ -264,7 +296,7 @@ export function mergeIssues(input: {
       loginId: "",
       detail: [
         `Failed: ${failed.map(gateCheckLabel).join(", ") || "the device check"}`,
-        ...failed.map((check) => row.failed_details?.[check] ?? ""),
+        ...failed.map((check) => failedDetail(row, check)),
       ]
         .filter(Boolean)
         .join(". "),

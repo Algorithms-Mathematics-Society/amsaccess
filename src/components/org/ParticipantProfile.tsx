@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { InvigilationTimeline } from "@/components/org/InvigilationTimeline";
+import { osLabel } from "@/lib/client/peopleFilter.ts";
 import { useApiQuery } from "@/lib/client/useApiQuery";
 import Link from "next/link";
 import {
@@ -531,18 +532,6 @@ function BackLink() {
       Participants
     </Link>
   );
-}
-
-/** The desktop reports `windows`, `macos` or `linux`. Anything else is shown
- *  as it arrived rather than guessed at, so a new platform is visible as a
- *  new platform instead of silently reading as one of these three. */
-function osLabel(os: string): string {
-  const known: Record<string, string> = {
-    windows: "Windows",
-    macos: "macOS",
-    linux: "Linux",
-  };
-  return known[os.toLowerCase()] ?? os;
 }
 
 function Stat({

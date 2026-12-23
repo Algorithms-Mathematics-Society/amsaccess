@@ -18,6 +18,7 @@ import {
 import { ParticipantModal } from "@/components/org/ParticipantModal";
 import { IssuesInbox } from "@/components/org/IssuesInbox";
 import {
+  failedDetail,
   remoteNow,
   type Override,
   type ReadinessRow,
@@ -83,14 +84,16 @@ function GateResult({ row }: { row: ReadinessRow }) {
           />
           <span className="min-w-0 [overflow-wrap:anywhere]">
             Failed: {words(row.failed_checks) || "no reason given"}
-            {row.failed_checks.map(
-              (check) =>
-                row.failed_details?.[check] && (
+            {row.failed_checks.map((check) => {
+              const detail = failedDetail(row, check);
+              return (
+                detail && (
                   <span key={check} className="block text-slate-600">
-                    {row.failed_details[check]}
+                    {detail}
                   </span>
-                ),
-            )}
+                )
+              );
+            })}
           </span>
         </p>
       )}
@@ -371,6 +374,11 @@ export function InvigilationPanel({
     [sessions],
   );
 
+  // Today's server leaves the field out; one that has it sends null for "none".
+  const remoteUnknown =
+    sessions.length > 0 &&
+    sessions.every((row) => row.open_now === undefined);
+
   const read = useCallback(
     async (signal: AbortSignal) => {
       const base = `/api/org/contests/${contestUid}/invigilation`;
@@ -545,8 +553,11 @@ export function InvigilationPanel({
           The longest silent sessions appear first. Quiet means no check-in
           yet, or no contact for at least 2 minutes while active or pending:
           check with the candidate. Records are entries the exam app wrote.
-          Setup notes and repeats count too, so a high number says nothing by
-          itself; a person&apos;s profile shows what is worth reading.
+          The number depends on the computer and the app version and says
+          nothing by itself; a person&apos;s profile shows what is worth
+          reading.
+          {remoteUnknown &&
+            " This server does not send a connected remote desktop to this list; what the app recorded about one is on the person's profile."}
           {sessions.length === SESSION_LIST_LIMIT &&
             ` The server lists at most ${SESSION_LIST_LIMIT.toLocaleString()} sessions, longest silent first. Find anyone else in Participants.`}
         </p>
@@ -801,7 +812,7 @@ export function InvigilationPanel({
                         )}
                         {row.violation_count === 0 &&
                           row.resume_count === 0 && (
-                            <span>nothing yet</span>
+                            <span>{entriesLabel(0)}</span>
                           )}
                         {row.resume_count > 0 && (
                           <span className="block">

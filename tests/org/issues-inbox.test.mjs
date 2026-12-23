@@ -2,10 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   countWaitingOnStaff,
+  failedDetail,
   groupAppReports,
   helpMayBeMissing,
   loadContestTickets,
   mergeIssues,
+  programCalls,
   readAppReports,
 } from "../../src/lib/client/issuesInbox.ts";
 
@@ -123,7 +125,7 @@ test("open re-entry and help counts match the status strip count", () => {
     open.filter((i) => i.kind === "incident").length,
     strip.openHelp,
   );
-  assert.deepEqual(strip, { waiting: 2, openHelp: 2 });
+  assert.deepEqual(strip, { waiting: 2, openHelp: 2, programs: 0 });
 });
 
 test("entry-gate block uses the latest report per device and is resolved once every failed check is waived", () => {
@@ -288,7 +290,7 @@ test("one real request stands above 199 reports of the app, and is counted alone
   };
   const items = mergeIssues({ raw, readiness: [], overrides: [], tickets: [], now });
   assert.deepEqual(items.map((i) => i.id), ["incident:asks"]);
-  assert.deepEqual(countWaitingOnStaff(raw), { waiting: 0, openHelp: 1 });
+  assert.deepEqual(countWaitingOnStaff(raw), { waiting: 0, openHelp: 1, programs: 0 });
   const groups = groupAppReports(readAppReports(raw).others);
   assert.equal(groups.length, 5);
   assert.equal(groups.reduce((sum, g) => sum + g.count, 0), 199);
@@ -332,10 +334,64 @@ test("a program is still open only while its newest report says so and the perso
     ],
   );
   assert.match(items[3].detail, /^TeamViewer was open/);
+  // It calls staff like a person who waits: one per person, not per scan.
+  assert.deepEqual(countWaitingOnStaff(raw), { waiting: 0, openHelp: 1, programs: 1 });
   assert.deepEqual(
     readAppReports(raw).others.map((i) => i.uid),
     ["b2", "b1", "c1", "d1"],
   );
+});
+
+test("a program stays open until a finished session is known", () => {
+  const incidents = [app("a", "blocked_app_started", "who", t(5), "obs64.exe")];
+  const programs = (sessions) =>
+    readAppReports({ resumes: [], incidents, sessions }).programs.length;
+  // The session read failed, timed out, or was cut and left this person out.
+  assert.equal(programs([]), 1);
+  assert.equal(programs([sitting("somebody-else")]), 1);
+  assert.equal(programs([sitting("who", "submitted")]), 0);
+  assert.equal(programs([sitting("who", "submitted"), sitting("who")]), 1);
+});
+
+test("one pop-up per program and person, however often the app repeats its list", () => {
+  const reports = (...rows) =>
+    programCalls({
+      resumes: [],
+      sessions: [sitting("p"), sitting("q")],
+      incidents: rows,
+    });
+  const first = app("1", "blocked_app_started", "p", t(1), "TeamViewer.exe, TeamViewer.exe");
+  assert.deepEqual([...reports(first)], [["incident:1", ["p\nTeamViewer"]]]);
+  // The list changed: the old one is closed and a new report has both names.
+  const again = app("3", "blocked_app_started", "p", t(3), "TeamViewer.exe, obs64.exe");
+  assert.deepEqual(
+    [...reports(first, app("2", "blocked_app_resolved", "p", t(2), "TeamViewer.exe"), again)],
+    [["incident:3", ["p\nTeamViewer", "p\nOBS Studio"]]],
+  );
+  assert.deepEqual(
+    [...reports(app("4", "media_toggle_off", "q", t(1), "x"), app("5", "system_sleep", "q", t(1), "x"))],
+    [],
+  );
+});
+
+test("a name from a candidate's computer is never looked up as part of an object", () => {
+  const names = ["__proto__", "constructor", "toString"];
+  for (const failed_details of [undefined, {}, { camera: 4 }]) {
+    const row = {
+      ...report("g", "dev", false, [...names, "camera"], t(0)),
+      ...(failed_details && { failed_details }),
+    };
+    for (const name of names) assert.equal(failedDetail(row, name), "");
+    assert.equal(failedDetail(row, "camera"), "");
+    const [item] = mergeIssues({
+      raw: { resumes: [], incidents: [], sessions: [] },
+      readiness: [row],
+      overrides: [],
+      tickets: [],
+      now,
+    });
+    assert.equal(item.detail, "Failed: proto, constructor, toString, camera");
+  }
 });
 
 test("the gate says which check failed in words, with the app's sentence when it is sent", () => {
