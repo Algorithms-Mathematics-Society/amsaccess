@@ -1017,6 +1017,7 @@ function ContestContent({ contestUid }: { contestUid: string }) {
           "invigilation",
           <InvigilationPanel
             contestUid={contest.uid}
+            startsAt={contest.is_practice ? undefined : contest.starts_at}
             notificationsEnabled={notificationsEnabled}
             active={tab === "invigilation"}
           />,

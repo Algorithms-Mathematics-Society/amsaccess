@@ -47,7 +47,7 @@ try{
  await quiet.getByText('No recent contact',{exact:true}).waitFor();
  assert.equal(await finished.getByText('No recent contact',{exact:true}).count(),0);
  assert.equal(await table.getByText('No recent contact',{exact:true}).count(),1);
- await quiet.getByText('3 flags',{exact:true}).waitFor();
+ await quiet.getByText('3 entries',{exact:true}).waitFor();
  await quiet.getByRole('button',{name:'Candidate quiet at check-in'}).click();
  const dialog=page.getByRole('dialog',{name:'Identity photos for Candidate quiet'});
  await dialog.getByText('At check-in',{exact:true}).waitFor();

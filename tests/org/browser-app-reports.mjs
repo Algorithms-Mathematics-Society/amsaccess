@@ -1,0 +1,312 @@
+// What the exam app records, as staff see it. Made-up people; every request is
+// answered here, nothing reaches a server.
+import assert from "node:assert/strict";
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
+const base = process.env.ORG_TEST_URL || "http://localhost:3140";
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ["--no-sandbox"],
+});
+const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+await context.addCookies([
+  { name: "ams_session", value: `test.${Math.floor(Date.now() / 1000) + 3600}.test`, url: base },
+]);
+const page = await context.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+page.on("dialog", (d) => {
+  errors.push(`dialog: ${d.message()}`);
+  void d.dismiss();
+});
+const until = async (check, what) => {
+  for (let i = 0; i < 400; i++) {
+    if (await check()) return;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  throw new Error(`Not reached: ${what}`);
+};
+const fits = () =>
+  page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+const contestUid = "33333333-3333-4333-8333-333333333333";
+const studentUid = "44444444-4444-4444-8444-444444444444";
+const t0 = Date.parse("2026-12-20T04:00:00Z");
+const at = (seconds) => new Date(t0 + seconds * 1000).toISOString();
+const HOSTILE = `<img src=x onerror="window.__ran=1"><script>window.__ran=1</script>`;
+
+// The room: everybody has entries, and the app fills the help list.
+let count = 5;
+const sessions = () =>
+  Array.from({ length: 5000 }, (_, i) => ({
+    uid: `s${i}`,
+    user_uid: `u${i}`,
+    login_id: `sample-${i}`,
+    display_name: `Sample ${i}`,
+    status: "active",
+    started_at: at(i === 7 ? 1500 : 5),
+    last_seen_at: at(100),
+    violation_count: count,
+    resume_count: i === 3 ? 1 : 0,
+    idle_seconds: 1,
+    resume_pending: false,
+    has_entry_photo: i !== 9,
+    has_exit_photo: false,
+    entry_photo_at: null,
+    exit_photo_at: null,
+  }));
+const incident = (uid, category, message, who, seconds) => ({
+  uid,
+  category,
+  message,
+  contact: "",
+  status: "open",
+  created_at: at(seconds),
+  display_name: `Sample ${who}`,
+  login_id: `sample-${who}`,
+});
+let incidents = [
+  ...Array.from({ length: 220 }, (_, k) =>
+    incident(`mic${k}`, "media_toggle_off", "Microphone turned off by contestant", k % 6, 1000 + k),
+  ),
+  incident("program", "blocked_app_started", "TeamViewer.exe, TeamViewer.exe", 20, 1500),
+  incident("seen", "other", `My screen is black ${HOSTILE}`, 30, 1300),
+  incident("hidden", "other", "I have waited longest", 31, 10),
+];
+// As today's server does: open ones first, newest first, cut at 200.
+const served = () =>
+  [...incidents]
+    .sort(
+      (a, b) =>
+        Number(a.status === "resolved") - Number(b.status === "resolved") ||
+        Date.parse(b.created_at) - Date.parse(a.created_at),
+    )
+    .slice(0, 200);
+
+const flag = (n, seconds, kind, detail, has_image = false) => ({
+  uid: `55555555-5555-4555-8555-${String(n).padStart(12, "0")}`,
+  kind,
+  detail,
+  created_at: at(seconds),
+  has_image,
+});
+const flags = [
+  ...Array.from({ length: 1700 }, (_, i) =>
+    flag(i, 100 + i * 2, i % 2 ? "clipboard_paste" : "clipboard_copy", i % 2 ? "Internal paste" : "Editor copy"),
+  ),
+  ...Array.from({ length: 297 }, (_, i) =>
+    flag(5000 + i, 4000 + i * 2, "object_suspected", "possible cell phone in frame", true),
+  ),
+  flag(9001, 5000, "program_in_front", `x was in front. [ams1 id=aaaaaaaa episode=bbbbbbbbbbbb state=start at=${at(5000)} program=${encodeURIComponent(HOSTILE)} category=other place=front]`),
+  flag(9002, 5100, `kind_nobody_knows_${HOSTILE}`, HOSTILE),
+  flag(9003, 5200, "presence_unavailable", "camera"),
+];
+const posts = [];
+let running = 0,
+  most = 0,
+  refuse = false,
+  imageReads = 0;
+await page.route("**/*", async (route) => {
+  const req = route.request(),
+    url = new URL(req.url()),
+    p = url.pathname;
+  if (url.origin !== base) return route.abort();
+  if (!p.startsWith("/api/")) return route.continue();
+  const ok = (data) =>
+    route
+      .fulfill({ contentType: "application/json", body: JSON.stringify(data) })
+      .catch(() => {});
+  if (p === "/api/auth/me") return ok({ role: "admin", uid: "staff" });
+  if (p === "/api/org/support") return ok({ items: [], has_more: false });
+  if (p === `/api/org/contests/${contestUid}`)
+    return ok({
+      uid: contestUid,
+      title: "Sample contest",
+      status: "running",
+      starts_at: at(0),
+      ends_at: "2099-01-01T00:00:00Z",
+      is_practice: false,
+      problems: [],
+      frozen: false,
+    });
+  if (p.endsWith("/submissions/summary")) return ok({ total: 0, pending: 0, verdicts: {} });
+  if (p.includes("/flag/") || p.includes("/photo")) {
+    if (p.includes("/flag/")) imageReads++;
+    return route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"/>',
+    });
+  }
+  if (p === `/api/org/students/${studentUid}/invigilation`)
+    return ok([
+      {
+        contest_uid: contestUid,
+        contest_title: "Sample round",
+        starts_at: at(0),
+        session_uid: "66666666-6666-4666-8666-666666666666",
+        session_status: "submitted",
+        started_at: at(0),
+        ended_at: at(7200),
+        violation_count: 2000,
+        flags,
+        photos: Array.from({ length: 60 }, (_, i) => ({
+          uid: `p${i}`,
+          kind: i ? "periodic" : "entry",
+          sequence: i,
+          captured_at: at(10 + i * 120),
+          available: true,
+        })),
+        incidents: [],
+      },
+    ]);
+  if (p.endsWith("/profile"))
+    return ok({
+      uid: studentUid,
+      handle: "sample",
+      display_name: "Sample Person",
+      email: "sample@example.test",
+      mailable: true,
+      status: "active",
+      college: "",
+      branch: "",
+      graduation_year: null,
+      linkedin_url: "",
+      github_url: "",
+      has_resume_file: false,
+      phone: "",
+      location: "",
+      external_ref: "",
+      notes: "",
+      created_at: at(0),
+      contests_entered: 1,
+      problems_solved: 0,
+      submissions_total: 0,
+      accepted_total: 0,
+      contests: [],
+      submissions: [],
+      tags: [],
+      verdicts: [],
+      activity: [],
+    });
+  if (p.endsWith("/invigilation")) {
+    if (req.method() === "POST") {
+      assert.equal(url.searchParams.get("action"), "resolve-incident");
+      assert.equal(req.postData(), "{}");
+      const uid = url.searchParams.get("uid");
+      posts.push(uid);
+      most = Math.max(most, ++running);
+      await new Promise((r) => setTimeout(r, 5));
+      running--;
+      if (refuse)
+        return route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+      incidents = incidents.map((i) => (i.uid === uid ? { ...i, status: "resolved" } : i));
+      return ok({ status: "resolved" });
+    }
+    const view = url.searchParams.get("view");
+    return ok(view === "sessions" ? sessions() : view === "incidents" ? served() : []);
+  }
+  return ok([]);
+});
+
+try {
+  await page.goto(`${base}/org/contests/${contestUid}#invigilation`);
+  const list = page.getByRole("list", { name: "Issues waiting on staff" });
+  await list.waitFor();
+  const cards = () => list.getByRole("listitem").allInnerTexts();
+  await until(async () => (await cards()).length === 2, "one request and one open program");
+  const [first, second] = await cards();
+  assert.match(first, /My screen is black <img/, "a person comes first, as plain text");
+  assert.match(second, /TeamViewer was open when the app last reported/);
+  const help = page
+    .getByRole("region", { name: "Live contest status" })
+    .getByRole("button")
+    .filter({ hasText: "Help requests open" });
+  assert.match(await help.innerText(), /\n1\+$/);
+  await page.getByText(/An older request for help may be missing/).waitFor();
+  assert(await fits(), "no sideways page at 390 px");
+  console.log("PASS: a real request stands above 198 reports of the app, and the cut list says so");
+
+  // Counts of 5,000 sittings rise. Nobody is called.
+  const bell = page.getByRole("button", { name: /^Open notifications,/ });
+  assert.match(await bell.getAttribute("aria-label"), /, 1 awaiting/);
+  count = 9;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.getByText("9 entries recorded").first().waitFor();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator("[data-notification-preview]").count(), 0);
+  assert.match(await bell.getAttribute("aria-label"), /, 1 awaiting/);
+  console.log("PASS: 5,000 rising counts make no pop-up and no number on the bell");
+
+  // Filters answer simple questions about the room.
+  const filters = page.getByRole("group", { name: "Show sessions" });
+  await filters.getByRole("button", { name: "Reopened 1" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByText("sample-3", { exact: true }).waitFor();
+  assert.equal(await page.getByText("9 entries recorded").count(), 1);
+  await filters.getByRole("button", { name: "No entry photo 1" }).click();
+  await page.getByText("sample-9", { exact: true }).waitFor();
+  await filters.getByRole("button", { name: "All 5,000" }).click();
+  await page.getByText("started 25 min late", { exact: true }).waitFor();
+  console.log("PASS: filters by keyboard and by touch, late start shown");
+
+  // A refusal stops the rest and is said.
+  const clear = page.getByRole("button", { name: /^Clear the app’s reports/ });
+  refuse = true;
+  await clear.click();
+  await page.getByRole("button", { name: "Clear the reports" }).click();
+  await page.getByRole("alert").filter({ hasText: "198 could not be cleared" }).waitFor();
+  assert(posts.length <= 2, "stops at the first refusal");
+  refuse = false;
+  posts.length = 0;
+  await clear.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("dialog").getByText(/stay on each/).waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(posts.length, 0, "Escape clears nothing");
+  await clear.click();
+  await page.getByRole("button", { name: "Clear the reports" }).click();
+  await until(
+    async () => (await cards()).some((text) => text.includes("I have waited longest")),
+    "the request behind the reports appears",
+  );
+  assert.equal(posts.length, 198);
+  assert.equal(new Set(posts).size, 198);
+  assert(!posts.some((uid) => ["program", "seen", "hidden"].includes(uid)));
+  assert(most <= 2, `at most two requests at a time, saw ${most}`);
+  assert.match((await cards())[0], /I have waited longest/, "longest waiting first");
+  console.log("PASS: clearing touches only the app's own reports and brings back the hidden request");
+
+  // The profile of one person with 2,000 entries.
+  await page.goto(`${base}/org/participants/${studentUid}`);
+  const heading = page.getByRole("heading", { name: /^Worth reading, \d+$/ });
+  await heading.waitFor();
+  assert(await fits(), "no sideways page at 390 px");
+  const worth = Number((await heading.innerText()).match(/\d+$/)[0]);
+  assert(worth >= 2 && worth <= 4, `2,000 entries become a handful, got ${worth}`);
+  const body = await page.locator("body").innerText();
+  assert(!/Pasted from outside|Copied from the statement/.test(body), "own code accuses nobody");
+  assert(!/violation|suspicio|risk/i.test(body));
+  assert(!body.includes("[ams1"), "the machine part of the text is never shown");
+  await page.getByText("What we could look at").waitFor();
+  await page.getByText(/does not report whether each check was running/).waitFor();
+  await page.getByText("Could not look", { exact: true }).first().waitFor();
+  assert(imageReads <= 6, `only the first and last picture are read, saw ${imageReads}`);
+  const phone = page.getByRole("listitem").filter({ hasText: "looks like a phone" }).first();
+  const pictures = phone.getByRole("list", { name: /^Pictures/ });
+  assert.equal(await pictures.getByRole("listitem").count(), 2);
+  await phone.getByRole("button", { name: "Show all 297 pictures" }).focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await pictures.getByRole("listitem").count(), 297);
+  assert(await fits());
+  const notes = page.locator("summary").filter({ hasText: /^Notes, / });
+  await notes.focus();
+  await page.keyboard.press("Enter");
+  await page.getByText(/Not described yet/).waitFor();
+  assert.equal(await page.evaluate(() => window.__ran), undefined, "app text is never page code");
+  assert.equal(await page.locator("img[src='x']").count(), 0);
+  assert(await fits());
+  assert.deepEqual(errors, []);
+  console.log("PASS: 2,000 entries read as a handful at 390 px, hostile names stay text, folds work by keyboard");
+} finally {
+  await browser.close();
+}
