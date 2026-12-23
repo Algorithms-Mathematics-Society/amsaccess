@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
+import { firstSetting } from "@/lib/server/env";
 
 /**
  * The gate on the finals desk page.
@@ -23,15 +24,16 @@ type DeskConfig = { user: string; pass: string; secret: string };
 function deskConfig(): DeskConfig | null {
   const user = process.env.FINALS_DESK_USER ?? process.env.AMSADMIN_USER ?? "";
   const pass = process.env.FINALS_DESK_PASSWORD ?? process.env.AMSADMIN_PASSWORD ?? "";
-  if (!user || !pass) return null;
+  if (!user.trim() || !pass.trim()) return null;
   return {
     user,
     pass,
-    secret:
-      process.env.FINALS_DESK_SESSION_SECRET ??
-      process.env.AMSADMIN_SESSION_SECRET ??
-      process.env.AMS_SESSION_SECRET ??
+    secret: firstSetting(
+      process.env.FINALS_DESK_SESSION_SECRET,
+      process.env.AMSADMIN_SESSION_SECRET,
+      process.env.AMS_SESSION_SECRET,
       pass,
+    ),
   };
 }
 

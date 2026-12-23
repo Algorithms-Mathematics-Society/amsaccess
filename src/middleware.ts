@@ -38,10 +38,12 @@ function noStore(response: NextResponse) {
 async function verifyAmsAdminToken(token: string): Promise<boolean> {
   const user = process.env.AMSADMIN_USER ?? "";
   const pass = process.env.AMSADMIN_PASSWORD ?? "";
-  // Mirror the secret resolution order in amsAdmin.ts
-  const secret = process.env.AMSADMIN_SESSION_SECRET ?? process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? pass;
-
-  if (!user || !pass || !secret || !token) return false;
+  if (!user.trim() || !pass.trim() || !token) return false;
+  // Mirror the secret resolution order in amsAdmin.ts: a blank one is unset.
+  const secret =
+    [process.env.AMSADMIN_SESSION_SECRET, process.env.AUTH_SECRET, process.env.NEXTAUTH_SECRET].find((value) =>
+      value?.trim(),
+    ) ?? pass;
 
   // Token format: base64url(payload_json).base64url(hmac_sha256)
   const dot = token.indexOf(".");
