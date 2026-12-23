@@ -103,7 +103,7 @@ function Pictures({
     <div className="mt-3">
       <ul
         aria-label={`Pictures: ${row.title}`}
-        className="flex items-start gap-3 overflow-x-auto pb-1"
+        className="relative flex items-start gap-3 overflow-x-auto pb-1"
       >
         {shown.map((picture) => {
           const at = elapsedLabel(startedAt, new Date(picture.at).toISOString());
