@@ -109,7 +109,8 @@ export function isValidFinalsDeskCredential(user: string, pass: string) {
 export function finalsContestUid() {
   // Not a secret, and not worth a deploy to change: the finale's uid, with an
   // env override so the same page serves next year's without a code change.
-  return process.env.FINALS_CONTEST_UID ?? "881b26c9-370d-4ddd-b0d0-e9441c5c9dee";
+  // Trimmed because it goes into a path, where amsApi.ts refuses blanks.
+  return process.env.FINALS_CONTEST_UID?.trim() || "881b26c9-370d-4ddd-b0d0-e9441c5c9dee";
 }
 
 /**
