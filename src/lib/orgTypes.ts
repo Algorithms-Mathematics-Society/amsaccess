@@ -78,7 +78,7 @@ export const CP_LANGUAGES: { id: string; name: string; note?: string }[] = [
   { id: "cpp23", name: "C++23 (GCC 13)" },
   { id: "c", name: "C17 (GCC 13)" },
   { id: "python3", name: "Python 3.12", note: "3x time limit" },
-  { id: "pypy3", name: "PyPy 3", note: "2x time limit" },
+  { id: "pypy3", name: "PyPy 3.9", note: "2x time limit" },
   { id: "java21", name: "Java 21", note: "1.5x time limit" },
 ];
 

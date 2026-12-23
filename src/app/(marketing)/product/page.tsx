@@ -102,7 +102,7 @@ const stages: Stage[] = [
       },
       {
         title: "Languages",
-        body: "C++17, C++20, C++23, C17, Python 3.12, PyPy 3 and Java 21. Each round chooses which ones to allow.",
+        body: "C++17, C++20, C++23, C17, Python 3.12, PyPy 3.9 and Java 21. Each round chooses which ones to allow.",
       },
       {
         title: "References included",
