@@ -14,7 +14,7 @@ const problem=(label,position,build_status,extra={})=>({uid:`cp-${label}`,label,
 const contest=(extra={})=>({uid:'c',title:'Derive',slug:'derive',description:'',visibility:'invite_only',status:'draft',starts_at:'2026-01-01T00:00:00Z',ends_at:'2027-12-01T00:00:00Z',is_practice:false,invite_code:null,joined:false,frozen:false,judge_instances:null,expected_candidates:null,scoring_mode:'icpc',penalty_minutes:20,languages:null,freeze_minutes_before_end:60,problems:[problem('A',0,'ready'),problem('B',1,'building'),problem('C',2,'failed')],...extra});
 const version=(uid,build_status)=>({uid,version:1,time_limit_ms:2000,memory_limit_mb:256,notes:'',has_package:true,created_at:'2026-01-01',judge_kind:'cp',build_status});
 const library=['ready','pending','failed'].map((s,i)=>({uid:`p${i}`,title:`Library ${s}`,slug:s,visibility:'private',created_at:'2026-01-01',tags:[],versions:[version(`v-${s}`,s)]}));
-let current=contest(),writes=[],refuse=null;
+let current=contest(),writes=[],refuse=null,plainRanks=false;
 const cells=(attempts,score)=>({A:{label:'A',attempts,solved:score===100,partial:score/100,penalty_minutes:0,solved_at_minutes:score===100?12:null,score}});
 const row=(i,rank,extra={})=>({rank,user_uid:`u${i}`,username:`cand${i}`,display_name:`Candidate ${i}`,solved:1,penalty:12,score:100,partial:0,cells:cells(1,100),...extra});
 const board=[row(1,1),row(2,2),row(3,2),row(4,4,{solved:0,score:0,penalty:0,cells:{}})];
@@ -33,7 +33,7 @@ await page.route('**/*',async route=>{
  if(p==='/api/org/contests/c')return ok(current);
  if(p.endsWith('/submissions/summary'))return ok({total:1,pending:0,verdicts:{WA:1}});
  if(p.endsWith('/submissions'))return ok([{uid:'s1',problem_label:'A',language:'cpp17',status:'completed',created_at:'2026-01-01T00:10:00Z',verdict:'WA',score:40,passed_count:7,total_count:20,max_runtime_ms:50,max_memory_kb:9000,compile_output:'',username:'cand1',display_name:'Candidate 1',user_uid:'u1'}]);
- if(p.endsWith('/scoreboard'))return ok({contest_uid:'c',scoring_mode:current.scoring_mode,frozen:false,generated_at:new Date().toISOString(),rows:board});
+ if(p.endsWith('/scoreboard'))return ok({contest_uid:'c',scoring_mode:current.scoring_mode,frozen:false,generated_at:new Date().toISOString(),rows:plainRanks?board.map((r,i)=>({...r,rank:i+1})):board});
  if(p.endsWith('/invigilation')&&url.searchParams.get('view')==='sessions')return ok([1,2,3,4].map(i=>({uid:`s${i}`,user_uid:`u${i}`,login_id:`cand${i}`,started_at:'2026-01-01T00:00:00Z'})));
  return ok([]);
 });
@@ -155,6 +155,13 @@ try{
   assert.equal((await heads()).includes('Points'),mode==='ioi');
  }
  await shot('submissions-ioi');
+ // An API that only numbers its rows: entrants are counted, and no tie is claimed.
+ plainRanks=true;
+ await open(contest({status:'running',scoring_mode:'icpc'}),'leaderboard');
+ await main.locator('tbody .text-emerald-700.text-left').first().waitFor();
+ assert.deepEqual((await ranks()).map(x=>x.trim()),['1','2','3','4']);
+ assert.equal(await main.getByText(/marks a rank that candidates share/).count(),0);
+ plainRanks=false;
 
  // Create form: refusals in words, before sending.
  await page.goto(base+'/org/contests');

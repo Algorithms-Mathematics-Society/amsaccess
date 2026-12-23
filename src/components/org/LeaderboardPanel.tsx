@@ -240,12 +240,15 @@ function LeaderboardContent({
    * ICPC and IOI are the exception: there the API's rank is the official one,
    * with shared ranks, and it is shown as sent. Anyone with work on the board
    * keeps it whatever the entry list says, so no rank goes missing.
+   *
+   * An API that numbers its rows 1, 2, 3 shares no rank even between equals.
+   * Its numbers are only the row order, so there the entrants are counted here.
    */
-  const apiRanks = usesApiRanks(board?.scoring_mode);
+  const shared = useMemo(() => sharedRanks(board?.rows ?? []), [board]);
+  const apiRanks = usesApiRanks(board?.scoring_mode) && shared.size > 0;
   const standing = useMemo(() => {
     const places = new Map<string, string | number>();
     if (apiRanks) {
-      const shared = sharedRanks(board?.rows ?? []);
       for (const { row, entered: hasEntered } of grouped)
         if (hasEntered || !entryLoaded || row.score > 0 || row.solved > 0)
           places.set(row.user_uid, rankText(row.rank, shared));
@@ -258,7 +261,7 @@ function LeaderboardContent({
       places.set(row.user_uid, place);
     }
     return places;
-  }, [grouped, apiRanks, board, entryLoaded]);
+  }, [grouped, apiRanks, shared, entryLoaded]);
   const osOptions = useMemo(
     () => optionsFrom([...people.values()], (entry) => entry.os),
     [people],
