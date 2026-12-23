@@ -39,6 +39,13 @@ import {
   contestStatusRefreshDelay,
 } from "@/lib/client/contestStatus";
 import { useOrgRole } from "@/lib/client/useOrgRole";
+import {
+  followRejudges,
+  progressText,
+  startedText,
+  type RejudgeProgress,
+  type RejudgeStarted,
+} from "@/lib/client/rejudges.ts";
 import { personUserUid } from "@/lib/client/personPanel";
 import { OrgTabPanel, OrgTabs } from "./OrgTabs";
 import { ContestNotifications } from "./ContestNotifications";
@@ -2065,7 +2072,28 @@ function RejudgeButton({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
+  const [warning, setWarning] = useState("");
+  const [started, setStarted] = useState<string>();
+  const [progress, setProgress] = useState<RejudgeProgress[]>([]);
   const [dialog, confirm] = useConfirm();
+  const refresh = useRef(onDone);
+  useEffect(() => {
+    refresh.current = onDone;
+  }, [onDone]);
+  // Also on opening the tab: a large rejudge outlives the page that started it.
+  useEffect(
+    () =>
+      followRejudges(
+        contestUid,
+        setProgress,
+        () => {
+          setWarning("");
+          refresh.current();
+        },
+        started,
+      ),
+    [contestUid, started],
+  );
 
   async function run(verdict: string) {
     const ok = await confirm(
@@ -2103,6 +2131,8 @@ function RejudgeButton({
     if (!ok) return;
     setBusy(true);
     setResult("");
+    setWarning("");
+    setStarted(undefined);
     try {
       const query = verdict ? `?verdict=${verdict}` : "";
       const res = await fetch(
@@ -2111,17 +2141,13 @@ function RejudgeButton({
           method: "POST",
         },
       );
-      const data = (await res.json().catch(() => ({}))) as {
-        queued?: number;
+      const data = (await res.json().catch(() => ({}))) as RejudgeStarted & {
         error?: string;
-        detail?: string;
       };
       if (!res.ok) throw new Error(data.error ?? "Could not rejudge.");
-      setResult(
-        data.queued
-          ? `${data.queued} queued — verdicts update as they finish`
-          : "nothing matched",
-      );
+      setResult(startedText(data));
+      setWarning(data.warning ?? "");
+      setStarted(data.rejudge_uid);
       setOpen(false);
       onDone();
     } catch (err) {
@@ -2132,7 +2158,7 @@ function RejudgeButton({
   }
 
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex flex-wrap items-center gap-2">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -2163,7 +2189,16 @@ function RejudgeButton({
         </span>
       )}
 
-      {result && <span className="text-xs text-slate-500">{result}</span>}
+      {/* Progress says all the first answer did, and stays current. */}
+      {result && !progress.some((row) => row.uid === started) && (
+        <span className="text-xs text-slate-500">{result}</span>
+      )}
+      {progress.map((row) => (
+        <span key={row.uid} role="status" className="text-xs text-slate-500">
+          {progressText(row)}
+        </span>
+      ))}
+      {warning && <span className="text-xs text-amber-700">{warning}</span>}
       {dialog}
     </span>
   );

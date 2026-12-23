@@ -42,6 +42,8 @@ async function scenario(run) {
     if(url.pathname.endsWith('/scale')) return respond({});
     if(url.pathname.endsWith('/runs')) return respond([]);
     if(url.pathname.endsWith('/team-round/teams'))return respond([]);
+    // An API without rejudge progress.
+    if(url.pathname.endsWith('/rejudges'))return respond({error:'Not Found'},404);
     errors.push('Unexpected API '+url.pathname+url.search); return respond({error:'Unmocked request'},500);
   });
   const tab = (name) =>

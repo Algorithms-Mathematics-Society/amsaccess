@@ -158,3 +158,20 @@ test("the session list passes paging on and hands the total back when there is o
   assert.equal(old.headers.has("X-Total-Count"), false);
   assert.equal(seen[1].search, "");
 });
+
+test("rejudge progress needs a signed-in user and passes an older API's 404 on", async () => {
+  const path = `${BASE}[uid]/rejudges/route.ts`;
+  const make = (subject, answer, calls = []) => load(path, {
+    "@/lib/server/session": { requireSubject: async () => subject },
+    "@/lib/server/amsApi": { ...server, callAmsApi: async (...args) => (calls.push(args), answer) },
+  }).GET(new Request("http://x/"), ctx);
+  const none = [];
+  assert.equal((await make(null, null, none)).status, 401);
+  assert.equal(none.length, 0);
+  const calls = [];
+  const rows = [{ uid: "r", finished: false }];
+  assert.deepEqual(await (await make("staff", { ok: true, status: 200, data: rows }, calls)).json(), rows);
+  assert.deepEqual(calls[0].slice(0, 2), ["GET", "/contests/c/rejudges"]);
+  assert.equal(calls[0][3], "staff");
+  assert.equal((await make("staff", { ok: false, status: 404, data: { detail: "Not Found" } })).status, 404);
+});
