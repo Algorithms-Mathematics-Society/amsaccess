@@ -37,6 +37,11 @@ const HOSTILE = `<img src=x onerror="window.__ran=1"><script>window.__ran=1</scr
 
 // The room: everybody has entries, and the app fills the help list.
 let count = 5;
+// Only from a server that sends it.
+let openNow = false;
+const remote = (seconds, still_open) => [
+  { kind: "remote_session_started", severity: "critical", started_at: at(seconds), still_open },
+];
 const sessions = () =>
   Array.from({ length: 5000 }, (_, i) => ({
     uid: `s${i}`,
@@ -54,6 +59,9 @@ const sessions = () =>
     has_exit_photo: false,
     entry_photo_at: null,
     exit_photo_at: null,
+    ...(openNow && {
+      open_now: i === 12 ? remote(1400, true) : i === 13 ? remote(1200, false) : null,
+    }),
   }));
 const incident = (uid, category, message, who, seconds) => ({
   uid,
@@ -249,6 +257,27 @@ try {
   await page.getByText("started 25 min late", { exact: true }).waitFor();
   console.log("PASS: filters by keyboard and by touch, late start shown");
 
+  // A remote desktop that is connected now. Nothing of it from an older server.
+  const live = page.locator("main");
+  assert.equal(await live.getByText(/remote desktop/i).count(), 0);
+  openNow = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await until(async () => (await cards()).length === 3, "the remote desktop is listed");
+  const remoteCard = list.getByRole("listitem").nth(1);
+  assert.match(await remoteCard.innerText(), /^Remote desktop\n[^]*Sample 12[^]*No end was reported/);
+  assert.equal(await remoteCard.getByRole("button", { name: /resolved/ }).count(), 0, "staff cannot close it");
+  await filters.getByRole("button", { name: "Remote desktop 1" }).click();
+  await page.getByText(/^remote desktop since /).waitFor();
+  assert.equal(await page.locator("[data-notification-preview]").count(), 0);
+  assert(await fits(), "no sideways page at 390 px");
+  await filters.getByRole("button", { name: "All 5,000" }).click();
+  await page.getByText(/^remote desktop from .*, end not known: the app was restarted$/).waitFor();
+  openNow = false;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await until(async () => (await cards()).length === 2, "it leaves when the end arrives");
+  assert.equal(await live.getByText(/remote desktop/i).count(), 0);
+  console.log("PASS: a connected remote desktop stands after people, and only when the server sends it");
+
   // A refusal stops the rest and is said.
   const clear = page.getByRole("button", { name: /^Clear the app’s reports/ });
   refuse = true;
@@ -294,6 +323,32 @@ try {
   const phone = page.getByRole("listitem").filter({ hasText: "looks like a phone" }).first();
   const pictures = phone.getByRole("list", { name: /^Pictures/ });
   assert.equal(await pictures.getByRole("listitem").count(), 2);
+  // The whole picture, as large as the screen allows, by keyboard alone.
+  const small = pictures.getByRole("button", { name: /^Enlarge: / }).first();
+  const whole = (img) =>
+    img.evaluate((el) => ({ fit: getComputedStyle(el).objectFit, width: el.clientWidth, height: el.clientHeight }));
+  const before = await whole(small.getByRole("img"));
+  assert.equal(before.fit, "contain");
+  assert(before.width >= 230 && before.height >= 170, "large enough to look at in the list");
+  const readsBefore = imageReads;
+  await small.focus();
+  await page.keyboard.press("Enter");
+  const viewer = page.getByRole("dialog", { name: /looks like a phone, picture at/ });
+  await viewer.waitFor();
+  const large = await whole(viewer.getByRole("img"));
+  assert.equal(large.fit, "contain");
+  assert(large.width > before.width && large.height > 2 * before.height, "really larger");
+  await viewer.getByText("1 of 297").waitFor();
+  await page.keyboard.press("ArrowRight");
+  await viewer.getByText("2 of 297").waitFor();
+  await page.keyboard.press("ArrowLeft");
+  await viewer.getByText("1 of 297").waitFor();
+  assert(imageReads - readsBefore <= 3, "only the pictures that were opened are read");
+  assert(await fits());
+  await page.keyboard.press("Escape");
+  await viewer.waitFor({ state: "detached" });
+  assert(await small.evaluate((el) => el === document.activeElement), "focus returns to the picture");
+  console.log("PASS: a flag picture opens whole and large with Enter, and Escape goes back to it");
   await phone.getByRole("button", { name: "Show all 297 pictures" }).focus();
   await page.keyboard.press("Enter");
   assert.equal(await pictures.getByRole("listitem").count(), 297);

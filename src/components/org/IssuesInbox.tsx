@@ -324,12 +324,12 @@ export function IssuesInbox({
             return (
               <li
                 key={item.id}
-                className={`rounded-xl border bg-white p-4 ${!item.open || item.kind === "program" ? "border-slate-300" : item.kind === "resume" ? "border-red-300" : "border-amber-300"}`}
+                className={`rounded-xl border bg-white p-4 ${!item.open || (item.kind === "program" && !item.remote) ? "border-slate-300" : item.kind === "resume" ? "border-red-300" : "border-amber-300"}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-slate-500">
-                      {KIND_LABELS[item.kind]}
+                      {item.remote ? "Remote desktop" : KIND_LABELS[item.kind]}
                       {!item.open && ` · ${item.status.replaceAll("_", " ")}`}
                     </p>
                     <p className="text-sm font-medium text-slate-900">
@@ -381,6 +381,7 @@ export function IssuesInbox({
                       </>
                     )}
                     {item.open &&
+                      !item.remote &&
                       (item.kind === "incident" ||
                         item.kind === "program") && (
                       <button

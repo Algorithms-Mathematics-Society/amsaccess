@@ -67,6 +67,12 @@ test('flat polling rows preserve identity without masking changed session fields
  assert.equal(next[1],original[1]);
  assert.notEqual(reuseNotificationRows(original,[original[1],original[0]]),original);
  assert.notEqual(reuseNotificationRows(original,[original[0]]),original);
+ // The one list in a row: equal content keeps the row, a changed one does not.
+ const open=still=>[{uid:'a',open_now:[{kind:'remote_session_started',started_at:time,still_open:still}]}];
+ const withOpen=open(true);
+ assert.equal(reuseNotificationRows(withOpen,open(true)),withOpen);
+ assert.notEqual(reuseNotificationRows(withOpen,open(false)),withOpen);
+ assert.notEqual(reuseNotificationRows(withOpen,[{uid:'a',open_now:null}]),withOpen);
  const optional=[{uid:'a',status:undefined}];
  assert.notEqual(reuseNotificationRows(optional,[{uid:'a'}]),optional);
 });

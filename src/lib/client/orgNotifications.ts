@@ -25,6 +25,15 @@ export type ResumeRequest = {
   resume_count: number;
 };
 
+/** A serious thing whose start the app reported, and no end. */
+export type OpenNow = {
+  kind: string;
+  severity: string;
+  started_at: string;
+  /** False when the app was started again since: its end can no longer arrive. */
+  still_open: boolean;
+};
+
 export type SessionRow = {
   uid: string;
   /** The person, not the session. Null on a row the API served before this
@@ -48,6 +57,8 @@ export type SessionRow = {
   has_exit_photo: boolean;
   entry_photo_at: string | null;
   exit_photo_at: string | null;
+  /** Only from an API that sends it; null when nothing is open. */
+  open_now?: OpenNow[] | null;
 };
 
 export type OrgNotification = {
@@ -61,6 +72,10 @@ export type NotificationRaw = { resumes: ResumeRequest[]; incidents: Incident[];
 export type NotificationAction = "approve-resume" | "reject-resume" | "resolve-incident";
 export type NotificationStream = keyof NotificationRaw;
 
+/** The one field that is a list: a new but equal list must not redraw its row. */
+const sameValue = (a: unknown, b: unknown) =>
+  Object.is(a,b) || (Array.isArray(a) && Array.isArray(b) && JSON.stringify(a) === JSON.stringify(b));
+
 /** API rows are flat JSON records. Preserve identities across equal polling responses,
  * including all fields used by the invigilation table, not just drawer fields. */
 export function reuseNotificationRows<T extends object>(previous: T[], incoming: T[]): T[] {
@@ -71,7 +86,7 @@ export function reuseNotificationRows<T extends object>(previous: T[], incoming:
     if (Object.is(prior,row)) return prior;
     if (prior && row) {
       const keys = Object.keys(row) as Array<keyof T>;
-      if (keys.length === Object.keys(prior).length && keys.every(key => Object.prototype.hasOwnProperty.call(prior,key) && Object.is(prior[key],row[key]))) return prior;
+      if (keys.length === Object.keys(prior).length && keys.every(key => Object.prototype.hasOwnProperty.call(prior,key) && sameValue(prior[key],row[key]))) return prior;
     }
     unchanged = false;
     return row;

@@ -1,5 +1,5 @@
 import { loadSupportInbox, type SupportSummary } from "./support.ts";
-import type { Incident, NotificationRaw } from "./orgNotifications.ts";
+import type { Incident, NotificationRaw, SessionRow } from "./orgNotifications.ts";
 import {
   appReportText,
   gateCheckLabel,
@@ -57,7 +57,15 @@ export type InboxItem = {
   at: string;
   open: boolean;
   status: string;
+  /** The exam is shown through a remote desktop. Staff cannot close it: it goes when the app reports the end. */
+  remote?: true;
 };
+
+/** The remote desktop of a running session, from an API that sends it. */
+export const remoteNow = (row: SessionRow) =>
+  row.status === "active" || row.status === "pending"
+    ? row.open_now?.find((thing) => thing.kind === "remote_session_started")
+    : undefined;
 
 /** The live status strip's numbers. The inbox counts with this too, so the two never disagree. */
 export function countWaitingOnStaff(raw: NotificationRaw) {
@@ -192,6 +200,25 @@ export function mergeIssues(input: {
       open: true,
       status: i.status,
     });
+  for (const row of input.raw.sessions) {
+    const remote = remoteNow(row);
+    // After a restart nobody knows. That stays a note in the live table.
+    if (!remote?.still_open) continue;
+    items.push({
+      id: `remote:${row.uid}`,
+      kind: "program",
+      uid: row.uid,
+      person: row.display_name || row.login_id || "Unknown",
+      loginId: row.login_id,
+      detail:
+        "The exam is being shown through a remote desktop. Somebody else may be able to see or control it. No end was reported.",
+      meta: "",
+      at: remote.started_at,
+      open: true,
+      status: "open",
+      remote: true,
+    });
+  }
   for (const i of input.raw.incidents.filter((i) => !isAppReport(i.category)))
     items.push({
       id: `incident:${i.uid}`,
@@ -266,6 +293,7 @@ export function mergeIssues(input: {
       Number(b.open) - Number(a.open) ||
       (a.open
         ? INBOX_KINDS.indexOf(a.kind) - INBOX_KINDS.indexOf(b.kind) ||
+          Number(b.remote ?? false) - Number(a.remote ?? false) ||
           time(a.at) - time(b.at)
         : time(b.at) - time(a.at)) ||
       a.id.localeCompare(b.id),

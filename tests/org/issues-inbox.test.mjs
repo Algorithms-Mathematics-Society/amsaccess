@@ -352,3 +352,52 @@ test("the gate says which check failed in words, with the app's sentence when it
   });
   assert.equal(item.detail, "Failed: programs that must be closed. Close: TeamViewer");
 });
+
+test("a connected remote desktop waits after every person and before any program", () => {
+  const remote = (started_at, still_open = true) => [
+    { kind: "remote_session_started", severity: "critical", started_at, still_open },
+  ];
+  const row = (uid, open_now, status = "active") => ({
+    uid,
+    login_id: uid,
+    display_name: uid,
+    status,
+    open_now,
+  });
+  const merge = (sessions) =>
+    mergeIssues({
+      raw: {
+        resumes: [],
+        incidents: [
+          incident("help", "open", t(59)),
+          { ...incident("prog", "open", t(1)), category: "blocked_app_started", message: "Discord.exe" },
+        ],
+        sessions,
+      },
+      readiness: [],
+      overrides: [],
+      tickets: [],
+      now,
+    }).map((i) => [i.id, i.at]);
+  assert.deepEqual(
+    merge([
+      row("prog", null),
+      row("late", remote(t(50))),
+      row("early", remote(t(40))),
+      row("restarted", remote(t(2), false)),
+      row("finished", remote(t(2)), "submitted"),
+      row("newer-server", [{ kind: "something_new", severity: "critical", started_at: t(1), still_open: true }]),
+    ]),
+    [
+      ["incident:help", t(59)],
+      ["remote:early", t(40)],
+      ["remote:late", t(50)],
+      ["incident:prog", t(1)],
+    ],
+  );
+  // A server that does not send the field yet changes nothing.
+  assert.deepEqual(
+    merge([row("prog", undefined), row("early", undefined)]).map(([id]) => id),
+    ["incident:help", "incident:prog"],
+  );
+});

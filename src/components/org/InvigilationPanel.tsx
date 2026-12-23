@@ -17,7 +17,11 @@ import {
 } from "@/components/org/RowPager";
 import { ParticipantModal } from "@/components/org/ParticipantModal";
 import { IssuesInbox } from "@/components/org/IssuesInbox";
-import type { Override, ReadinessRow } from "@/lib/client/issuesInbox";
+import {
+  remoteNow,
+  type Override,
+  type ReadinessRow,
+} from "@/lib/client/issuesInbox";
 import { AlertTriangle, MonitorCheck, ShieldOff, Users, X } from "lucide-react";
 
 /** How long a session may go unheard from before it is worth looking at. */
@@ -35,6 +39,10 @@ const isQuiet = (row: SessionRow) =>
 
 /** Questions the live table can answer by itself. None says anything about a person. */
 const FILTERS = {
+  remote: {
+    label: "Remote desktop",
+    test: (row: SessionRow) => remoteNow(row)?.still_open === true,
+  },
   quiet: { label: "Quiet", test: isQuiet },
   waiting: {
     label: "Waiting to re-enter",
@@ -92,6 +100,25 @@ function GateResult({ row }: { row: ReadinessRow }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** Nothing at all when the API does not send it or nothing is open. */
+function RemoteNow({ row }: { row: SessionRow }) {
+  const remote = remoteNow(row);
+  if (!remote) return null;
+  const since = new Date(remote.started_at).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return remote.still_open ? (
+    <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+      remote desktop since {since}
+    </span>
+  ) : (
+    <span className="block text-xs text-slate-500">
+      remote desktop from {since}, end not known: the app was restarted
+    </span>
   );
 }
 
@@ -541,7 +568,19 @@ export function InvigilationPanel({
             aria-label="Show sessions"
             className="mb-3 flex flex-wrap gap-1"
           >
-            {([null, ...FILTER_KEYS] as const).map((key) => (
+            {(
+              [
+                null,
+                // Shown only while there is one: a zero would claim that the
+                // server watches for it, and not every server does.
+                ...FILTER_KEYS.filter(
+                  (key) =>
+                    key !== "remote" ||
+                    filterCounts.remote > 0 ||
+                    filter === "remote",
+                ),
+              ] as const
+            ).map((key) => (
               <button
                 key={key ?? "all"}
                 type="button"
@@ -614,6 +653,7 @@ export function InvigilationPanel({
                           waiting on you
                         </span>
                       )}
+                      <RemoteNow row={row} />
                       {running && (
                         <span
                           className={
@@ -735,6 +775,9 @@ export function InvigilationPanel({
                             waiting on you
                           </span>
                         )}
+                        <span className="mt-1 block empty:hidden">
+                          <RemoteNow row={row} />
+                        </span>
                       </td>
                       <td
                         className={`px-4 py-3 tabular-nums ${silent ? "font-medium text-amber-800" : "text-slate-500"}`}
