@@ -29,7 +29,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
     return NextResponse.json({ error: "Package is larger than 64 MB." }, { status: 413 });
   }
 
-  const res = await uploadToAmsApi(`/problems/${uid}/versions`, form, subject);
+  const res = await uploadToAmsApi(`/problems/${encodeURIComponent(uid)}/versions`, form, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return NextResponse.json(res.data, { status: 201 });
 }

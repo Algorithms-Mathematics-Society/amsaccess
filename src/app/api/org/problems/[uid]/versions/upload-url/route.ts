@@ -9,7 +9,7 @@ export async function POST(_request: Request, ctx: { params: Promise<{ uid: stri
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
   const { uid } = await ctx.params;
-  const res = await callAmsApi("POST", `/problems/${uid}/versions/upload-url`, null, subject);
+  const res = await callAmsApi("POST", `/problems/${encodeURIComponent(uid)}/versions/upload-url`, null, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return NextResponse.json(res.data);
 }

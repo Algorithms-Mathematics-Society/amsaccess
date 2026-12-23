@@ -7,7 +7,7 @@ type Ctx = { params: Promise<{ uid: string }> };
  * who has no address. Shown before the button, so the button is not a guess. */
 export async function GET(_request: Request, ctx: Ctx) {
   const { uid } = await ctx.params;
-  return proxy("GET", `/contests/${uid}/participants/send-credentials`);
+  return proxy("GET", `/contests/${encodeURIComponent(uid)}/participants/send-credentials`);
 }
 
 /**
@@ -20,10 +20,10 @@ export async function GET(_request: Request, ctx: Ctx) {
 export async function POST(request: Request, ctx: Ctx) {
   const { uid } = await ctx.params;
   const action = new URL(request.url).searchParams.get("action");
-  if (action === "issue") return proxy("POST", `/contests/${uid}/participants/issue`, {});
+  if (action === "issue") return proxy("POST", `/contests/${encodeURIComponent(uid)}/participants/issue`, {});
   if (action === "send") {
     const body = await readJson(request);
-    return proxy("POST", `/contests/${uid}/participants/send-credentials`, body, 201);
+    return proxy("POST", `/contests/${encodeURIComponent(uid)}/participants/send-credentials`, body, 201);
   }
   return NextResponse.json({ error: "Unknown action." }, { status: 400 });
 }

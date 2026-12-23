@@ -18,7 +18,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
 
   const res = await callAmsApi(
     "POST",
-    `/contests/${uid}/rejudge${query.size ? `?${query}` : ""}`,
+    `/contests/${encodeURIComponent(uid)}/rejudge${query.size ? `?${query}` : ""}`,
     {},
     subject,
   );

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { amsApiUrl } from "@/lib/server/amsApi";
 import { requireSubject } from "@/lib/server/session";
 
 /**
@@ -27,11 +28,13 @@ export async function GET(
     );
 
   const { uid } = await ctx.params;
-  const base = process.env.AMS_API_URL ?? "http://127.0.0.1:8080";
+  const url = amsApiUrl(`/students/${encodeURIComponent(uid)}/photo`);
+  if (!url)
+    return NextResponse.json({ error: "That address is not valid." }, { status: 400 });
 
   let upstream: Response;
   try {
-    upstream = await fetch(`${base}/students/${encodeURIComponent(uid)}/photo`, {
+    upstream = await fetch(url, {
       headers: {
         Authorization: `Bearer ${secret}`,
         "X-Auth-Subject": subject,

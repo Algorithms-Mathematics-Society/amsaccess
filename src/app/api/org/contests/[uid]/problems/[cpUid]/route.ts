@@ -17,7 +17,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const res = await callAmsApi("PATCH", `/contests/${uid}/problems/${cpUid}`, body, subject);
+  const res = await callAmsApi("PATCH", `/contests/${encodeURIComponent(uid)}/problems/${encodeURIComponent(cpUid)}`, body, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return NextResponse.json(res.data);
 }
@@ -29,7 +29,7 @@ export async function DELETE(
   const subject = await requireSubject();
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const { uid, cpUid } = await ctx.params;
-  const res = await callAmsApi("DELETE", `/contests/${uid}/problems/${cpUid}`, null, subject);
+  const res = await callAmsApi("DELETE", `/contests/${encodeURIComponent(uid)}/problems/${encodeURIComponent(cpUid)}`, null, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return NextResponse.json(res.data);
 }

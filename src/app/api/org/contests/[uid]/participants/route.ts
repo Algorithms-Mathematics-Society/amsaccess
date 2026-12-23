@@ -10,7 +10,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ uid: strin
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
   const { uid } = await ctx.params;
-  const res = await callAmsApi("GET", `/contests/${uid}/participants`, null, subject);
+  const res = await callAmsApi("GET", `/contests/${encodeURIComponent(uid)}/participants`, null, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return NextResponse.json(res.data);
 }

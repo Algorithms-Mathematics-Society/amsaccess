@@ -15,7 +15,7 @@ export default async function ContestPage({
   if (!subject) redirect("/contest/join");
 
   const { uid } = await params;
-  const res = await callAmsApi<Contest>("GET", `/contests/${uid}`, null, subject);
+  const res = await callAmsApi<Contest>("GET", `/contests/${encodeURIComponent(uid)}`, null, subject);
   if (res.status === 404) notFound();
   if (!res.ok) {
     // A contest you haven't joined is indistinguishable from one that doesn't
