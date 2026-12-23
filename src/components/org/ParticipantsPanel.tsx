@@ -14,7 +14,6 @@ import {
 import { useContestRead } from "@/lib/client/useContestRead";
 import { useUnsavedCredentials } from "@/lib/client/useUnsavedCredentials";
 import { useOrgSessions } from "@/lib/client/useOrgSessions";
-import { SESSION_LIST_LIMIT } from "@/lib/client/orgSessions";
 import { RowPager, usePagedRows } from "./RowPager";
 import { SessionFreshness } from "./SessionFreshness";
 import { participantEntered } from "@/lib/client/orgEntry";
@@ -171,7 +170,7 @@ function ParticipantsContent({
     entered,
     error: entryError,
     loaded: entryLoaded,
-    complete: entryComplete,
+    cut: entryCut,
     refresh: refreshEntry,
   } = useOrgSessions(contestUid, live);
   const {
@@ -400,8 +399,8 @@ function ParticipantsContent({
       <p className="mb-3 text-xs text-slate-500" role="status">
         Green names have started this contest. Signing in alone does not confirm
         entry.
-        {!entryComplete &&
-          ` The server lists at most ${SESSION_LIST_LIMIT.toLocaleString()} sessions, so some people who entered are not marked.`}
+        {entryCut &&
+          ` ${entryCut}, so some people who entered are not marked.`}
         {!entryLoaded && !entryError && " Checking entry status…"}
         {entryError && (
           <>
@@ -457,7 +456,7 @@ function ParticipantsContent({
             contestUid={contestUid}
             contestTitle={contestTitle}
             entered={entered}
-            entryLoaded={entryLoaded && entryComplete}
+            entryLoaded={entryLoaded && !entryCut}
             rows={roster}
             onChange={load}
             notificationsEnabled={notificationsEnabled}

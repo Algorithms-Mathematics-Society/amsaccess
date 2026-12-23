@@ -20,6 +20,8 @@ export type ApiResult<T = unknown> = {
   data: T;
   requestId: string;
   retryAfter?: string;
+  /** `X-Total-Count`: how many rows a list has in all. Older APIs send none. */
+  total?: string;
 };
 
 const DEFAULT_TIMEOUT_MS = 25_000;
@@ -135,6 +137,7 @@ export async function callAmsApi<T = unknown>(
       data: data as T,
       requestId,
       retryAfter: res.headers.get("Retry-After") ?? undefined,
+      total: res.headers.get("X-Total-Count") ?? undefined,
     };
   } catch (err) {
     // A timeout and a refused connection are different operational problems;
@@ -170,7 +173,7 @@ export async function callAmsApi<T = unknown>(
  * 10,000 candidates the roster, the session list and the scoreboard all pass
  * that, so the lists that grow with the contest are written this way.
  */
-export function streamedJson(data: unknown): Response {
+export function streamedJson(data: unknown, total?: string): Response {
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   const CHUNK = 256 * 1024;
   let at = 0;
@@ -182,8 +185,28 @@ export function streamedJson(data: unknown): Response {
         if (at >= bytes.length) controller.close();
       },
     }),
-    { headers: { "Content-Type": "application/json" } },
+    {
+      headers: {
+        "Content-Type": "application/json",
+        ...(total === undefined ? {} : { "X-Total-Count": total }),
+      },
+    },
   );
+}
+
+/** The named query parameters of a request, as `?a=1&b=2` or nothing. The API
+ *  judges the values, and an older one ignores names it does not know. */
+export function forwardedQuery(
+  request: Request,
+  names: readonly string[],
+): string {
+  const given = new URL(request.url).searchParams;
+  const query = new URLSearchParams();
+  for (const name of names) {
+    const value = given.get(name);
+    if (value) query.set(name, value);
+  }
+  return query.size ? `?${query}` : "";
 }
 
 /** Pass an upstream response straight through to the browser. */

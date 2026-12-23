@@ -9,7 +9,6 @@ import { useOrgReadTask } from "@/lib/client/useOrgReadTask";
 import { entriesLabel, idleLabel } from "@/lib/client/personPanel";
 import { minutesLate } from "@/lib/invigilation-timeline";
 import { gateCheckLabel } from "@/lib/invigilation-words";
-import { SESSION_LIST_LIMIT } from "@/lib/client/orgSessions";
 import {
   ROWS_PER_PAGE,
   RowPager,
@@ -558,8 +557,8 @@ export function InvigilationPanel({
           reading.
           {remoteUnknown &&
             " This server does not send a connected remote desktop to this list; what the app recorded about one is on the person's profile."}
-          {sessions.length === SESSION_LIST_LIMIT &&
-            ` The server lists at most ${SESSION_LIST_LIMIT.toLocaleString()} sessions, longest silent first. Find anyone else in Participants.`}
+          {notifications.sessionsCut &&
+            ` ${notifications.sessionsCut}, longest silent first. Find anyone else in Participants.`}
         </p>
 
         {(sessions.length > ROWS_PER_PAGE || wanted) && (

@@ -110,3 +110,22 @@ test("the console table asks for rows without per-test detail; other callers kee
   assert.deepEqual(await (await GET(new Request("http://x/?limit=200&fields=table"), ctx)).json(), [{ ...row, testcases: [], compile_output: "" }]);
   assert.deepEqual(await (await GET(new Request("http://x/?limit=200"), ctx)).json(), [row]);
 });
+
+test("the session list passes paging on and hands the total back when there is one", async () => {
+  const seen = [];
+  let headers = { "content-type": "application/json", "X-Total-Count": "7000" };
+  const live = load("lib/server/amsApi.ts", {}, {
+    fetch: async (url) => (seen.push(new URL(url)), new Response("[]", { headers })),
+  });
+  const { GET } = load(`${BASE}[uid]/invigilation/route.ts`, {
+    "@/lib/server/session": { requireSubject: async () => "staff" },
+    "@/lib/server/amsApi": live,
+  });
+  const paged = await GET(new Request("http://x/?view=sessions&limit=5000&offset=5000&q=a%26b&order=joined&other=1"), ctx);
+  assert.equal(paged.headers.get("X-Total-Count"), "7000");
+  assert.deepEqual(Object.fromEntries(seen[0].searchParams), { limit: "5000", offset: "5000", q: "a&b", order: "joined" });
+  headers = { "content-type": "application/json" };
+  const old = await GET(new Request("http://x/?view=sessions"), ctx);
+  assert.equal(old.headers.has("X-Total-Count"), false);
+  assert.equal(seen[1].search, "");
+});

@@ -12,7 +12,7 @@ function environment() {
  globalThis.setTimeout=(fn,delay)=>{timers.set(++id,{fn,delay});return id;};
  globalThis.clearTimeout=id=>timers.delete(id);
  globalThis.fetch=(url,options)=>new Promise((resolve,reject)=>calls.push({url,options,resolve,reject}));
- const respond=(index,rows)=>calls[index].resolve({ok:true,json:async()=>rows});
+ const respond=(index,rows,total)=>calls[index].resolve({ok:true,headers:new Headers(total===undefined?{}:{'X-Total-Count':String(total)}),json:async()=>rows});
  const tick=async delay=>{const entries=[...timers].filter(([,v])=>v.delay===delay);for(const [key,value] of entries){timers.delete(key);value.fn();}await flush();};
  return {calls,timers,respond,tick,restore:()=>Object.assign(globalThis,old)};
 }
@@ -148,5 +148,62 @@ test('a list cut at the API limit is marked incomplete',async()=>{
   assert.equal(store.getEntrySnapshot().complete,false);
   const next=store.refresh();env.respond(1,Array.from({length:4999},(_,i)=>row(`u${i}`)));await next;
   assert.equal(store.getEntrySnapshot().complete,true);
+ }finally{stop();await flush();env.restore();}
+});
+
+// How an API with pages answers `order=joined`: a slice, and how many there are.
+const hall=n=>Array.from({length:n},(_,i)=>row(`u${i}`,{idle_seconds:i%100,resume_pending:i===n-1}));
+const param=(call,name)=>new URL(call.url,'http://x').searchParams.get(name);
+
+test('a hall of 12,000 is read in stable pages, whole, with decisions first',async()=>{
+ const env=environment();const store=createOrgSessionStore('one');const stop=store.subscribe(()=>{});const everyone=hall(12000);
+ try {
+  for(let i=0;i<3;i++){
+   assert.equal(env.calls.length,i+1);const call=env.calls[i];
+   assert.deepEqual([param(call,'view'),param(call,'order'),param(call,'limit')],['sessions','joined','5000']);
+   const offset=Number(param(call,'offset')??0);assert.equal(offset,i*5000);
+   env.respond(i,everyone.slice(offset,offset+5000),12000);await flush();
+  }
+  const {rows,entered,complete,cut}=store.getSnapshot();
+  assert.equal(new Set(rows.map(r=>r.uid)).size,12000);assert.equal(entered.size,12000);
+  assert.equal(complete,true);assert.equal(cut,'');
+  assert.equal(rows[0].uid,'session-u11999','waiting for a decision comes first');
+  assert.equal(rows[1].idle_seconds,99);assert.equal(rows.at(-1).idle_seconds,0);
+  assert.equal(env.calls.length,3);
+ }finally{stop();await flush();env.restore();}
+});
+
+test('exactly 5,000 with a total is the whole list; without one it may be cut',async()=>{
+ const env=environment();const store=createOrgSessionStore('one');const stop=store.subscribe(()=>{});
+ try {
+  env.respond(0,hall(5000),5000);await flush();
+  assert.equal(store.getEntrySnapshot().complete,true);assert.equal(env.calls.length,1);
+  const next=store.refresh();env.respond(1,hall(5000));await next;
+  assert.equal(store.getEntrySnapshot().cut,'The server lists at most 5,000 sessions');assert.equal(env.calls.length,2);
+ }finally{stop();await flush();env.restore();}
+});
+
+test('people who could not be read are said to be missing',async()=>{
+ const env=environment();const store=createOrgSessionStore('one');const stop=store.subscribe(()=>{});const everyone=hall(6000);
+ try {
+  // An older server behind the same address ignores the offset.
+  env.respond(0,everyone.slice(0,5000),6000);await flush();env.respond(1,everyone.slice(0,5000));await flush();
+  assert.equal(store.getEntrySnapshot().complete,false);
+  assert.equal(store.getEntrySnapshot().cut,'Only 5,000 of 6,000 sessions could be read just now');
+  // A session removed between two pages moves somebody past the offset.
+  let next=store.refresh();env.respond(2,everyone.slice(0,5000),6000);await flush();env.respond(3,everyone.slice(5001),5999);await next;
+  assert.equal(store.getEntrySnapshot().cut,'Only 5,999 of 6,000 sessions could be read just now');
+  // A failed second page keeps the last list and says the read failed.
+  const before=store.getSnapshot().rows;
+  next=store.refresh();env.respond(4,everyone.slice(0,5000),6000);await flush();env.calls[5].reject(new Error('offline'));await assert.rejects(next);
+  assert.equal(store.getSnapshot().rows,before);assert.match(store.getSnapshot().error,/refresh/);
+ }finally{stop();await flush();env.restore();}
+});
+
+test('somebody who joins between two pages is included',async()=>{
+ const env=environment();const store=createOrgSessionStore('one');const stop=store.subscribe(()=>{});const everyone=hall(5002);
+ try {
+  env.respond(0,everyone.slice(0,5000),5001);await flush();env.respond(1,everyone.slice(5000),5002);await flush();
+  assert.equal(store.getSnapshot().rows.length,5002);assert.equal(store.getSnapshot().complete,true);
  }finally{stop();await flush();env.restore();}
 });

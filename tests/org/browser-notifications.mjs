@@ -251,7 +251,8 @@ try {
   // Parent and invigilation panel consume a single shared feed.
   for (const view of ["resume-requests", "incidents", "sessions"])
     assert.equal(
-      calls.filter((c) => c.query === `?view=${view}`).length,
+      calls.filter((c) => new URLSearchParams(c.query).get("view") === view)
+        .length,
       1,
       view + " should be fetched once on mount",
     );

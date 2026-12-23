@@ -17,6 +17,8 @@ export type { OrgNotification } from "./orgNotifications";
 type Snapshot = {
   items: OrgNotification[];
   raw: NotificationRaw;
+  /** Says that `raw.sessions` is only part of the room. Empty when it is all. */
+  sessionsCut: string;
   loading: boolean;
   updatedAt: number | null;
   errors: string[];
@@ -26,6 +28,7 @@ type Snapshot = {
 const empty = (): Snapshot => ({
   items: [],
   raw: { resumes: [], incidents: [], sessions: [] },
+  sessionsCut: "",
   loading: true,
   updatedAt: null,
   errors: [],
@@ -220,6 +223,7 @@ function createStore(contestUid: string) {
     const errors = [...failures.values()];
     publish({
       raw,
+      sessionsCut: source.cut,
       loading: loaded.size < streams.length,
       errors:
         errors.length === snapshot.errors.length &&
