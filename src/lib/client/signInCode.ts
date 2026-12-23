@@ -20,7 +20,7 @@ export function parseSignInCode(
 ): SignInCode | null {
   if (!data || typeof data !== "object") return null;
   const { code, expires_at } = data as { code?: unknown; expires_at?: unknown };
-  if (typeof code !== "string" || !/^\d{6}$/.test(code)) return null;
+  if (typeof code !== "string" || !/^\d+$/.test(code)) return null;
   const expires = typeof expires_at === "string" ? Date.parse(expires_at) : NaN;
   if (Number.isNaN(expires)) return null;
   const server = Date.parse(serverDate ?? "");
@@ -29,6 +29,12 @@ export function parseSignInCode(
     code,
     deadline: now + Math.min(lifetime, SIGN_IN_CODE_MINUTES * 60_000),
   };
+}
+
+/** Two halves, easier to read out: "12345 67890". The API decides the length. */
+export function codeGroups(code: string): [string, string] {
+  const half = Math.ceil(code.length / 2);
+  return [code.slice(0, half), code.slice(half)];
 }
 
 /** `status` is 0 when no answer arrived at all. */

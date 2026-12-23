@@ -6,6 +6,7 @@ import { Modal } from "@/components/Modal";
 import { reportOrgResponse } from "@/lib/client/orgPolling";
 import {
   SIGN_IN_CODE_MINUTES,
+  codeGroups,
   parseSignInCode,
   signInCodeProblem,
   timeLeft,
@@ -170,14 +171,15 @@ export function SignInCodeDialog({
           {step.name === "code" && (
             <>
               <div className="rounded-xl bg-slate-950 px-4 py-5 text-center text-white">
-                {/* Spaced with CSS, so selecting it still gives six plain digits. */}
+                {/* Spaced with CSS, so selecting it still gives plain digits. */}
                 <p
                   data-testid="sign-in-code"
-                  className="select-all whitespace-nowrap font-mono text-4xl font-semibold tabular-nums tracking-[0.12em] sm:text-5xl"
+                  className="select-all font-mono text-[30px] font-semibold leading-tight tabular-nums tracking-[0.05em] selection:bg-white selection:text-slate-950 sm:text-[40px]"
                 >
-                  <span>{step.issued.code.slice(0, 3)}</span>
+                  <span>{codeGroups(step.issued.code)[0]}</span>
+                  <wbr />
                   <span className="ml-[0.3em]">
-                    {step.issued.code.slice(3)}
+                    {codeGroups(step.issued.code)[1]}
                   </span>
                 </p>
                 <p className="mt-3 text-sm text-slate-300">

@@ -91,13 +91,16 @@ try {
     assert.equal(posts.length, 0, "Nothing is created before the check");
     await shot("check");
 
-    state.answer = issue("048213");
+    state.answer = issue("0482135796");
     // Two clicks in one turn must not create two codes.
     await create().evaluate((button) => { button.click(); button.click(); });
     await code.waitFor();
     assert.deepEqual(posts, ["/api/org/contests/a/participants/candidate-1/sign-in-code"]);
-    assert.equal(await code.textContent(), "048213");
+    assert.equal(await code.textContent(), "0482135796");
     assert.ok(parseFloat(await code.evaluate((el) => getComputedStyle(el).fontSize)) >= 36, "Large");
+    assert.deepEqual(await code.locator("span").allTextContents(), ["04821", "35796"], "Two groups");
+    const copied = await code.evaluate((el) => { getSelection().selectAllChildren(el); return getSelection().toString(); });
+    assert.equal(copied, "0482135796", "Copies without the space");
     const shown = await dialog.innerText();
     assert.match(shown, /Expires in\s+1[45]:\d\d/);
     assert.match(shown, /First type their own email address/);
@@ -108,8 +111,8 @@ try {
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
     const left = await page.evaluate(() => [document.documentElement.outerHTML, location.href, JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage })].join("\n"));
-    assert.doesNotMatch(left, /048213/, "Closing clears the code");
-    assert.doesNotMatch(consoleText.join("\n"), /048213/, "Never logged");
+    assert.doesNotMatch(left, /0482135796/, "Closing clears the code");
+    assert.doesNotMatch(consoleText.join("\n"), /0482135796/, "Never logged");
     await open(1);
     await create().waitFor();
     assert.equal(await code.count(), 0, "Reopening starts at the check");
@@ -117,24 +120,24 @@ try {
   });
 
   await scenario("an expired code leaves the screen and can be replaced", desktop, async ({ state, posts, dialog, code, open, create }) => {
-    state.answer = issue("111222", 2500);
+    state.answer = issue("1112223334", 2500);
     await open(1);
     await create().click();
     await code.waitFor();
     await dialog.getByText(/has expired/).waitFor();
     assert.equal(await code.count(), 0);
-    assert.doesNotMatch(await dialog.innerHTML(), /111/);
-    state.answer = issue("333444");
+    assert.doesNotMatch(await dialog.innerHTML(), /11122/);
+    state.answer = issue("3334445556");
     await dialog.getByRole("button", { name: "Create a new code" }).click();
     await code.waitFor();
-    assert.equal(await code.textContent(), "333444");
+    assert.equal(await code.textContent(), "3334445556");
     assert.equal(posts.length, 2);
   });
 
   await scenario("a wrong laptop clock does not hide a good code", desktop, async ({ state, dialog, code, open, create }) => {
     const hoursAgo = Date.now() - 3 * 3600_000;
     state.answer = (respond) => respond(
-      { code: "555666", expires_at: new Date(hoursAgo + 15 * 60_000).toISOString() }, 201,
+      { code: "5556667778", expires_at: new Date(hoursAgo + 15 * 60_000).toISOString() }, 201,
       { Date: new Date(hoursAgo).toUTCString() },
     );
     await open(1);
@@ -167,7 +170,7 @@ try {
     state.answer = (respond) => respond({ error: "check the conversation" }, 504);
     await dialog.getByRole("button", { name: "Try again" }).click();
     await dialog.getByText(/No code came back/).waitFor();
-    state.answer = issue("777888");
+    state.answer = issue("7778889990");
     await dialog.getByRole("button", { name: "Try again" }).click();
     await code.waitFor();
   });
@@ -184,7 +187,7 @@ try {
     await open(1);
     await fits("check");
     await shot("phone-check");
-    state.answer = issue("909090");
+    state.answer = issue("9090909090");
     await create().click();
     await code.waitFor();
     await fits("code");

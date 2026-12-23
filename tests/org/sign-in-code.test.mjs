@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 import {
+  codeGroups,
   parseSignInCode,
   signInCodeProblem,
   timeLeft,
@@ -59,7 +60,7 @@ function route(upstream, subject = "staff") {
     });
   return { calls, send };
 }
-const issued = { code: "048213", expires_at: "2026-12-23T10:15:00Z" };
+const issued = { code: "0482135796", expires_at: "2026-12-23T10:15:00Z" };
 
 test("the route passes one POST through as the signed-in person and is never stored", async () => {
   const { calls, send } = route(() => Response.json(issued, { status: 201 }));
@@ -102,7 +103,7 @@ test("a code counts down on the server's clock, not the laptop's", () => {
   const server = "Wed, 23 Dec 2026 10:00:00 GMT";
   const fast = Date.parse("2026-12-23T13:00:00Z");
   assert.deepEqual(parseSignInCode(issued, server, fast), {
-    code: "048213",
+    code: "0482135796",
     deadline: fast + 15 * 60_000,
   });
   // No usable Date header: the laptop's clock is all there is.
@@ -116,8 +117,8 @@ test("a code counts down on the server's clock, not the laptop's", () => {
 
 test("an answer without a usable code is not shown as one", () => {
   for (const data of [
-    null, {}, "048213",
-    { ...issued, code: 48213 }, { ...issued, code: "48213" },
+    null, {}, "0482135796",
+    { ...issued, code: 482135796 }, { ...issued, code: "" }, { ...issued, code: "04821 35796" },
     { code: issued.code }, { ...issued, expires_at: "soon" },
   ])
     assert.equal(parseSignInCode(data, null, 0), null);
@@ -151,4 +152,13 @@ test("signed in counts active logins only, so X never passes Y", () => {
     { active: 2, signedIn: 1 },
   );
   assert.deepEqual(signedInCount([]), { active: 0, signedIn: 0 });
+});
+
+test("a code of any length reads as two groups and loses no digit", () => {
+  assert.deepEqual(codeGroups("1234567890"), ["12345", "67890"]);
+  assert.deepEqual(codeGroups("12345678"), ["1234", "5678"]);
+  for (const code of ["0123456", "123456789012"]) {
+    assert.equal(codeGroups(code).join(""), code);
+    assert.equal(parseSignInCode({ ...issued, code }, null, 0).code, code);
+  }
 });
