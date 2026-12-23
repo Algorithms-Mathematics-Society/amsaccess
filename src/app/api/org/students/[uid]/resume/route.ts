@@ -9,7 +9,7 @@ export async function GET(_r: Request, ctx: { params: Promise<{ uid: string }> }
   const subject = await requireSubject();
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const { uid } = await ctx.params;
-  const res = await callAmsApi("GET", `/students/${uid}/resume`, null, subject);
+  const res = await callAmsApi("GET", `/students/${encodeURIComponent(uid)}/resume`, null, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return NextResponse.json(res.data);
 }
@@ -34,7 +34,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
     return NextResponse.json({ error: "Resume is larger than 8 MB." }, { status: 413 });
   }
 
-  const res = await uploadToAmsApi(`/students/${uid}/resume`, form, subject);
+  const res = await uploadToAmsApi(`/students/${encodeURIComponent(uid)}/resume`, form, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return NextResponse.json(res.data);
 }

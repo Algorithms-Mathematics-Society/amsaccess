@@ -13,7 +13,7 @@ export async function POST(
   const { uid, versionUid } = await ctx.params;
   const res = await callAmsApi(
     "POST",
-    `/problems/${uid}/versions/${versionUid}/rebuild`,
+    `/problems/${encodeURIComponent(uid)}/versions/${encodeURIComponent(versionUid)}/rebuild`,
     null,
     subject,
   );

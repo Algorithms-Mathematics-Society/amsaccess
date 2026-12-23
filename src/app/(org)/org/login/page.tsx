@@ -18,6 +18,7 @@ import { MarketingFooter } from "@/components/MarketingFooter";
 import { OrgAstryxTheme } from "@/components/org/OrgAstryxTheme";
 import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import { apiFetch } from "@/lib/client/apiClient";
+import { returnPath } from "@/lib/client/returnPath";
 import styles from "./login.module.css";
 
 const workspaceSteps = [
@@ -47,7 +48,6 @@ export default function OrgLoginPage() {
 
       // `next` lets a redirect-to-login return you where you were.
       const params = new URLSearchParams(window.location.search);
-      const next = params.get("next");
       // Opened from the expiry notice: leave the original tab's state alone; it
       // checks the account itself and resets only if a different one signed in.
       if (params.get("reauth") === "1") {
@@ -55,7 +55,7 @@ export default function OrgLoginPage() {
       } else {
         clearApiCache();
       }
-      router.push(next && next.startsWith("/") ? next : "/org/dashboard");
+      router.push(returnPath(params.get("next"), "/org/dashboard"));
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign in failed.");

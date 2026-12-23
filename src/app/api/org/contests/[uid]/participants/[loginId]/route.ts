@@ -32,7 +32,7 @@ export async function POST(
 
   const res = await callAmsApi(
     "POST",
-    `/contests/${uid}/participants/${encodeURIComponent(loginId)}/${action}`,
+    `/contests/${encodeURIComponent(uid)}/participants/${encodeURIComponent(loginId)}/${action}`,
     body,
     subject,
   );

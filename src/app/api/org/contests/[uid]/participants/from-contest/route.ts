@@ -21,7 +21,7 @@ export async function POST(
 
   const res = await callAmsApi(
     "POST",
-    `/contests/${uid}/participants/from-contest`,
+    `/contests/${encodeURIComponent(uid)}/participants/from-contest`,
     { source_contest_uid: body.source_contest_uid },
     subject,
   );

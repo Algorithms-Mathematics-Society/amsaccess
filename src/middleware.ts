@@ -38,10 +38,12 @@ function noStore(response: NextResponse) {
 async function verifyAmsAdminToken(token: string): Promise<boolean> {
   const user = process.env.AMSADMIN_USER ?? "";
   const pass = process.env.AMSADMIN_PASSWORD ?? "";
-  // Mirror the secret resolution order in amsAdmin.ts
-  const secret = process.env.AMSADMIN_SESSION_SECRET ?? process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? pass;
-
-  if (!user || !pass || !secret || !token) return false;
+  if (!user.trim() || !pass.trim() || !token) return false;
+  // Mirror the secret resolution order in amsAdmin.ts: a blank one is unset.
+  const secret =
+    [process.env.AMSADMIN_SESSION_SECRET, process.env.AUTH_SECRET, process.env.NEXTAUTH_SECRET].find((value) =>
+      value?.trim(),
+    ) ?? pass;
 
   // Token format: base64url(payload_json).base64url(hmac_sha256)
   const dot = token.indexOf(".");
@@ -110,8 +112,25 @@ function isSessionCookieExpired(cookie: string): boolean {
   return expiresAt * 1000 < Date.now();
 }
 
+// A route parameter is one name. One that decodes to a separator, a query, a
+// fragment, a control character or a dot segment is not, and no real caller
+// sends it: uids, login ids, handles, template names and asset hashes hold
+// none of these. `(?:25)*` covers a value that was encoded more than once.
+const NOT_ONE_NAME =
+  /%(?:25)*(?:2f|5c|3f|23|[01][0-9a-f]|7f)|(?:^|\/)(?:\.|%(?:25)*2e){1,2}(?=\/|$)/i;
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // First, so an API path is never given the page headers or the org host's
+  // rewrite below. The guard in lib/server/amsApi.ts is the one that must
+  // hold; this stops the same request before any handler sees it.
+  if (pathname.startsWith("/api/")) {
+    return NOT_ONE_NAME.test(pathname)
+      ? noStore(NextResponse.json({ error: "That address is not valid." }, { status: 400 }))
+      : NextResponse.next();
+  }
+
   const hostname = request.headers.get("host") ?? "";
 
   // Keep the public website at the apex/www hosts. The app host opens the
@@ -188,5 +207,8 @@ export const config = {
     "/org/:path*",
     "/amsadmin/:path*",
     "/firms/:path*",
+    // Only API paths holding an encoded character. Matching all of /api would
+    // put a request body limit in front of the package uploads.
+    "/api/:path(.*%.*)",
   ],
 };

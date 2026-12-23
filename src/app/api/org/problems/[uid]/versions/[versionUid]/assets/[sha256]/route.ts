@@ -14,7 +14,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
   return binaryFromAmsApi(
-    `/problems/${encodeURIComponent(uid)}/versions/${encodeURIComponent(versionUid)}/assets/${sha256}`,
+    `/problems/${encodeURIComponent(uid)}/versions/${encodeURIComponent(versionUid)}/assets/${encodeURIComponent(sha256)}`,
     subject,
   );
 }
