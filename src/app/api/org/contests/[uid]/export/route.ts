@@ -17,5 +17,5 @@ export async function GET(request: Request, ctx: { params: Promise<{ uid: string
   const file = KINDS[kind];
   if (!file) return NextResponse.json({ error: "Unknown export." }, { status: 400 });
 
-  return downloadFromAmsApi(`/contests/${uid}/${file}`, subject, file);
+  return downloadFromAmsApi(`/contests/${encodeURIComponent(uid)}/${file}`, subject, file);
 }

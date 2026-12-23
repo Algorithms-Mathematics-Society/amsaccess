@@ -13,20 +13,20 @@ async function safeName(ctx: Ctx): Promise<string | null> {
 export async function GET(_request: Request, ctx: Ctx) {
   const name = await safeName(ctx);
   if (!name) return NextResponse.json({ error: "Bad template name." }, { status: 400 });
-  return proxy("GET", `/mail/templates/${name}`);
+  return proxy("GET", `/mail/templates/${encodeURIComponent(name)}`);
 }
 
 export async function PUT(request: Request, ctx: Ctx) {
   const name = await safeName(ctx);
   if (!name) return NextResponse.json({ error: "Bad template name." }, { status: 400 });
   const body = await readJson(request);
-  return proxy("PUT", `/mail/templates/${name}`, { ...body, name });
+  return proxy("PUT", `/mail/templates/${encodeURIComponent(name)}`, { ...body, name });
 }
 
 export async function DELETE(_request: Request, ctx: Ctx) {
   const name = await safeName(ctx);
   if (!name) return NextResponse.json({ error: "Bad template name." }, { status: 400 });
-  return proxy("DELETE", `/mail/templates/${name}`);
+  return proxy("DELETE", `/mail/templates/${encodeURIComponent(name)}`);
 }
 
 /** `?action=preview` — render with sample data plus whatever is posted. */
@@ -36,5 +36,5 @@ export async function POST(request: Request, ctx: Ctx) {
   const action = new URL(request.url).searchParams.get("action");
   if (action !== "preview") return NextResponse.json({ error: "Unknown action." }, { status: 400 });
   const body = await readJson(request);
-  return proxy("POST", `/mail/templates/${name}/preview`, { data: body.data ?? {} });
+  return proxy("POST", `/mail/templates/${encodeURIComponent(name)}/preview`, { data: body.data ?? {} });
 }

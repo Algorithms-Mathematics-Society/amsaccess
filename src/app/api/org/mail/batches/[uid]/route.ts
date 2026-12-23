@@ -10,7 +10,7 @@ export async function GET(_request: Request, ctx: Ctx) {
   const subject = await requireSubject();
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   // Every message of the send, so it grows with the roster.
-  const res = await callAmsApi("GET", `/mail/batches/${uid}`, null, subject);
+  const res = await callAmsApi("GET", `/mail/batches/${encodeURIComponent(uid)}`, null, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return streamedJson(res.data);
 }
@@ -20,5 +20,5 @@ export async function POST(request: Request, ctx: Ctx) {
   const { uid } = await ctx.params;
   const action = new URL(request.url).searchParams.get("action");
   if (action !== "retry-failed") return NextResponse.json({ error: "Unknown action." }, { status: 400 });
-  return proxy("POST", `/mail/batches/${uid}/retry-failed`, {});
+  return proxy("POST", `/mail/batches/${encodeURIComponent(uid)}/retry-failed`, {});
 }

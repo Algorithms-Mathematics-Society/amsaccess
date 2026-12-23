@@ -6,5 +6,5 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
   const { uid } = await ctx.params;
   const action = new URL(request.url).searchParams.get("action");
   if (action !== "retry") return NextResponse.json({ error: "Unknown action." }, { status: 400 });
-  return proxy("POST", `/mail/messages/${uid}/retry`, {});
+  return proxy("POST", `/mail/messages/${encodeURIComponent(uid)}/retry`, {});
 }

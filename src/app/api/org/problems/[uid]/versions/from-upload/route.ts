@@ -18,7 +18,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
   }
   const res = await callAmsApi(
     "POST",
-    `/problems/${uid}/versions/from-upload`,
+    `/problems/${encodeURIComponent(uid)}/versions/from-upload`,
     { key: body.key },
     subject,
     115_000,

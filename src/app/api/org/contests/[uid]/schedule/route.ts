@@ -15,7 +15,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const res = await callAmsApi("POST", `/contests/${uid}/schedule`, body, subject);
+  const res = await callAmsApi("POST", `/contests/${encodeURIComponent(uid)}/schedule`, body, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return NextResponse.json(res.data);
 }

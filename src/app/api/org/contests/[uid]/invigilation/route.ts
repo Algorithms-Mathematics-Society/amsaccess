@@ -34,7 +34,7 @@ export async function GET(
 
   const res = await callAmsApi(
     "GET",
-    `/contests/${uid}/invigilation/${view}`,
+    `/contests/${encodeURIComponent(uid)}/invigilation/${view}`,
     null,
     subject,
   );
@@ -81,18 +81,18 @@ export async function POST(
         { status: 400 },
       );
     }
-    path = `/contests/${uid}/invigilation/overrides`;
+    path = `/contests/${encodeURIComponent(uid)}/invigilation/overrides`;
   } else if (action === "revoke-override" && target) {
-    path = `/contests/${uid}/invigilation/overrides/${encodeURIComponent(target)}/revoke`;
+    path = `/contests/${encodeURIComponent(uid)}/invigilation/overrides/${encodeURIComponent(target)}/revoke`;
   } else if (action === "resolve-incident" && target) {
-    path = `/contests/${uid}/invigilation/incidents/${encodeURIComponent(target)}/resolve`;
+    path = `/contests/${encodeURIComponent(uid)}/invigilation/incidents/${encodeURIComponent(target)}/resolve`;
   } else if (action === "approve-resume" && target) {
     // Adds no authority of its own. Approval only issues a grant; the
     // candidate still goes through `resume-consume`, which refuses a session
     // that is already submitted or terminated.
-    path = `/contests/${uid}/invigilation/resume-requests/${encodeURIComponent(target)}/approve`;
+    path = `/contests/${encodeURIComponent(uid)}/invigilation/resume-requests/${encodeURIComponent(target)}/approve`;
   } else if (action === "reject-resume" && target) {
-    path = `/contests/${uid}/invigilation/resume-requests/${encodeURIComponent(target)}/reject`;
+    path = `/contests/${encodeURIComponent(uid)}/invigilation/resume-requests/${encodeURIComponent(target)}/reject`;
   } else {
     return NextResponse.json({ error: "Unknown action." }, { status: 400 });
   }

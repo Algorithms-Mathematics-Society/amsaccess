@@ -16,7 +16,7 @@ export async function GET(
   const { uid, versionUid } = await ctx.params;
   const res = await callAmsApi(
     "GET",
-    `/problems/${uid}/versions/${versionUid}/preview`,
+    `/problems/${encodeURIComponent(uid)}/versions/${encodeURIComponent(versionUid)}/preview`,
     null,
     subject,
   );

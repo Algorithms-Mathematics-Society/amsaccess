@@ -9,7 +9,7 @@ export async function DELETE(
   const subject = await requireSubject();
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const { uid, versionUid } = await ctx.params;
-  const res = await callAmsApi("DELETE", `/problems/${uid}/versions/${versionUid}`, null, subject);
+  const res = await callAmsApi("DELETE", `/problems/${encodeURIComponent(uid)}/versions/${encodeURIComponent(versionUid)}`, null, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return new NextResponse(null, { status: 204 });
 }

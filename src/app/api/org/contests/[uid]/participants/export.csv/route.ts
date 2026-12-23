@@ -11,5 +11,5 @@ export async function GET(_request: Request, ctx: { params: Promise<{ uid: strin
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
   const { uid } = await ctx.params;
-  return downloadFromAmsApi(`/contests/${uid}/participants/export.csv`, subject, "roster.csv");
+  return downloadFromAmsApi(`/contests/${encodeURIComponent(uid)}/participants/export.csv`, subject, "roster.csv");
 }

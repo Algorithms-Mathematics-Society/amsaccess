@@ -48,7 +48,7 @@ async function handle(request: Request, ctx: Context) {
   }
   const response = await proxyToAmsApi(
     request.method,
-    `/org/support${path.length ? "/" + path.join("/") : ""}${query.size ? "?" + query : ""}`,
+    `/org/support${path.length ? "/" + path.map(encodeURIComponent).join("/") : ""}${query.size ? "?" + query : ""}`,
     body,
     subject,
     { signal: request.signal, timeoutMs: 10000 },

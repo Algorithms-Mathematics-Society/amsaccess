@@ -28,6 +28,51 @@ function baseUrl(): string {
   return process.env.AMS_API_URL ?? "http://127.0.0.1:8080";
 }
 
+const BAD_ADDRESS = "That address is not valid.";
+
+/**
+ * The full address of an ams-api path, or null when the path is not safe to
+ * send.
+ *
+ * Every request made here carries this site's own credential, so the address
+ * must be exactly the one the route wrote. `fetch` resolves dot segments and
+ * turns a backslash into a slash, and a stray `?` or `#` ends the path early,
+ * so a value that was not encoded could turn one route's call into another's.
+ * Anything that would not arrive as written is refused.
+ *
+ * This is the backstop. A route still wraps each value it puts in a path in
+ * `encodeURIComponent`: only the route knows where one name ends. No ams-api
+ * path parameter accepts a slash, so refusing an encoded one loses nothing.
+ */
+export function amsApiUrl(path: string): string | null {
+  // Only characters an encoded address is made of, one leading slash per
+  // segment, and at most one query with no path inside it.
+  if (
+    !/^(?:\/[\w.~!$&'()*+,;=:@%-]+)+(?:\?[\w.~!$&'()*+,;=:@%-]*)?$/.test(path)
+  )
+    return null;
+  for (const segment of path.split("?")[0].slice(1).split("/")) {
+    let name: string;
+    try {
+      name = decodeURIComponent(segment);
+    } catch {
+      return null;
+    }
+    if (/^\.\.?$|[/\\\u0000-\u001f\u007f]/.test(name)) return null;
+  }
+  return `${baseUrl()}${path}`;
+}
+
+/** What a caller gets back for a path that was refused, and never sent. */
+function refusedAddress<T>(requestId: string): ApiResult<T> {
+  return {
+    ok: false,
+    status: 400,
+    data: { error: BAD_ADDRESS, code: "BAD_ADDRESS" } as T,
+    requestId,
+  };
+}
+
 export async function callAmsApi<T = unknown>(
   method: string,
   path: string,
@@ -50,6 +95,8 @@ export async function callAmsApi<T = unknown>(
       requestId,
     };
   }
+  const url = amsApiUrl(path);
+  if (!url) return refusedAddress<T>(requestId);
 
   const headers: Record<string, string> = {
     Authorization: `Bearer ${secret}`,
@@ -66,7 +113,7 @@ export async function callAmsApi<T = unknown>(
 
   let receivedHeaders = false;
   try {
-    const res = await fetch(`${baseUrl()}${path}`, {
+    const res = await fetch(url, {
       method,
       headers,
       signal: controller.signal,
@@ -252,6 +299,8 @@ export async function uploadToAmsApi<T = unknown>(
       requestId,
     };
   }
+  const url = amsApiUrl(path);
+  if (!url) return refusedAddress<T>(requestId);
 
   const headers: Record<string, string> = {
     Authorization: `Bearer ${secret}`,
@@ -264,7 +313,7 @@ export async function uploadToAmsApi<T = unknown>(
 
   let res: Response;
   try {
-    res = await fetch(`${baseUrl()}${path}`, {
+    res = await fetch(url, {
       method: "POST",
       headers,
       body: form,
@@ -317,6 +366,8 @@ export async function downloadFromAmsApi(
       { status: 503 },
     );
   }
+  const url = amsApiUrl(path);
+  if (!url) return NextResponse.json({ error: BAD_ADDRESS }, { status: 400 });
 
   const headers: Record<string, string> = {
     Authorization: `Bearer ${secret}`,
@@ -329,7 +380,7 @@ export async function downloadFromAmsApi(
 
   let res: Response;
   try {
-    res = await fetch(`${baseUrl()}${path}`, {
+    res = await fetch(url, {
       headers,
       signal: controller.signal,
       cache: "no-store",
@@ -385,6 +436,8 @@ export async function binaryFromAmsApi(
   if (!secret) {
     return NextResponse.json({ error: "Server is not configured." }, { status: 503 });
   }
+  const url = amsApiUrl(path);
+  if (!url) return NextResponse.json({ error: BAD_ADDRESS }, { status: 400 });
   const headers: Record<string, string> = {
     Authorization: `Bearer ${secret}`,
     "X-Request-ID": crypto.randomUUID(),
@@ -393,7 +446,7 @@ export async function binaryFromAmsApi(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${baseUrl()}${path}`, {
+    const res = await fetch(url, {
       headers,
       signal: controller.signal,
       cache: "no-store",

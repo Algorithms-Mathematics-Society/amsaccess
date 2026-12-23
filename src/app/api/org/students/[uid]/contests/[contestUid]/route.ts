@@ -11,7 +11,7 @@ export async function POST(
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
   const { uid, contestUid } = await ctx.params;
-  const res = await callAmsApi("POST", `/students/${uid}/contests/${contestUid}`, {}, subject);
+  const res = await callAmsApi("POST", `/students/${encodeURIComponent(uid)}/contests/${encodeURIComponent(contestUid)}`, {}, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return NextResponse.json(res.data);
 }

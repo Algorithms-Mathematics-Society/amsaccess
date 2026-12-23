@@ -41,7 +41,7 @@ async function handle(request: Request, context: Context) {
     form.set("input", file);
     return reply(
       await uploadToAmsApi(
-        `/contests/${uid}/team-round/benchmark-input`,
+        `/contests/${encodeURIComponent(uid)}/team-round/benchmark-input`,
         form,
         subject,
       ),
@@ -71,7 +71,7 @@ async function handle(request: Request, context: Context) {
   return reply(
     await callAmsApi(
       request.method,
-      `/contests/${uid}/team-round${suffix}`,
+      `/contests/${encodeURIComponent(uid)}/team-round${suffix}`,
       body,
       subject,
       25000,

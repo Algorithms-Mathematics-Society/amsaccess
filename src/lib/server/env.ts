@@ -28,6 +28,14 @@ function isHttpUrl(value: string | undefined) {
   }
 }
 
+/** The first of these settings that holds something, exactly as written, or "".
+ *
+ *  A setting that is present but blank is the unset case. `??` alone takes ""
+ *  as a value, and a cookie signed under an empty key is one anybody can make. */
+export function firstSetting(...values: (string | undefined)[]): string {
+  return values.find((value) => value?.trim()) ?? "";
+}
+
 export function getEnvStatus() {
   const missing = REQUIRED_ENV.filter((key) => !process.env[key]);
   const degraded = RECOMMENDED_ENV.filter((key) => !process.env[key]);

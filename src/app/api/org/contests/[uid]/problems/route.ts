@@ -29,7 +29,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
 
   const res = await callAmsApi(
     "POST",
-    `/contests/${uid}/problems`,
+    `/contests/${encodeURIComponent(uid)}/problems`,
     {
       problem_version_uid: body.problem_version_uid,
       label,

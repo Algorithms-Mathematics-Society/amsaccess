@@ -8,7 +8,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ uid: strin
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
   const { uid } = await ctx.params;
-  const res = await callAmsApi("GET", `/contests/${uid}`, null, subject);
+  const res = await callAmsApi("GET", `/contests/${encodeURIComponent(uid)}`, null, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return NextResponse.json(res.data);
 }
@@ -50,7 +50,7 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ uid: stri
       freezeProblem(body.freeze_minutes_before_end));
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
-  const res = await callAmsApi("PATCH", `/contests/${uid}`, body, subject);
+  const res = await callAmsApi("PATCH", `/contests/${encodeURIComponent(uid)}`, body, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return NextResponse.json(res.data);
 }
@@ -69,7 +69,7 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ uid: str
 
   const { uid } = await ctx.params;
   const purge = new URL(request.url).searchParams.get("purge") === "1";
-  const path = `/contests/${uid}${purge ? "?purge=true" : ""}`;
+  const path = `/contests/${encodeURIComponent(uid)}${purge ? "?purge=true" : ""}`;
 
   const res = await callAmsApi("DELETE", path, null, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });

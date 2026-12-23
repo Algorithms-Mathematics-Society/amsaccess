@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
+import { firstSetting } from "@/lib/server/env";
 
 const COOKIE_NAME = "ams_admin_session";
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
@@ -13,12 +14,18 @@ type AdminConfig = {
 function adminConfig(): AdminConfig | null {
   const user = process.env.AMSADMIN_USER ?? "";
   const pass = process.env.AMSADMIN_PASSWORD ?? "";
-  if (!user || !pass) return null;
+  if (!user.trim() || !pass.trim()) return null;
 
   return {
     user,
     pass,
-    secret: process.env.AMSADMIN_SESSION_SECRET ?? process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? pass,
+    // Mirrored in src/middleware.ts.
+    secret: firstSetting(
+      process.env.AMSADMIN_SESSION_SECRET,
+      process.env.AUTH_SECRET,
+      process.env.NEXTAUTH_SECRET,
+      pass,
+    ),
   };
 }
 

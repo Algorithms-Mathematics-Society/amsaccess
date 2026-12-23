@@ -13,7 +13,7 @@ export async function GET(
   const { uid } = await ctx.params;
   const res = await callAmsApi(
     "GET",
-    `/contests/${uid}/analytics`,
+    `/contests/${encodeURIComponent(uid)}/analytics`,
     null,
     subject,
   );

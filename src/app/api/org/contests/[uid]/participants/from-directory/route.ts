@@ -24,7 +24,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
 
   const res = await callAmsApi(
     "POST",
-    `/contests/${uid}/participants/from-directory`,
+    `/contests/${encodeURIComponent(uid)}/participants/from-directory`,
     { student_uids, emails },
     subject,
   );
