@@ -91,7 +91,69 @@ test("a dark room flickers into one row, not 180", () => {
   );
   assert.equal(toRead.length, 1);
   assert.equal(toRead[0].entries, 181);
+  assert.equal(toRead[0].title, "No face in the picture, 181 times");
+  assert.equal(toRead[0].seconds, null);
   assert.match(toRead[0].honest, /scratch paper/);
+});
+
+test("two absences are two times, never a length nobody measured", () => {
+  // App 6.0.1 writes once per absence, after 15 s, and never says it ended.
+  // The second one may have lasted 40 minutes.
+  const { toRead, notes } = sitting([
+    flag(600, "face_missing", "presence check: 0 face(s) over 3 samples", true),
+    flag(620, "face_missing", "presence check: 0 face(s) over 3 samples", true),
+  ]);
+  assert.deepEqual(notes, []);
+  assert.equal(toRead[0].title, "No face in the picture, 2 times");
+  assert.equal(toRead[0].seconds, null);
+  assert.match(toRead[0].extra, /did not say how long/);
+  assert.equal(toRead[0].pictures.length, 2);
+});
+
+test("the time between two uploads is not the length of an absence", () => {
+  for (const kind of [
+    "focus_loss",
+    "workstation_locked",
+    "multiple_faces",
+    "screen_share_detected",
+    "clipboard_paste",
+    "a_new_kind",
+  ]) {
+    const { toRead, notes } = sitting([
+      flag(100, kind, "x", false, { severity: "warning" }),
+      flag(105, kind, "x", false, { severity: "warning" }),
+    ]);
+    const [row] = [...toRead, ...notes];
+    assert.equal(row.seconds, null, kind);
+    assert.doesNotMatch(row.title, / for \d/, kind);
+  }
+  const { toRead } = sitting([
+    flag(100, "focus_loss", "window_blur"),
+    flag(105, "focus_loss", "window_blur"),
+  ]);
+  assert.equal(toRead[0].title, "The exam window was not in front");
+  assert.match(toRead[0].extra, /did not say how long/);
+  assert.doesNotMatch(toRead[0].todo, /length decides/);
+});
+
+test("a length the app gave so far is said to be the least", () => {
+  const { toRead } = sitting([
+    flag(100, "focus_loss", "window_blur"),
+    flag(130, "focus_loss_persistent", "away 30s"),
+  ]);
+  assert.equal(toRead[0].title, "The exam window was not in front for 30 s");
+  assert.match(toRead[0].extra, /at least this long. No end was reported/);
+});
+
+test("a phone put away in between is not counted as in view", () => {
+  // The app looks every 5 s and writes only when it sees one.
+  const { toRead } = sitting(
+    [100, 105, 110, 135, 140].map((at) =>
+      flag(at, "object_suspected", "possible cell phone in frame", true),
+    ),
+  );
+  assert.equal(toRead.length, 1);
+  assert.equal(toRead[0].seconds, 15);
 });
 
 test("no camera for three hours is one check that could not look", () => {
@@ -258,6 +320,44 @@ test("a kind without words is shown quietly, and louder when the app says so", (
   assert.equal(loud.toRead[0].level, "look");
 });
 
+test("the server's own default weight does not lift an unknown kind", () => {
+  // The server stores "warning" when the app gave no weight.
+  const { toRead, notes } = sitting([
+    flag(5, "a_new_kind", "x", false, { severity: "warning" }),
+  ]);
+  assert.deepEqual([toRead.length, notes.length], [0, 1]);
+});
+
+test("a camera that was off from the start is a check that could not look", () => {
+  const off = sitting([
+    flag(2, "media_initial_state", "camera off, microphone off"),
+    flag(600, "media_toggle", "Camera turned on by contestant"),
+  ]);
+  assert.deepEqual(off.setup[0].wrote, ["camera off, microphone off"]);
+  assert.equal(off.checks[0].label, "Camera");
+  assert.deepEqual(
+    off.checks[0].gaps.map(({ from, to }) => [from - START, to - START]),
+    [[2000, 600_000]],
+  );
+  assert.deepEqual(off.blind[0].wrote, [
+    "camera off, microphone off",
+    "Camera turned on by contestant",
+  ]);
+  const on = sitting([flag(2, "media_initial_state", "camera on, microphone off")]);
+  assert.deepEqual([on.checks, on.blind], [[], []]);
+});
+
+test("every row keeps all its pictures and every sentence of the app", () => {
+  const all = sitting(
+    every(0, 3600, 60, (at) =>
+      flag(at, "network_lockdown_failed", `pfctl: try ${at}`, at === 60),
+    ),
+  );
+  assert.equal(all.blind.length, 1);
+  assert.equal(all.blind[0].wrote.length, 61);
+  assert.equal(all.blind[0].pictures.length, 1);
+});
+
 test("contract: a window behind is a note, in front it is worth a look", () => {
   const chrome = { program: "Google Chrome", key: "chrome", category: "browser", phase: "exam" };
   const { toRead, notes } = sitting([
@@ -356,6 +456,34 @@ test("holes in the photos are found, also at both ends", () => {
     [10, 19, 25],
   );
   assert.deepEqual(readPhotoGaps({ photos: [], started_at: iso(0), ended_at: null }), []);
+});
+
+test("a running exam without photos since an hour has a gap", () => {
+  const photos = [0, 120, 240].map((s) => ({ captured_at: iso(s) }));
+  const running = { photos, started_at: iso(0), ended_at: null, session_status: "active" };
+  const now = START + 3_840_000;
+  assert.deepEqual(readPhotoGaps(running, now), [
+    { from: START + 240_000, to: null, minutes: 60 },
+  ]);
+  assert.deepEqual(readPhotoGaps(running, START + 300_000), []);
+  // Over, but the server knows no end: nobody can say how long it lasted.
+  assert.deepEqual(readPhotoGaps({ ...running, session_status: "submitted" }, now), []);
+  assert.equal(readSitting({ ...running, session_uid: "s" }, now).photoGaps.length, 1);
+});
+
+test("who keeps silent about the checks: the server, the app or a lost report", () => {
+  assert.equal(sitting([]).noCoverage, "server");
+  assert.equal(sitting([], { checks: [] }).noCoverage, "app");
+  assert.equal(
+    sitting([tailed(1, "exam_app_started", { run: "a" })], { checks: [] }).noCoverage,
+    "report",
+  );
+  assert.equal(
+    sitting([], {
+      checks: [tailed(9, "check_coverage", { run: "a", checks: "programs:9/9" })],
+    }).noCoverage,
+    null,
+  );
 });
 
 test("broken rows do not break the page", () => {

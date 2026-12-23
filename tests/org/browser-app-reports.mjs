@@ -108,6 +108,9 @@ const flags = [
   flag(9001, 5000, "program_in_front", `x was in front. [ams1 id=aaaaaaaa episode=bbbbbbbbbbbb state=start at=${at(5000)} program=${encodeURIComponent(HOSTILE)} category=other place=front]`),
   flag(9002, 5100, `kind_nobody_knows_${HOSTILE}`, HOSTILE),
   flag(9003, 5200, "presence_unavailable", "camera"),
+  flag(9004, 5300, "media_initial_state", "camera on, microphone off"),
+  // A note with a picture: away for one second.
+  flag(9005, 5400, "focus_resumed", "away 1s", true),
 ];
 const posts = [];
 let running = 0,
@@ -317,7 +320,7 @@ try {
   assert(!/violation|suspicio|risk/i.test(body));
   assert(!body.includes("[ams1"), "the machine part of the text is never shown");
   await page.getByText("What we could look at").waitFor();
-  await page.getByText(/does not report whether each check was running/).waitFor();
+  await page.getByText(/The server does not pass on every report about checks/).waitFor();
   await page.getByText("Could not look", { exact: true }).first().waitFor();
   assert(imageReads <= 6, `only the first and last picture are read, saw ${imageReads}`);
   const phone = page.getByRole("listitem").filter({ hasText: "looks like a phone" }).first();
@@ -357,6 +360,13 @@ try {
   await notes.focus();
   await page.keyboard.press("Enter");
   await page.getByText(/Not described yet/).waitFor();
+  // Folded is not lost: the picture and the app's own words are still there.
+  const aside = page.getByRole("listitem").filter({ hasText: /^The exam window was not in front/ });
+  await aside.getByRole("button", { name: /^Enlarge: / }).waitFor();
+  await page.locator("summary").filter({ hasText: /^Setup, / }).click();
+  const state = page.getByRole("listitem").filter({ hasText: /^State of camera and microphone/ });
+  await state.getByText("What the app wrote, 1 entry").click();
+  await state.getByText("camera on, microphone off").waitFor();
   assert.equal(await page.evaluate(() => window.__ran), undefined, "app text is never page code");
   assert.equal(await page.locator("img[src='x']").count(), 0);
   assert(await fits());

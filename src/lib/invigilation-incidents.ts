@@ -194,6 +194,9 @@ function readFlag(flag: FlagInput): Seen[] {
     case "clipboard_paste":
       if (/^internal /i.test(text)) seen.topic = "own_code";
       break;
+    case "media_initial_state":
+      if (!/^camera off/i.test(text)) break;
+      return [seen, { ...seen, id: `${seen.id}:camera`, topic: "camera_off" }];
     case "media_toggle":
       if (/^camera turned off/i.test(text)) seen.topic = "camera_off";
       else if (/^camera turned on/i.test(text)) {
@@ -320,14 +323,19 @@ function toEpisodes(entries: Seen[]): Episode[] {
     latest.set(key, episode);
     episodes.push(episode);
   }
-  // Many looks at one thing last from the first look to the last.
-  for (const episode of episodes)
-    if (episode.seconds === null && episode.all.length > 1) {
-      const paired =
-        episode.topic !== "undescribed" && topicOf(episode.topic).paired;
-      const lasted = Math.round((episode.last - episode.start) / 1000);
-      if (!paired && lasted >= 5) episode.seconds = lasted;
+  // Where the app writes at every look, the looks measure how long it lasted.
+  // Everywhere else the time between two entries says nothing about a length.
+  for (const episode of episodes) {
+    if (episode.seconds !== null || episode.topic === "undescribed") continue;
+    const apart = topicOf(episode.topic).sampled;
+    if (!apart) continue;
+    let seen = 0;
+    for (let i = 1; i < episode.all.length; i++) {
+      const gap = (episode.all[i].at - episode.all[i - 1].at) / 1000;
+      if (gap <= apart) seen += gap;
     }
+    if (seen >= 5) episode.seconds = Math.round(seen);
+  }
   return episodes;
 }
 
@@ -372,7 +380,7 @@ function toRow(episodes: Episode[]): IncidentRow {
     pictures: all
       .filter((entry) => entry.picture && entry.flagUid)
       .map((entry) => ({ uid: entry.flagUid as string, at: entry.at })),
-    wrote: [...new Set(all.map((entry) => entry.text).filter(Boolean))].slice(0, 5),
+    wrote: [...new Set(all.map((entry) => entry.text).filter(Boolean))],
   };
   if (first.topic === "undescribed") {
     const name = first.kind.replace(/_/g, " ") || "no name";
@@ -380,7 +388,8 @@ function toRow(episodes: Episode[]): IncidentRow {
       ...row,
       topic: "undescribed",
       // Unexplained is not serious, unless the app itself said it matters.
-      level: severity ? "look" : "note",
+      // "warning" says nothing: the server stores it when the app gave no weight.
+      level: severity === "critical" ? "look" : "note",
       title: `Not described yet: ${name}${times > 1 ? `, ${times} times` : ""}`,
       unknown: "what it means: this page has no words for it",
       honest: "A newer version of the exam app can record things this page does not know.",
@@ -412,6 +421,11 @@ function toRow(episodes: Episode[]): IncidentRow {
     field("ended_by") === "exam_end" || (open && level !== "blind" && level !== "note")
       ? "No end was reported."
       : "",
+    topic.lasts &&
+      (seconds === null
+        ? "The app did not say how long it lasted."
+        : !episodes[episodes.length - 1].closed &&
+          "It lasted at least this long. No end was reported."),
   ]
     .filter(Boolean)
     .join(" ");
@@ -432,7 +446,8 @@ function toRow(episodes: Episode[]): IncidentRow {
 
 const ORDER: Level[] = ["first", "look", "note", "setup", "blind"];
 
-export function readSitting(sitting: SittingInput) {
+/** `now` closes the photo strip of an exam that is still running. */
+export function readSitting(sitting: SittingInput, now: number | null = null) {
   const help = sitting.incidents ?? [];
   const flags = [
     ...(sitting.flags ?? []),
@@ -507,9 +522,11 @@ export function readSitting(sitting: SittingInput) {
     toRead: level("first", "look"),
     notes: level("note"),
     setup: level("setup"),
+    /** The times a check could not look, with what the app wrote. */
+    blind: level("blind"),
     /** What a person wrote, never what the app filed by itself. */
     help: help.filter((item) => !isAppReport(item.category)),
-    ...readChecks(sitting, rows, about),
+    ...readChecks(sitting, rows, about, now),
   };
 }
 
@@ -538,6 +555,7 @@ function readChecks(
   sitting: SittingInput,
   rows: IncidentRow[],
   about: FlagInput[],
+  now: number | null,
 ) {
   const found = new Map<CheckName, CheckRow>();
   const row = (check: CheckName) => {
@@ -623,9 +641,17 @@ function readChecks(
     checks: [...found.values()].sort(
       (a, b) => order.indexOf(a.check) - order.indexOf(b.check),
     ),
-    photoGaps: readPhotoGaps(sitting),
+    photoGaps: readPhotoGaps(sitting, now),
     /** False for older apps: then no entry is no proof that a check ran. */
     coverageReported: reported,
+    /** Who keeps silent about the checks, when nobody says how long they ran. */
+    noCoverage: reported
+      ? null
+      : sitting.checks === undefined
+        ? ("server" as const)
+        : rows.some((row) => row.topic === "app_started")
+          ? ("report" as const)
+          : ("app" as const),
     /** Set when the app stopped reporting before the sitting was over. */
     silentAfter:
       reported && ended && lastRun && lastRun.tail.final !== "yes"
@@ -634,24 +660,36 @@ function readChecks(
   };
 }
 
-/** Holes in the photo strip, also before the first and after the last. */
+/**
+ * Holes in the photo strip, also before the first and after the last. For an
+ * exam that is still running the last hole reaches to `now` and has no end.
+ */
 export function readPhotoGaps(
-  sitting: Pick<SittingInput, "photos" | "started_at" | "ended_at">,
+  sitting: Pick<SittingInput, "photos" | "started_at" | "ended_at"> &
+    Partial<Pick<SittingInput, "session_status">>,
+  now: number | null = null,
 ) {
   const shots = sitting.photos.map((photo) => photo.captured_at);
   if (shots.length === 0) return [];
+  const running =
+    now !== null &&
+    !sitting.ended_at &&
+    (sitting.session_status === "active" ||
+      sitting.session_status === "pending");
   const points = [
     ...(sitting.started_at ? [sitting.started_at] : []),
     ...shots,
     ...(sitting.ended_at ? [sitting.ended_at] : []),
+    ...(running ? [new Date(now).toISOString()] : []),
   ];
-  const gaps: { from: number; to: number; minutes: number }[] = [];
+  const gaps: { from: number; to: number | null; minutes: number }[] = [];
   for (let i = 1; i < points.length; i++) {
     const minutes = gapMinutes(points[i - 1], points[i]);
     if (minutes > 0)
       gaps.push({
         from: Date.parse(points[i - 1]),
-        to: Date.parse(points[i]),
+        to:
+          running && i === points.length - 1 ? null : Date.parse(points[i]),
         minutes,
       });
   }

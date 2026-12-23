@@ -89,6 +89,13 @@ type Topic = {
   paired?: boolean;
   /** Seconds within which two events are the same occurrence. */
   join?: number;
+  /**
+   * The app writes at every look while it lasts, looks at most this many
+   * seconds apart. Only then do several entries measure a length.
+   */
+  sampled?: number;
+  /** Can last long, and apps up to 6.0 do not always say how long. */
+  lasts?: boolean;
   /** A check that failed for a moment, not from then on. */
   moment?: boolean;
   /** Shown as one row however far apart. */
@@ -227,10 +234,11 @@ export const TOPICS = {
     level: (f) => (longOrOften(f, 3) ? "look" : "note"),
     unknown: "what was open in front of it",
     honest: "An update, a battery message or a system prompt can do this.",
-    todo: "The length decides. Compare the photos of this time.",
+    todo: "A long time says more than a short one. Compare the photos of this time.",
     check: "focus",
     // The page and the system both write it, and uploads are 5 s apart.
     join: 6,
+    lasts: true,
   },
   locked: {
     title: "The computer was locked or switched to another user",
@@ -240,6 +248,7 @@ export const TOPICS = {
     todo: "Compare the photos before and after.",
     check: "focus",
     join: 60,
+    lasts: true,
   },
   system_prompt: {
     title: "A system message came to the front",
@@ -393,6 +402,7 @@ export const TOPICS = {
     todo: "Ask what it was for.",
     check: "programs",
     join: 60,
+    lasts: true,
   },
   // Camera.
   no_face: {
@@ -404,7 +414,9 @@ export const TOPICS = {
       "Low light, a covered camera, or looking down at scratch paper, which is allowed.",
     todo: "Open the picture and compare the photos around it.",
     check: "face",
-    join: 30,
+    // Written once per time, after 15 s. Two uploads are up to 5 s apart.
+    join: 6,
+    lasts: true,
   },
   more_faces: {
     title: "More than one face in the picture",
@@ -413,7 +425,9 @@ export const TOPICS = {
     honest: "A poster, or somebody walking past.",
     todo: "Open the picture.",
     check: "face",
-    join: 30,
+    // Written once per time, after 15 s. Two uploads are up to 5 s apart.
+    join: 6,
+    lasts: true,
   },
   phone: {
     title: "Something that looks like a phone",
@@ -423,6 +437,8 @@ export const TOPICS = {
     todo: "Open the picture first.",
     check: "phone",
     join: 30,
+    // One look every 5 s.
+    sampled: 15,
   },
   face_by_hand: {
     title: "The face check was replaced by a check by hand",
@@ -451,7 +467,7 @@ export const TOPICS = {
     "camera",
     "No camera picture",
     "no camera picture arrived, so the face and phone checks could not look either",
-    { join: 120, moment: true },
+    { join: 120, sampled: 120, moment: true },
   ),
   face_check_off: blind("face", "The face check did not run", "it did not start"),
   phone_check_off: blind("phone", "The phone check did not run", "it did not start"),

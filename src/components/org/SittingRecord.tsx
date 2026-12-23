@@ -207,9 +207,13 @@ function IncidentCard({
   );
 }
 
+const SENTENCES = 20;
+
 /** The app's own words, for support. Plain text, whatever it contains. */
 function Wrote({ row }: { row: IncidentRow }) {
-  if (row.wrote.length === 0) return null;
+  const [all, setAll] = useState(false);
+  const count = row.wrote.length;
+  if (count === 0) return null;
   return (
     <details className="mt-2 text-xs text-slate-500">
       <summary className="min-h-11 cursor-pointer py-3 hover:text-slate-900 xl:min-h-0 xl:py-1">
@@ -217,12 +221,21 @@ function Wrote({ row }: { row: IncidentRow }) {
         {row.entries === 1 ? "entry" : "entries"}
       </summary>
       <ul className="space-y-0.5 pl-4">
-        {row.wrote.map((text) => (
+        {(all ? row.wrote : row.wrote.slice(0, SENTENCES)).map((text) => (
           <li key={text} className="[overflow-wrap:anywhere]">
             {text}
           </li>
         ))}
       </ul>
+      {count > SENTENCES && !all && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="min-h-11 rounded-lg px-4 font-medium text-slate-700 underline underline-offset-2 hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900 xl:min-h-8"
+        >
+          Show all {count} sentences
+        </button>
+      )}
     </details>
   );
 }
@@ -231,11 +244,13 @@ function Fold({
   label,
   hint,
   rows,
+  studentUid,
   startedAt,
 }: {
   label: string;
   hint: string;
   rows: IncidentRow[];
+  studentUid: string;
   startedAt: string | null;
 }) {
   if (rows.length === 0) return null;
@@ -256,6 +271,11 @@ function Fold({
               {" · "}
               {row.honest}
             </p>
+            {row.extra && (
+              <p className="mt-0.5 text-xs text-slate-700">{row.extra}</p>
+            )}
+            <Pictures row={row} studentUid={studentUid} startedAt={startedAt} />
+            <Wrote row={row} />
           </li>
         ))}
       </ul>
@@ -265,6 +285,14 @@ function Fold({
 
 type Reading = ReturnType<typeof readSitting>;
 
+const NO_COVERAGE: Record<NonNullable<Reading["noCoverage"]>, string> = {
+  server:
+    "The server does not pass on every report about checks that did not run, for example that the face or phone check did not start. Where nothing is listed, we do not know whether the check ran.",
+  report:
+    "The app's report on how long each check ran did not arrive. Where nothing is listed, we do not know whether the check ran.",
+  app: "This version of the exam app does not report whether each check was running. Where nothing is listed, nothing was reported; that is not proof that nothing happened.",
+};
+
 function Checks({
   reading,
   sitting,
@@ -272,7 +300,7 @@ function Checks({
   reading: Reading;
   sitting: ContestInvigilation;
 }) {
-  const { checks, photoGaps, coverageReported, silentAfter } = reading;
+  const { checks, photoGaps, coverageReported, noCoverage, silentAfter } = reading;
   const startedAt = zeroOf(sitting);
   const photos = sitting.photos.length;
   const shown = coverageReported
@@ -300,7 +328,7 @@ function Checks({
             : `${photos} arrived.`}
           {photoGaps.slice(0, 4).map((gap) => (
             <span key={gap.from} className="block">
-              No photo for {gap.minutes} min:{" "}
+              {gap.to === null ? "No photo since" : `No photo for ${gap.minutes} min:`}{" "}
               <When startedAt={startedAt} from={gap.from} to={gap.to} />
             </span>
           ))}
@@ -340,11 +368,9 @@ function Checks({
           </CheckLine>
         ))}
       </ul>
-      {!coverageReported && (
+      {noCoverage && (
         <p className="mt-2 text-xs leading-relaxed text-slate-500">
-          This version of the exam app does not report whether each check was
-          running. Where nothing is listed, nothing was reported; that is not
-          proof that nothing happened.
+          {NO_COVERAGE[noCoverage]}
         </p>
       )}
       {silentAfter !== null && (
@@ -391,8 +417,11 @@ export function SittingRecord({
   studentUid: string;
   sitting: ContestInvigilation;
 }) {
-  const reading = useMemo(() => readSitting(sitting), [sitting]);
-  const { toRead, notes, setup, help } = reading;
+  const reading = useMemo(
+    () => readSitting(sitting, Date.now()),
+    [sitting],
+  );
+  const { toRead, notes, setup, blind, help } = reading;
   const startedAt = zeroOf(sitting);
   const late = [...toRead, ...notes].some((row) => !row.ownTime);
   if (!sitting.session_uid && help.length === 0) return null;
@@ -464,12 +493,21 @@ export function SittingRecord({
         label="Notes"
         hint="ordinary things, for context"
         rows={notes}
+        studentUid={studentUid}
         startedAt={startedAt}
       />
       <Fold
         label="Setup"
         hint="written once on every computer"
         rows={setup}
+        studentUid={studentUid}
+        startedAt={startedAt}
+      />
+      <Fold
+        label="Checks that could not look"
+        hint="what the app wrote about them"
+        rows={blind}
+        studentUid={studentUid}
         startedAt={startedAt}
       />
     </div>
