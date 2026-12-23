@@ -176,6 +176,13 @@ test("icpc and ioi show the API's shared ranks and never renumber", () => {
   assert.deepEqual(present(rows).map((r) => r.rank), ["01", "02", "03", "04"]);
 });
 
+test("a server that only counts its rows leaves no gap on the projector", () => {
+  // Today's server numbers every row, also people this board leaves out.
+  const rows = board(3);
+  for (const mode of ["icpc", "ioi"])
+    assert.deepEqual(present(rows, keys([rows[0], rows[2]]), nobody, mode).map((r) => r.rank), ["01", "02"]);
+});
+
 test("the line under the board explains ties and who the cut left out", () => {
   const rows = board(12).map((row, i) => ({ ...row, rank: i < 9 ? i + 1 : 10 }));
   const basis = (r, mode) => presentationBasis(r, keys(r), mode, true);

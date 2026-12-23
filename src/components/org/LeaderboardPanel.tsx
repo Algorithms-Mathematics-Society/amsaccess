@@ -8,7 +8,7 @@ import { SESSION_LIST_LIMIT } from "@/lib/client/orgSessions";
 import {
   rankText,
   sharedRanks,
-  usesApiRanks,
+  showsApiRanks,
 } from "@/lib/client/sharedRanks.ts";
 import { RowPager, usePagedRows } from "@/components/org/RowPager";
 import { startOrgPolling } from "@/lib/client/orgPolling";
@@ -245,7 +245,10 @@ function LeaderboardContent({
    * Its numbers are only the row order, so there the entrants are counted here.
    */
   const shared = useMemo(() => sharedRanks(board?.rows ?? []), [board]);
-  const apiRanks = usesApiRanks(board?.scoring_mode) && shared.size > 0;
+  const apiRanks = useMemo(
+    () => showsApiRanks(board?.scoring_mode, board?.rows ?? []),
+    [board],
+  );
   const standing = useMemo(() => {
     const places = new Map<string, string | number>();
     if (apiRanks) {

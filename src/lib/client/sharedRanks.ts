@@ -20,6 +20,18 @@ export function sharedRanks(rows: readonly Ranked[]): Set<number> {
   return shared;
 }
 
+/**
+ * Whether the API's ranks are shown. An API that never shares a rank only
+ * counts its rows, also those of people a board leaves out, so there the
+ * entrants are counted instead. The table and the projector both ask here.
+ */
+export function showsApiRanks(
+  scoringMode: string | null | undefined,
+  rows: readonly Ranked[],
+): boolean {
+  return usesApiRanks(scoringMode) && sharedRanks(rows).size > 0;
+}
+
 export function rankText(
   rank: number | undefined,
   shared: ReadonlySet<number>,

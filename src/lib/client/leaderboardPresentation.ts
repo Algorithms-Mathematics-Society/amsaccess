@@ -1,6 +1,6 @@
 import { formatSpeedup } from "../benchStandings.ts";
 import { participantEntered } from "./orgEntry.ts";
-import { sharedRanks, usesApiRanks } from "./sharedRanks.ts";
+import { sharedRanks, showsApiRanks, usesApiRanks } from "./sharedRanks.ts";
 
 /**
  * What the projected leaderboard shows: the top ten of the people who took
@@ -168,7 +168,7 @@ export function presentationRows(
   const placed = rows.filter(
     (row) => tookPart(row, entered, entryLoaded) && hasScored(row),
   );
-  const apiRanks = usesApiRanks(scoringMode);
+  const apiRanks = showsApiRanks(scoringMode, rows);
   const shared = apiRanks ? sharedRanks(placed) : new Set<number>();
   return placed
     .slice(0, PRESENTATION_LIMIT)
