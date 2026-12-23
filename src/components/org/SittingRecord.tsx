@@ -342,12 +342,12 @@ function Checks({
           <CheckLine key={row.check} label={row.label} state={row.state}>
             {row.gaps.slice(0, 4).map((gap, index) => (
               <span key={index} className="block">
-                {row.state === "seen" && "Could not look all the time: "}
+                {row.state === "seen" && !gap.one && "Could not look all the time: "}
                 {gap.from !== null && (
                   <>
-                    {gap.to === null && "from "}
+                    {gap.to === null && !gap.one && "from "}
                     <When startedAt={startedAt} from={gap.from} to={gap.to} />
-                    {gap.to === null && " on"}
+                    {gap.to === null && !gap.one && " on"}
                     {": "}
                   </>
                 )}

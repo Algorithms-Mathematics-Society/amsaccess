@@ -418,6 +418,15 @@ export const TOPICS = {
     join: 6,
     lasts: true,
   },
+  face_hidden: {
+    title: "A person was there, but the face could not be seen",
+    level: "note",
+    unknown: "why the face could not be seen",
+    honest: "Writing on paper or looking down. Both are allowed.",
+    todo: "Nothing.",
+    paired: true,
+    join: 60,
+  },
   more_faces: {
     title: "More than one face in the picture",
     level: "look",
@@ -618,6 +627,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   remote_session_ended: end("remote_desktop"),
 
   face_missing: start("no_face"),
+  face_not_visible: start("face_hidden"),
   multiple_faces: start("more_faces"),
   object_suspected: start("phone"),
   face_verification_fallback: start("face_by_hand"),

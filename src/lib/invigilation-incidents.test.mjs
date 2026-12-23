@@ -429,6 +429,44 @@ test("contract: seen, nothing seen, could not look", () => {
   assert.deepEqual(checks[2].gaps.map((g) => [g.from - START, g.to - START]), [[600_000, 5_400_000]]);
 });
 
+test("contract: a person bent over paper is a note that accuses nobody", () => {
+  const episode = { episode: "abababababab" };
+  const start = tailed(900, "face_not_visible", { ...episode, state: "start" }, { severity: "info" });
+  const running = sitting([start]);
+  assert.deepEqual([running.toRead, running.checks], [[], []]);
+  assert.equal(running.notes[0].title, "A person was there, but the face could not be seen");
+  assert.match(running.notes[0].honest, /paper/);
+  assert.equal(running.notes[0].extra, "");
+  const over = sitting([
+    start,
+    tailed(2100, "face_not_visible", { ...episode, state: "end", seconds: "1200", times: "1" }, { severity: "info" }),
+  ]);
+  assert.deepEqual([over.toRead, over.checks], [[], []]);
+  assert.deepEqual(titles(over.notes), [
+    "A person was there, but the face could not be seen for 20 min",
+  ]);
+});
+
+test("contract: one program that gave no answer does not blind the whole check", () => {
+  const silent = (seconds, more) =>
+    tailed(seconds, "check_unavailable", { check: "programs", reason: "cannot_tell", state: "single", ...more });
+  const { checks } = sitting([
+    silent(60, {}),
+    silent(90, { program: "Zoom", key: "zoom" }),
+    tailed(95, "check_unavailable", { check: "remote_session", reason: "cannot_tell", state: "single" }),
+    tailed(10_800, "check_coverage", { checks: "programs:10800/10800", final: "yes" }),
+  ]);
+  const programs = checks.find((row) => row.check === "programs");
+  assert.equal(programs.state, "nothing");
+  assert.deepEqual(programs.gaps, [
+    { from: START + 60_000, to: null, reason: "a program did not say whether it has a window open", one: true },
+    { from: START + 90_000, to: null, reason: "Zoom did not say whether it has a window open", one: true },
+  ]);
+  // Without a window, the remote desktop check keeps its own sentence.
+  const remote = checks.find((row) => row.check === "remote_session");
+  assert.match(remote.gaps[0].reason, /^a remote-control program ran without a window/);
+});
+
 test("an older app never gets the answer nothing seen", () => {
   const { checks, coverageReported } = sitting([flag(5, "multiple_faces")]);
   assert.equal(coverageReported, false);

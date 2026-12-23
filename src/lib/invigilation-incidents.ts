@@ -542,7 +542,13 @@ export type CheckRow = {
   label: string;
   state: CheckState;
   /** When and why it could not look. Can stand beside "seen". */
-  gaps: { from: number | null; to: number | null; reason: string }[];
+  gaps: {
+    from: number | null;
+    to: number | null;
+    reason: string;
+    /** About one program only. The check itself went on. */
+    one?: true;
+  }[];
   /** Seconds it ran of the seconds it should have; newer apps only. */
   ran: number | null;
   of: number | null;
@@ -596,11 +602,16 @@ function readChecks(
     const reason = Object.hasOwn(REASON, tail.reason ?? "")
       ? REASON[tail.reason]
       : REASON.unknown;
-    const gap = {
-      from: tail.reason === "not_supported" ? null : at,
-      to: null,
-      reason,
-    };
+    const gap: CheckRow["gaps"][number] =
+      check === "programs" && tail.reason === "cannot_tell"
+        ? {
+            from: at,
+            to: null,
+            // Named only when staff have already read that it was open.
+            reason: `${cleanName(tail.program) || "a program"} did not say whether it has a window open`,
+            one: true,
+          }
+        : { from: tail.reason === "not_supported" ? null : at, to: null, reason };
     row(check).gaps.push(gap);
     if (tail.state === "start") starts.set(key, gap);
   }
@@ -624,6 +635,8 @@ function readChecks(
   }
 
   for (const item of found.values()) {
+    // One silent program must not push the time the check stood still off the list.
+    item.gaps.sort((a, b) => Number(a.one ?? false) - Number(b.one ?? false));
     if (item.state === "seen") continue;
     item.state =
       item.of !== null && item.ran !== null && item.ran >= item.of * LOOKED

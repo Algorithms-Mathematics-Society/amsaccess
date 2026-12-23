@@ -44,6 +44,7 @@ const SENT = `
   program_open program_in_front unknown_window_over_exam
   window_hidden_from_capture program_with_false_name other_account_signed_in
   check_unavailable check_coverage exam_app_started connection_gap
+  face_not_visible
 `
   .trim()
   .split(/\s+/);
