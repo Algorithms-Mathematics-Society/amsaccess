@@ -50,6 +50,7 @@ const resume = (uid, name) => ({
   login_id: uid,
   resume_count: 0,
 });
+let onDecision = null;
 let resumes = [resume("r1", "Asha Resume"), resume("r2", "Rohan Resume")];
 let incidents = [
   {
@@ -124,6 +125,7 @@ await page.route("**/*", async (route) => {
         ),
       );
       if (postGate) await postGate.promise;
+      onDecision?.();
       if (actionFailure)
         return route.fulfill({
           status: 409,
@@ -389,8 +391,10 @@ try {
     .getByRole("tab", { name: /^Entries/ })
     .click();
   await card("New Arrival").waitFor();
+  // It disappears with the answer to the decision, not before: a poll between
+  // the two clicks would otherwise take the card away and the click with it.
   actionFailure = true;
-  resumes = [];
+  onDecision = () => (resumes = []);
   await card("New Arrival")
     .getByRole("button", { name: "Allow re-entry" })
     .click();
@@ -410,6 +414,7 @@ try {
     1,
   );
   actionFailure = false;
+  onDecision = null;
   console.log(
     "PASS: conflict is not retried, missing pending request remains neutral in history",
   );
