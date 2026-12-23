@@ -266,6 +266,81 @@ function createStore(contestUid: string) {
       errors: ["Session changed. Reload this page before continuing."],
     });
   };
+  /**
+   * Resolves many of the app's own reports with the same request as one, two
+   * at a time and with a single read at the end. Stops at the first failure:
+   * whatever refused one would refuse the rest.
+   */
+  const resolveAll = async (ids: string[]) => {
+    const wanted = new Set(ids);
+    const items = snapshot.items.filter(
+      (n) =>
+        wanted.has(n.id) &&
+        n.pending &&
+        n.kind === "incident" &&
+        !snapshot.busyIds.has(n.id),
+    );
+    const done = new Set<string>();
+    if (suspended || items.length === 0) return { done: 0, left: 0 };
+    const epoch = generation;
+    const queue = [...items];
+    let failed = false;
+    items.forEach((n) => activeActions.add(n.id));
+    publishBusy();
+    const work = async () => {
+      while (!failed && epoch === generation && queue.length > 0) {
+        const item = queue.shift()!;
+        const controller = new AbortController();
+        writes.add(controller);
+        const timeout = setTimeout(() => controller.abort(), 20_000);
+        try {
+          const response = await fetch(
+            `${base}?action=resolve-incident&uid=${encodeURIComponent(item.targetUid)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: "{}",
+              signal: controller.signal,
+            },
+          );
+          if (!response.ok) failed = true;
+          else if (epoch === generation) {
+            settled.set(item.id, "resolved");
+            done.add(item.targetUid);
+          }
+        } catch {
+          failed = true;
+        } finally {
+          clearTimeout(timeout);
+          writes.delete(controller);
+        }
+      }
+    };
+    await Promise.all([work(), work()]);
+    if (epoch !== generation) return { done: done.size, left: 0 };
+    publish({
+      raw: {
+        ...snapshot.raw,
+        incidents: snapshot.raw.incidents.map((row) =>
+          done.has(row.uid) ? { ...row, status: "resolved" } : row,
+        ),
+      },
+      items: snapshot.items.map((n) =>
+        n.kind === "incident" && done.has(n.targetUid)
+          ? { ...n, status: "resolved", pending: false }
+          : n,
+      ),
+    });
+    // A read that began before the last write could bring some of them back.
+    flights.get("incidents")?.controller.abort();
+    flights.delete("incidents");
+    await read("incidents");
+    if (epoch === generation) {
+      items.forEach((n) => activeActions.delete(n.id));
+      publishBusy();
+    }
+    return { done: done.size, left: items.length - done.size };
+  };
   const act = async (id: string, action: NotificationAction) => {
     if (suspended || snapshot.busyIds.has(id)) return;
     const item = snapshot.items.find((n) => n.id === id);
@@ -366,6 +441,7 @@ function createStore(contestUid: string) {
     getSnapshot: () => snapshot,
     refresh,
     act,
+    resolveAll,
     subscribe(listener: () => void) {
       listeners.add(listener);
       if (listeners.size === 1 && stops.length === 0 && !suspended) {
@@ -420,5 +496,10 @@ export function useOrgNotifications(contestUid: string, enabled = true) {
     },
     [store],
   );
-  return { ...snapshot, refresh, act };
+  const resolveAll = useCallback(
+    async (ids: string[]) =>
+      (await store?.resolveAll(ids)) ?? { done: 0, left: 0 },
+    [store],
+  );
+  return { ...snapshot, refresh, act, resolveAll };
 }

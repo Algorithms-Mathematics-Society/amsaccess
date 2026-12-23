@@ -8,9 +8,12 @@ import { useConfirm } from "./ConfirmDialog";
 import { startOrgSupportPolling } from "@/lib/client/orgPolling";
 import type { SupportSummary } from "@/lib/client/support";
 import {
+  groupAppReports,
+  helpMayBeMissing,
   INBOX_KINDS,
   loadContestTickets,
   mergeIssues,
+  readAppReports,
   type InboxItem,
   type InboxKind,
   type Override,
@@ -22,6 +25,7 @@ const KIND_LABELS: Record<InboxKind, string> = {
   incident: "Help",
   entry: "Entry gate",
   ticket: "Support",
+  program: "Program open",
 };
 
 const NO_TICKETS: SupportSummary[] = [];
@@ -62,7 +66,10 @@ export function IssuesInbox({
   const [ticketError, setTicketError] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const [dialog, confirm] = useConfirm();
+  const [clearing, setClearing] = useState(false);
+  const [clearError, setClearError] = useState("");
   const list = useRef<HTMLUListElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
 
   useEffect(() => {
@@ -116,6 +123,7 @@ export function IssuesInbox({
       incident: 0,
       entry: 0,
       ticket: 0,
+      program: 0,
     };
     for (const item of inStatus) result[item.kind]++;
     // Same numbers as the status strip, from the same count.
@@ -125,6 +133,16 @@ export function IssuesInbox({
   }, [inStatus, status, waiting, openHelp]);
   const shown =
     kind === "all" ? inStatus : inStatus.filter((item) => item.kind === kind);
+  const mayMiss = helpMayBeMissing(feed.raw);
+  const reports = useMemo(() => {
+    const all = readAppReports(feed.raw).others;
+    return {
+      open: all.filter((item) => item.status !== "resolved"),
+      resolved: all.filter((item) => item.status === "resolved"),
+    };
+  }, [feed.raw]);
+  const listed = reports[status];
+  const groups = useMemo(() => groupAppReports(listed), [listed]);
   const total = INBOX_KINDS.reduce((sum, k) => sum + counts[k], 0);
 
   async function decide(
@@ -161,6 +179,38 @@ export function IssuesInbox({
     }
   }
 
+  async function clearReports() {
+    const wanted = reports.open;
+    if (
+      !(await confirm({
+        title: `Clear ${wanted.length} ${wanted.length === 1 ? "report" : "reports"} of the app?`,
+        body: (
+          <p>
+            They are marked resolved for all staff and stay on each
+            person&apos;s profile. What candidates wrote and programs that are
+            still open are not touched.
+          </p>
+        ),
+        confirmLabel: "Clear the reports",
+      }))
+    )
+      return;
+    setClearing(true);
+    const { done, left } = await feed.resolveAll(
+      wanted.map((item) => `incident:${item.uid}`),
+    );
+    setClearing(false);
+    setAnnouncement(
+      left > 0
+        ? `Cleared ${done}. ${left} could not be cleared; try again.`
+        : `Cleared ${done} ${done === 1 ? "report" : "reports"} of the app.`,
+    );
+    setClearError(
+      left > 0 ? `${left} could not be cleared. Try again in a moment.` : "",
+    );
+    heading.current?.focus();
+  }
+
   const empty = !enabled
     ? "Not shown for your role. Ask an admin for contest staff access."
     : feed.errors.length > 0 || ticketError
@@ -181,7 +231,9 @@ export function IssuesInbox({
       {dialog}
       <h3
         id={titleId}
-        className="mb-2 flex flex-wrap items-center gap-2 text-base font-semibold text-slate-900"
+        ref={heading}
+        tabIndex={-1}
+        className="mb-2 flex focus:outline-none flex-wrap items-center gap-2 text-base font-semibold text-slate-900"
       >
         <Inbox className="h-4 w-4" aria-hidden="true" />
         Issues waiting on staff
@@ -192,8 +244,9 @@ export function IssuesInbox({
         )}
       </h3>
       <p className="mb-4 max-w-4xl text-sm leading-relaxed text-slate-500">
-        Re-entry requests, help requests, entry-gate blocks and this
-        contest&apos;s support tickets, most urgent first. Approving a re-entry
+        Re-entry requests, help requests, entry-gate blocks, this
+        contest&apos;s support tickets and programs still open, most urgent
+        first. Approving a re-entry
         issues a 15-minute window to rejoin; it does not reopen a submitted
         session or give extra time.
       </p>
@@ -247,6 +300,13 @@ export function IssuesInbox({
           Support tickets could not be loaded: {ticketError}
         </p>
       )}
+      {mayMiss && (
+        <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          An older request for help may be missing here. The server sends only
+          200 entries, and the exam app fills them with reports of its own.
+          Clear those reports below to see what is behind them.
+        </p>
+      )}
       {shown.length === 0 ? (
         <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-500">
           {empty}
@@ -264,7 +324,7 @@ export function IssuesInbox({
             return (
               <li
                 key={item.id}
-                className={`rounded-xl border bg-white p-4 ${!item.open ? "border-slate-200" : item.kind === "resume" ? "border-red-300" : "border-amber-300"}`}
+                className={`rounded-xl border bg-white p-4 ${!item.open || item.kind === "program" ? "border-slate-300" : item.kind === "resume" ? "border-red-300" : "border-amber-300"}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -320,7 +380,9 @@ export function IssuesInbox({
                         </button>
                       </>
                     )}
-                    {item.open && item.kind === "incident" && (
+                    {item.open &&
+                      (item.kind === "incident" ||
+                        item.kind === "program") && (
                       <button
                         type="button"
                         disabled={busy}
@@ -370,6 +432,66 @@ export function IssuesInbox({
             );
           })}
         </ul>
+      )}
+      {listed.length > 0 && (
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/60">
+          <details>
+            <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-medium text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900">
+              Reported by the app, {listed.length}{" "}
+              <span className="font-normal text-slate-500">
+                microphone, camera, sleep, closed programs: nobody is waiting
+              </span>
+            </summary>
+            <ul
+              aria-label="Reported by the app"
+              className="max-h-80 divide-y divide-slate-100 overflow-y-auto border-t border-slate-200 bg-white px-4"
+            >
+              {groups.map((group) => (
+                <li
+                  key={group.id}
+                  className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 text-sm"
+                >
+                  <span className="min-w-0 text-slate-700 [overflow-wrap:anywhere]">
+                    {renderPerson(group.person, group.loginId)}
+                    {": "}
+                    {group.text}
+                  </span>
+                  <span className="text-xs tabular-nums text-slate-500">
+                    {group.count > 1 && `${group.count} times, last `}
+                    <time dateTime={group.latest}>
+                      {new Date(group.latest).toLocaleTimeString()}
+                    </time>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+          {status === "open" && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-200 px-4 py-3">
+              <button
+                type="button"
+                disabled={clearing}
+                onClick={() => void clearReports()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:border-slate-900 disabled:opacity-50 xl:min-h-8"
+              >
+                {clearing && (
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                )}
+                {clearing
+                  ? "Clearing…"
+                  : `Clear the app’s reports (${listed.length})`}
+              </button>
+              {clearError && (
+                <p role="alert" className="text-xs text-red-700">
+                  {clearError}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
       )}
     </section>
   );

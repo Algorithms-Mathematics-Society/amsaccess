@@ -18,9 +18,11 @@ type Props = {
   onReview?: (item: OrgNotification) => void;
   onReviewIntent?: () => void;
 };
-type Group = "entries" | "help" | "flags" | "history";
-const GROUPS = ["entries", "help", "flags", "history"] as const;
-const LABELS = { entries: "Entries", help: "Help", flags: "Flags", history: "History" };
+type Group = "entries" | "help" | "history" | "records";
+const GROUPS = ["entries", "help", "history", "records"] as const;
+const LABELS = { entries: "Entries", help: "Help", history: "History", records: "Records" };
+/** Written by the exam app. Nobody waits for an answer, so it never calls for one. */
+const isRecord = (item: OrgNotification) => item.kind === "flag" || item.fromApp === true;
 const PAGE_SIZE = 50;
 const timeFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const buttonClass = "rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
@@ -56,12 +58,12 @@ const NotificationCard = memo(function NotificationCard({ item, busy, error, con
         <p className="break-words text-sm font-semibold text-slate-900">{item.person || item.loginId || "Participant"}</p>
         {item.loginId && item.loginId !== item.person && <p className="break-all text-xs text-slate-500">{item.loginId}</p>}
       </div>
-      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${item.pending ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
-        {item.kind === "flag" ? `${item.count ?? 1} flags` : item.status === "unconfirmed" ? "Status unconfirmed" : item.status.replaceAll("_", " ")}
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${item.pending && !item.fromApp ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
+        {item.kind === "flag" ? `${(item.count ?? 1).toLocaleString("en")} ${item.count === 1 ? "entry" : "entries"}` : item.status === "unconfirmed" ? "Status unconfirmed" : item.status.replaceAll("_", " ")}
       </span>
     </div>
-    <p className="mt-2 text-xs font-medium text-slate-600">{item.kind === "resume" ? "Re-entry request" : item.kind === "incident" ? "Help request" : "Integrity flag"}</p>
-    {item.message && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{item.message}</p>}
+    <p className="mt-2 text-xs font-medium text-slate-600">{item.kind === "resume" ? "Re-entry request" : isRecord(item) ? "Recorded by the app" : "Help request"}</p>
+    {item.message && item.kind !== "flag" && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{item.message}</p>}
     {item.status === "unconfirmed" && <p className="mt-2 text-xs text-slate-500">No longer in the latest response; it may have been handled elsewhere or omitted by the listing limit.</p>}
     <time dateTime={item.createdAt} className="mt-2 block text-[11px] text-slate-500">{timestamp(item.createdAt)}</time>
     {item.pending && item.kind === "resume" && <div className="mt-3 flex flex-wrap gap-2">
@@ -74,8 +76,8 @@ const NotificationCard = memo(function NotificationCard({ item, busy, error, con
       {busy && <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />} Mark resolved
     </button>}
     {confirmation && item.pending && !busy && <div role="group" aria-label="Confirm decision" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
-      <p className="text-sm font-medium text-slate-900">{confirmation === "approve-resume" ? "Allow re-entry" : confirmation === "reject-resume" ? "Block this request" : "Mark this help request resolved"} for {item.person || item.loginId || "this participant"}?</p>
-      <p className="mt-1 text-xs text-slate-600">{confirmation === "approve-resume" ? "This grants permission to resume under the contest’s existing rules." : confirmation === "reject-resume" ? "This declines only this re-entry request." : "This moves the request to History."}</p>
+      <p className="text-sm font-medium text-slate-900">{confirmation === "approve-resume" ? "Allow re-entry" : confirmation === "reject-resume" ? "Block this request" : item.fromApp ? "Mark this report resolved" : "Mark this help request resolved"} for {item.person || item.loginId || "this participant"}?</p>
+      <p className="mt-1 text-xs text-slate-600">{confirmation === "approve-resume" ? "This grants permission to resume under the contest’s existing rules." : confirmation === "reject-resume" ? "This declines only this re-entry request." : item.fromApp ? "It stays on the person’s profile." : "This moves the request to History."}</p>
       <div className="mt-3 flex gap-2">
         <button type="button" onClick={() => onConfirm(item.id, confirmation)} className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800">Yes, {confirmation === "approve-resume" ? "allow" : confirmation === "reject-resume" ? "block" : "resolve"}</button>
         <button ref={cancelButton} type="button" onClick={cancel} className={buttonClass}>No, cancel</button>
@@ -99,8 +101,7 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
   const [announcement, setAnnouncement] = useState("");
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const [refreshing, setRefreshing] = useState(false);
-  const [reviewedFlags, setReviewedFlags] = useState<Record<string, number>>({});
-  const seenIds = useRef<Map<string, number | undefined> | null>(null);
+  const seenIds = useRef<Set<string> | null>(null);
   const inFlight = useRef(new Set<string>());
   const refreshInFlight = useRef(false);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -108,15 +109,12 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
   const panelId = useId();
   const titleId = useId();
   const grouped = useMemo(() => {
-    const result: Record<Group, OrgNotification[]> = { entries: [], help: [], flags: [], history: [] };
-    for (const item of items) result[item.kind === "flag" ? "flags" : !item.pending ? "history" : item.kind === "resume" ? "entries" : "help"].push(item);
+    const result: Record<Group, OrgNotification[]> = { entries: [], help: [], history: [], records: [] };
+    for (const item of items) result[isRecord(item) ? "records" : !item.pending ? "history" : item.kind === "resume" ? "entries" : "help"].push(item);
     return result;
   }, [items]);
-  const attentionCount = useMemo(() => {
-    let count = grouped.entries.length + grouped.help.length;
-    for (const item of grouped.flags) if ((item.count ?? 1) > (reviewedFlags[item.id] ?? 0)) count++;
-    return count;
-  }, [grouped, reviewedFlags]);
+  // Only people who wait for an answer.
+  const attentionCount = grouped.entries.length + grouped.help.length;
   const checkedTime = useMemo(() => updatedAt ? timestamp(new Date(updatedAt).toISOString()) : "", [updatedAt]);
 
   useEffect(() => {
@@ -125,7 +123,6 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
       confirmationRef.current = null;
       setConfirmation(null);
       setAnnouncement("");
-      setReviewedFlags({});
       setLocalErrors({});
       seenIds.current = null;
     };
@@ -135,13 +132,11 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
   useEffect(() => {
     if (!seenIds.current) {
       // All initial streams form the baseline; a slower initial response is not a new arrival.
-      if (!loading) seenIds.current = new Map(items.map(item => [item.id, item.count]));
+      if (!loading) seenIds.current = new Set(items.map(item => item.id));
       return;
     }
-    const fresh = items.filter(item => item.kind === "flag"
-      ? !seenIds.current!.has(item.id) || (item.count ?? 0) > (seenIds.current!.get(item.id) ?? 0)
-      : !seenIds.current!.has(item.id) && item.pending);
-    for (const item of items) seenIds.current.set(item.id, item.count);
+    const fresh = items.filter(item => item.pending && !isRecord(item) && !seenIds.current!.has(item.id));
+    for (const item of items) seenIds.current.add(item.id);
     if (fresh.length) {
       setAnnouncement(`${fresh.length} new admin notification${fresh.length === 1 ? "" : "s"}. Latest: ${fresh[0].person || fresh[0].loginId || "Participant"}.`);
       if (!open) setToast(fresh[0]);
@@ -190,7 +185,6 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
     if (confirmation && (!items.some(item => item.id === confirmation.id && item.pending) || busyIds.has(confirmation.id))) { confirmationRef.current = null; setConfirmation(null); }
   }, [confirmation, items, busyIds]);
   const review = useCallback((item: OrgNotification) => {
-    if (item.kind === "flag") setReviewedFlags(previous => ({ ...previous, [item.id]: item.count ?? 1 }));
     close();
     onReview?.(item);
   }, [close, onReview]);
@@ -242,20 +236,14 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
             className="min-w-0 flex-1 text-left"
             onClick={() =>
               reveal(
-                toast.kind === "flag"
-                  ? "flags"
-                  : toast.kind === "resume"
-                    ? "entries"
-                    : "help",
+                toast.kind === "resume" ? "entries" : "help",
               )
             }
           >
             <span className="block text-xs font-semibold text-slate-900">
               {toast.kind === "resume"
                 ? "Re-entry request"
-                : toast.kind === "incident"
-                  ? "Help request"
-                  : "New flag"}
+                : "Help request"}
             </span>
             <span className="mt-1 block truncate text-sm text-slate-600">
               {toast.person || toast.loginId || "Participant"}
@@ -369,6 +357,13 @@ export function OrgNotificationDrawer({ items, loading, updatedAt, errors, busyI
                       decision needs confirmation.
                     </p>
                   </div>
+                )}
+                {group === "records" && (
+                  <p className="mb-3 text-xs leading-relaxed text-slate-500">
+                    Written by the exam app. Nobody is waiting for an answer
+                    here. Setup notes and repeats count too, so a high number
+                    says nothing by itself.
+                  </p>
                 )}
                 {grouped[group].length === 0 ? (
                   <div className="py-10 text-center text-sm text-slate-500">

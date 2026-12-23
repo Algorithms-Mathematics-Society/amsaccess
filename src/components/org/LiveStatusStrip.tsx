@@ -4,7 +4,10 @@ import { Megaphone, RefreshCw } from "lucide-react";
 import { SESSION_LIST_LIMIT } from "@/lib/client/orgSessions";
 import { useOrgNotifications } from "@/lib/client/useOrgNotifications";
 import { useNow } from "@/components/org/dashboard/useClock";
-import { countWaitingOnStaff } from "@/lib/client/issuesInbox";
+import {
+  countWaitingOnStaff,
+  helpMayBeMissing,
+} from "@/lib/client/issuesInbox";
 
 type Target = "invigilation" | "submissions" | "judging";
 
@@ -14,7 +17,7 @@ function clock(ms: number) {
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
-/** Pending re-entries and unresolved help requests, from the shared notification store. */
+/** Pending re-entries and unanswered help requests of people, from the shared notification store. */
 export function useWaitingOnStaff(contestUid: string, enabled: boolean) {
   const feed = useOrgNotifications(contestUid, enabled);
   return { feed, ...countWaitingOnStaff(feed.raw) };
@@ -164,7 +167,7 @@ export function LiveStatusStrip({
             Help requests open
           </span>
           <span className={`${value} ${openHelp > 0 ? "text-amber-800" : ""}`}>
-            {unknown ?? openHelp}
+            {unknown ?? `${openHelp}${helpMayBeMissing(feed.raw) ? "+" : ""}`}
           </span>
         </button>
         <button

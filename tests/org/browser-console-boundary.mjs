@@ -230,7 +230,7 @@ try {
   console.log("PASS: notification render measurement and single action POST");
 
   await drawer()
-    .getByRole("tab", { name: /^Flags/ })
+    .getByRole("tab", { name: /^Records/ })
     .click();
   let release;
   releaseScripts = {
@@ -248,7 +248,7 @@ try {
   release();
   await launcher().click();
   await drawer()
-    .getByRole("tab", { name: /^Flags/ })
+    .getByRole("tab", { name: /^Records/ })
     .click();
   await drawer().getByRole("button", { name: "Review participant" }).click();
   await modal.getByText("Review Person", { exact: true }).first().waitFor();

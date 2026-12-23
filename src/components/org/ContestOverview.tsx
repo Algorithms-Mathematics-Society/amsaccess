@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useContestRead } from "@/lib/client/useContestRead";
 import { reportOrgResponse, startOrgPolling } from "@/lib/client/orgPolling";
 import { useOrgNotifications } from "@/lib/client/useOrgNotifications";
+import { isAppReport } from "@/lib/invigilation-words";
 import { formatWhen } from "@/lib/orgTypes";
 import type { ProblemStat } from "./AnalyticsPanel";
 import type { AnnouncementRecord } from "./IssueAnnouncementModal";
@@ -138,7 +139,8 @@ function StaffTimeline({
       detail: item.display_name || item.login_id,
       at: item.created_at,
     })),
-    ...feed.raw.incidents.flatMap((item) => {
+    // Only what people wrote: the app files one per microphone click.
+    ...feed.raw.incidents.filter((item) => !isAppReport(item.category)).flatMap((item) => {
       const detail = item.display_name || item.login_id;
       const resolvedAt =
         "resolved_at" in item && typeof item.resolved_at === "string"

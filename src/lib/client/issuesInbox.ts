@@ -1,5 +1,11 @@
 import { loadSupportInbox, type SupportSummary } from "./support.ts";
-import type { NotificationRaw } from "./orgNotifications.ts";
+import type { Incident, NotificationRaw } from "./orgNotifications.ts";
+import {
+  appReportText,
+  gateCheckLabel,
+  isAppReport,
+  programNames,
+} from "../invigilation-words.ts";
 
 export type ReadinessRow = {
   uid: string;
@@ -8,6 +14,10 @@ export type ReadinessRow = {
   app_version: string;
   passed: boolean;
   failed_checks: string[];
+  /** Checks this computer cannot run. Missing from older stored rows. */
+  unsupported_checks?: string[];
+  /** The app's sentence per failed check. Only from an API that sends it. */
+  failed_details?: Record<string, string>;
   display_name: string;
   created_at: string;
 };
@@ -22,8 +32,18 @@ export type Override = {
   granted_by: string;
 };
 
-/** Most urgent first: locked out of a running exam, then asking for help, then blocked at the gate, then support. */
-export const INBOX_KINDS = ["resume", "incident", "entry", "ticket"] as const;
+/**
+ * Most urgent first: locked out of a running exam, then asking for help, then
+ * blocked at the gate, then support. What the app reports by itself comes
+ * after every person who waits for an answer.
+ */
+export const INBOX_KINDS = [
+  "resume",
+  "incident",
+  "entry",
+  "ticket",
+  "program",
+] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 
 export type InboxItem = {
@@ -43,14 +63,99 @@ export type InboxItem = {
 export function countWaitingOnStaff(raw: NotificationRaw) {
   return {
     waiting: raw.resumes.filter((r) => r.status === "pending").length,
-    openHelp: raw.incidents.filter((i) => i.status !== "resolved").length,
+    /** People who wrote. A microphone click is not a request for help. */
+    openHelp: raw.incidents.filter(
+      (i) => i.status !== "resolved" && !isAppReport(i.category),
+    ).length,
   };
 }
+
+/** An API without `from_app` sends this many rows and drops the oldest. */
+const INCIDENT_LIMIT = 200;
+
+/**
+ * Whether an older request for help can be missing. The app's own reports
+ * share the list, so 200 microphone clicks push out the person who has waited
+ * longest. An API that sends `from_app` always sends every open request.
+ */
+export const helpMayBeMissing = (raw: NotificationRaw) =>
+  raw.incidents.length >= INCIDENT_LIMIT &&
+  raw.incidents.every((i) => i.from_app === undefined) &&
+  raw.incidents.some((i) => isAppReport(i.category));
 
 const time = (value: string) => {
   const t = Date.parse(value);
   return Number.isFinite(t) ? t : 0;
 };
+
+/**
+ * What the app filed by itself: programs that are still open, as far as it
+ * reported, and everything else. A program is open when the newest report on
+ * programs of that person says so and they are still sitting the exam.
+ */
+export function readAppReports(raw: NotificationRaw) {
+  const newest = new Map<string, Incident>();
+  for (const i of raw.incidents) {
+    if (!i.login_id || !/^blocked_app_/.test(i.category)) continue;
+    const prior = newest.get(i.login_id);
+    if (!prior || time(i.created_at) > time(prior.created_at))
+      newest.set(i.login_id, i);
+  }
+  const sitting = new Set(
+    raw.sessions
+      .filter((s) => s.status === "active" || s.status === "pending")
+      .map((s) => s.login_id),
+  );
+  const programs = [...newest.values()].filter(
+    (i) =>
+      i.category === "blocked_app_started" &&
+      i.status !== "resolved" &&
+      sitting.has(i.login_id),
+  );
+  const shown = new Set(programs);
+  return {
+    programs,
+    others: raw.incidents.filter(
+      (i) => isAppReport(i.category) && !shown.has(i),
+    ),
+  };
+}
+
+export type AppReportGroup = {
+  id: string;
+  person: string;
+  loginId: string;
+  text: string;
+  count: number;
+  latest: string;
+};
+
+/** The same report of the same person is one line with a count, newest first. */
+export function groupAppReports(rows: Incident[]): AppReportGroup[] {
+  const groups = new Map<string, AppReportGroup>();
+  for (const row of rows) {
+    const text = appReportText(row.category, row.message);
+    const id = `${row.login_id || row.display_name}\n${text}`;
+    const group = groups.get(id);
+    if (!group)
+      groups.set(id, {
+        id,
+        person: row.display_name || row.login_id || "Unknown",
+        loginId: row.login_id,
+        text,
+        count: 1,
+        latest: row.created_at,
+      });
+    else {
+      group.count++;
+      if (time(row.created_at) > time(group.latest))
+        group.latest = row.created_at;
+    }
+  }
+  return [...groups.values()].sort(
+    (a, b) => time(b.latest) - time(a.latest) || a.id.localeCompare(b.id),
+  );
+}
 
 /** One prioritised list: open before resolved; open by kind then longest waiting; resolved newest first. */
 export function mergeIssues(input: {
@@ -74,7 +179,20 @@ export function mergeIssues(input: {
       open: r.status === "pending",
       status: r.status,
     });
-  for (const i of input.raw.incidents)
+  for (const i of readAppReports(input.raw).programs)
+    items.push({
+      id: `incident:${i.uid}`,
+      kind: "program",
+      uid: i.uid,
+      person: i.display_name || i.login_id,
+      loginId: i.login_id,
+      detail: `${programNames(i.message).join(", ") || "A program from the list"} was open when the app last reported. No end was reported.`,
+      meta: "",
+      at: i.created_at,
+      open: true,
+      status: i.status,
+    });
+  for (const i of input.raw.incidents.filter((i) => !isAppReport(i.category)))
     items.push({
       id: `incident:${i.uid}`,
       kind: "incident",
@@ -82,7 +200,9 @@ export function mergeIssues(input: {
       person: i.display_name || i.login_id || "Unknown",
       loginId: i.login_id,
       detail: i.message || i.category,
-      meta: [i.category, i.contact].filter(Boolean).join(" · "),
+      meta: [i.category?.replaceAll("_", " "), i.contact]
+        .filter(Boolean)
+        .join(" · "),
       at: i.created_at,
       open: i.status !== "resolved",
       status: i.status,
@@ -108,13 +228,19 @@ export function mergeIssues(input: {
     );
     const unwaived = row.failed_checks.filter((check) => !waived.has(check));
     const open = row.failed_checks.length === 0 || unwaived.length > 0;
+    const failed = open ? unwaived : row.failed_checks;
     items.push({
       id: `entry:${row.uid}`,
       kind: "entry",
       uid: row.uid,
       person: row.display_name || "Unknown",
       loginId: "",
-      detail: `Failed ${(open ? unwaived : row.failed_checks).join(", ") || "the device check"}`,
+      detail: [
+        `Failed: ${failed.map(gateCheckLabel).join(", ") || "the device check"}`,
+        ...failed.map((check) => row.failed_details?.[check] ?? ""),
+      ]
+        .filter(Boolean)
+        .join(". "),
       meta: row.os_name,
       at: row.created_at,
       open,

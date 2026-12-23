@@ -80,3 +80,14 @@ test('large unchanged notification streams reuse list and preserve changed order
  assert.equal(changed[0].id,'resume:4999');
  assert.equal(changed.find(row=>row.id==='resume:1'),original.find(row=>row.id==='resume:1'));
 });
+
+test('what the app files by itself is marked, what a person writes is not', () => {
+ const data=raw(); data.incidents=[
+  {uid:'app',status:'open',category:'blocked_app_started',display_name:'A',login_id:'a',message:'ms-teams.exe, ms-teams.exe',created_at:time},
+  {uid:'person',status:'open',category:'other',display_name:'B',login_id:'b',message:'My screen is black',created_at:time},
+ ];
+ const items=reconcileNotifications([],'c','incidents',data,time);
+ const byId=id=>items.find(item=>item.targetUid===id);
+ assert.equal(byId('app').fromApp,true); assert.equal(byId('app').message,'Program opened: Microsoft Teams');
+ assert.equal('fromApp' in byId('person'),false); assert.equal(byId('person').message,'My screen is black');
+});
