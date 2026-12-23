@@ -118,7 +118,7 @@ const organizerTabs: ScreenTab[] = [
   {
     id: "problems",
     label: "Bring your own problems",
-    body: "Upload a Polygon package. The judge checks the checker, the tests and your tagged solutions. A contest cannot be published until every Polygon problem passes.",
+    body: "Upload a Polygon package. The judge checks the checker, the tests and your tagged solutions. The portal publishes a contest only when every Polygon problem passes.",
     media: "problems",
   },
   {
