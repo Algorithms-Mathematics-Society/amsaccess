@@ -67,6 +67,12 @@ test('flat polling rows preserve identity without masking changed session fields
  assert.equal(next[1],original[1]);
  assert.notEqual(reuseNotificationRows(original,[original[1],original[0]]),original);
  assert.notEqual(reuseNotificationRows(original,[original[0]]),original);
+ // The one list in a row: equal content keeps the row, a changed one does not.
+ const open=still=>[{uid:'a',open_now:[{kind:'remote_session_started',started_at:time,still_open:still}]}];
+ const withOpen=open(true);
+ assert.equal(reuseNotificationRows(withOpen,open(true)),withOpen);
+ assert.notEqual(reuseNotificationRows(withOpen,open(false)),withOpen);
+ assert.notEqual(reuseNotificationRows(withOpen,[{uid:'a',open_now:null}]),withOpen);
  const optional=[{uid:'a',status:undefined}];
  assert.notEqual(reuseNotificationRows(optional,[{uid:'a'}]),optional);
 });
@@ -79,4 +85,15 @@ test('large unchanged notification streams reuse list and preserve changed order
  const changed=reconcileNotifications(original,'contest','resumes',data,time);
  assert.equal(changed[0].id,'resume:4999');
  assert.equal(changed.find(row=>row.id==='resume:1'),original.find(row=>row.id==='resume:1'));
+});
+
+test('what the app files by itself is marked, what a person writes is not', () => {
+ const data=raw(); data.incidents=[
+  {uid:'app',status:'open',category:'blocked_app_started',display_name:'A',login_id:'a',message:'ms-teams.exe, ms-teams.exe',created_at:time},
+  {uid:'person',status:'open',category:'other',display_name:'B',login_id:'b',message:'My screen is black',created_at:time},
+ ];
+ const items=reconcileNotifications([],'c','incidents',data,time);
+ const byId=id=>items.find(item=>item.targetUid===id);
+ assert.equal(byId('app').fromApp,true); assert.equal(byId('app').message,'Program opened: Microsoft Teams');
+ assert.equal('fromApp' in byId('person'),false); assert.equal(byId('person').message,'My screen is black');
 });

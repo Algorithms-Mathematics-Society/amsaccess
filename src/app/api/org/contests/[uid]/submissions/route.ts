@@ -37,5 +37,11 @@ export async function GET(
       { error: errorMessage(res.data) },
       { status: res.status },
     );
+  // The console's table reads none of the per-test detail, and 200 rows of it
+  // every few seconds is most of the page's traffic.
+  if (search.get("fields") === "table" && Array.isArray(res.data))
+    return NextResponse.json(
+      res.data.map((row) => ({ ...row, testcases: [], compile_output: "" })),
+    );
   return NextResponse.json(res.data);
 }

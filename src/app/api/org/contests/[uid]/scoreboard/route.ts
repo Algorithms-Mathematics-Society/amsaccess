@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { callAmsApi, errorMessage, streamedJson } from "@/lib/server/amsApi";
 import { requireSubject } from "@/lib/server/session";
 import { rankBySpeedup, type BenchRunRow } from "@/lib/benchStandings.ts";
 
@@ -20,7 +20,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ uid: strin
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
 
   const board = res.data as Board;
-  if (board.scoring_mode !== "bench") return NextResponse.json(board);
+  if (board.scoring_mode !== "bench") return streamedJson(board);
 
   // A benchmarking round ranks on measured speedup. A failed read is an error
   // rather than a fallback: the points order would look right and be wrong.

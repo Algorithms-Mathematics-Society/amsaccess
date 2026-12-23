@@ -39,6 +39,14 @@ export function elapsedLabel(fromIso: string | null, atIso: string): string {
   return `${hours}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
+/** Whole minutes a sitting began after the contest did; 0 when that is ordinary. */
+export function minutesLate(startsAtIso: string, startedAtIso: string | null) {
+  const minutes = Math.floor(
+    (Date.parse(startedAtIso ?? "") - Date.parse(startsAtIso)) / 60000,
+  );
+  return minutes >= 5 ? minutes : 0;
+}
+
 /**
  * Minutes unaccounted for between two frames, or 0 when the timer kept up.
  *

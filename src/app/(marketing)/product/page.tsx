@@ -209,7 +209,7 @@ const stages: Stage[] = [
       },
       {
         title: "Rejudge",
-        body: "If a test or a checker was wrong, fix it and judge the submissions again.",
+        body: "Judge every submission in a round again, or only the ones that ended in a system error.",
       },
       {
         title: "Exports",

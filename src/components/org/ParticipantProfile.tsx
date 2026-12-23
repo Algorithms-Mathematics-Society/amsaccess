@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { InvigilationTimeline } from "@/components/org/InvigilationTimeline";
+import { osLabel } from "@/lib/client/peopleFilter.ts";
 import { useApiQuery } from "@/lib/client/useApiQuery";
 import Link from "next/link";
 import {
@@ -334,7 +335,9 @@ export function ParticipantProfile({
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+        {/* min-w-0: the photo strip scrolls inside its card instead of
+            stretching the page to the length of the exam. */}
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           <Section title="Contests" count={profile.contests.length}>
             {profile.contests.length === 0 ? (
               <Empty>Not registered for any contest yet.</Empty>
@@ -375,8 +378,9 @@ export function ParticipantProfile({
               many problems they solved. */}
           <Section title="Invigilation" count={0}>
             <p className="mb-3 text-xs text-slate-500">
-              A frame every half hour while they sat. Read left to right: one
-              face across the whole strip is the answer you want.
+              What the exam app recorded, then a photo every two minutes while
+              they sat. Read the photos left to right: one face across the whole
+              strip is the answer you want.
             </p>
             <InvigilationTimeline studentUid={profile.uid} />
           </Section>
@@ -426,7 +430,7 @@ export function ParticipantProfile({
           </Section>
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Section title="Topics" count={profile.tags.length}>
             {profile.tags.length === 0 ? (
               <Empty>No tagged problems attempted yet.</Empty>
@@ -528,18 +532,6 @@ function BackLink() {
       Participants
     </Link>
   );
-}
-
-/** The desktop reports `windows`, `macos` or `linux`. Anything else is shown
- *  as it arrived rather than guessed at, so a new platform is visible as a
- *  new platform instead of silently reading as one of these three. */
-function osLabel(os: string): string {
-  const known: Record<string, string> = {
-    windows: "Windows",
-    macos: "macOS",
-    linux: "Linux",
-  };
-  return known[os.toLowerCase()] ?? os;
 }
 
 function Stat({

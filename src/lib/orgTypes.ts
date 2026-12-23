@@ -205,6 +205,8 @@ export type Contest = {
   problems: ContestProblem[];
   joined: boolean;
   frozen: boolean;
+  /** Absent when the API predates it; it still accepts the value. */
+  freeze_minutes_before_end?: number;
   verification_window_minutes: number;
   /** Null when nobody has pinned a count and the roster decides. */
   judge_instances: number | null;

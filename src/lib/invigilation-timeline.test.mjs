@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { elapsedLabel, gapMinutes } from "./invigilation-timeline.ts";
+import { elapsedLabel, gapMinutes, minutesLate } from "./invigilation-timeline.ts";
 
 const start = "2026-10-24T08:30:00Z";
 const at = (minutes) =>
@@ -42,4 +42,13 @@ test("the whole paper missing between two frames is a very loud gap", () => {
   // Exactly the shape of a candidate who left and came back: arrived,
   // vanished, returned for the exit frame.
   assert.equal(gapMinutes(at(0), at(180)), 180);
+});
+
+test("late means five minutes or more after the start, and an unreadable time is not late", () => {
+  const start = "2026-12-20T04:00:00Z";
+  assert.equal(minutesLate(start, "2026-12-20T04:04:59Z"), 0);
+  assert.equal(minutesLate(start, "2026-12-20T04:12:30Z"), 12);
+  assert.equal(minutesLate(start, "2026-12-20T03:50:00Z"), 0);
+  assert.equal(minutesLate(start, null), 0);
+  assert.equal(minutesLate("", "2026-12-20T04:12:30Z"), 0);
 });

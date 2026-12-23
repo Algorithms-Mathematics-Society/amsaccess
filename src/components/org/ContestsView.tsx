@@ -17,6 +17,11 @@ import {
 import type { Contest } from "@/lib/orgTypes";
 import { formatWhen, relativeWhen, statusClass } from "@/lib/orgTypes";
 import { ContestFormatFields, DEFAULT_FORMAT, type ContestFormat } from "./ContestFormatFields";
+import {
+  freezeProblem,
+  penaltyProblem,
+  titleProblem,
+} from "@/lib/client/contestSettings.ts";
 
 async function json<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({}));
@@ -404,6 +409,11 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
   const invalidRange =
     Boolean(startsAt && endsAt) && new Date(endsAt) <= new Date(startsAt);
 
+  const badTitle = titleProblem(title);
+  const badFreeze = freezeProblem(freeze);
+  const badPenalty =
+    format.scoring_mode === "icpc" && penaltyProblem(format.penalty_minutes);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -460,6 +470,11 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
           autoFocus
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
         />
+        {badTitle && (
+          <p role="alert" className="mt-1 text-xs text-red-600">
+            {badTitle}
+          </p>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -519,8 +534,14 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
           />
           <p className="mt-1 text-xs text-slate-500">
-            0 means the scoreboard never freezes.
+            0 means the scoreboard never freezes. A freeze lifts by itself when
+            the contest ends. You can change this later.
           </p>
+          {badFreeze && (
+            <p role="alert" className="mt-1 text-xs text-red-600">
+              {badFreeze}
+            </p>
+          )}
         </div>
         <div>
           <label
@@ -591,7 +612,12 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
       <div className="flex gap-2">
         <button
           type="submit"
-          disabled={busy || !title.trim() || invalidRange}
+          disabled={
+            busy ||
+            !title.trim() ||
+            invalidRange ||
+            Boolean(badTitle || badFreeze || badPenalty)
+          }
           className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
         >
           {busy ? "Creating…" : "Create contest"}

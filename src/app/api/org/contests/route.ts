@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { TITLE_NEEDS_LATIN } from "@/lib/client/contestSettings.ts";
 import { requireSubject } from "@/lib/server/session";
 
 export async function GET(request: Request) {
@@ -36,6 +37,8 @@ export async function POST(request: Request) {
   const slug =
     String(body.slug ?? "").trim() ||
     title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 160);
+
+  if (!slug) return NextResponse.json({ error: TITLE_NEEDS_LATIN }, { status: 400 });
 
   const startsAt = String(body.starts_at ?? "");
   const endsAt = String(body.ends_at ?? "");

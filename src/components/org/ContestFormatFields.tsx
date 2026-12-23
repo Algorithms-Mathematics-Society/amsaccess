@@ -1,5 +1,6 @@
 "use client";
 
+import { penaltyProblem } from "@/lib/client/contestSettings.ts";
 import { CP_LANGUAGES, SCORING_MODES, type ScoringMode } from "@/lib/orgTypes";
 
 export type ContestFormat = {
@@ -92,9 +93,13 @@ export function ContestFormatFields({
             }
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
           />
+          {penaltyProblem(value.penalty_minutes) && (
+            <p role="alert" className="mt-1 text-xs text-red-600">
+              {penaltyProblem(value.penalty_minutes)}
+            </p>
+          )}
           <p className="mt-1 text-xs text-slate-500">
-            Codeforces and ICPC use 20 (Codeforces counts 10 for its own rounds). Compile errors
-            never count.
+            ICPC rounds use 20. Compile errors never count.
           </p>
         </div>
       )}

@@ -6,10 +6,23 @@ import type { SessionRow } from "@/lib/client/orgNotifications";
 import { useOrgDesktopLayout } from "@/lib/client/useOrgDesktopLayout";
 import { reportOrgResponse, startOrgPolling } from "@/lib/client/orgPolling";
 import { useOrgReadTask } from "@/lib/client/useOrgReadTask";
-import { idleLabel } from "@/lib/client/personPanel";
+import { entriesLabel, idleLabel } from "@/lib/client/personPanel";
+import { minutesLate } from "@/lib/invigilation-timeline";
+import { gateCheckLabel } from "@/lib/invigilation-words";
+import { SESSION_LIST_LIMIT } from "@/lib/client/orgSessions";
+import {
+  ROWS_PER_PAGE,
+  RowPager,
+  usePagedRows,
+} from "@/components/org/RowPager";
 import { ParticipantModal } from "@/components/org/ParticipantModal";
 import { IssuesInbox } from "@/components/org/IssuesInbox";
-import type { Override, ReadinessRow } from "@/lib/client/issuesInbox";
+import {
+  failedDetail,
+  remoteNow,
+  type Override,
+  type ReadinessRow,
+} from "@/lib/client/issuesInbox";
 import { AlertTriangle, MonitorCheck, ShieldOff, Users, X } from "lucide-react";
 
 /** How long a session may go unheard from before it is worth looking at. */
@@ -18,6 +31,99 @@ const QUIET_AFTER_SECONDS = 120;
 // Staff watch this during a contest, so it must be current — but it is one
 // screen among several, so not aggressively so.
 const POLL_MS = 10_000;
+
+const isRunning = (row: SessionRow) =>
+  row.status === "active" || row.status === "pending";
+const isQuiet = (row: SessionRow) =>
+  isRunning(row) &&
+  (row.idle_seconds === null || row.idle_seconds >= QUIET_AFTER_SECONDS);
+
+/** Questions the live table can answer by itself. None says anything about a person. */
+const FILTERS = {
+  remote: {
+    label: "Remote desktop",
+    test: (row: SessionRow) => remoteNow(row)?.still_open === true,
+  },
+  quiet: { label: "Quiet", test: isQuiet },
+  waiting: {
+    label: "Waiting to re-enter",
+    test: (row: SessionRow) => row.resume_pending,
+  },
+  reopened: {
+    label: "Reopened",
+    test: (row: SessionRow) => row.resume_count > 0,
+  },
+  photo: {
+    label: "No entry photo",
+    test: (row: SessionRow) => row.started_at !== null && !row.has_entry_photo,
+  },
+} as const;
+type Filter = keyof typeof FILTERS;
+const FILTER_KEYS = Object.keys(FILTERS) as Filter[];
+
+const device = (row: ReadinessRow) =>
+  [row.os_name, row.app_version && `app ${row.app_version}`]
+    .filter(Boolean)
+    .join(" · ");
+const words = (checks: string[]) => checks.map(gateCheckLabel).join(", ");
+
+/** The result of one device's own checks: passed, failed, and what it cannot check at all. */
+function GateResult({ row }: { row: ReadinessRow }) {
+  const unsupported = row.unsupported_checks ?? [];
+  return (
+    <div className="space-y-1 text-xs">
+      {row.passed ? (
+        <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-700">
+          ready
+        </span>
+      ) : (
+        <p className="flex items-start gap-1.5 text-amber-800">
+          <AlertTriangle
+            aria-hidden="true"
+            className="mt-px h-3.5 w-3.5 flex-shrink-0"
+          />
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            Failed: {words(row.failed_checks) || "no reason given"}
+            {row.failed_checks.map((check) => {
+              const detail = failedDetail(row, check);
+              return (
+                detail && (
+                  <span key={check} className="block text-slate-600">
+                    {detail}
+                  </span>
+                )
+              );
+            })}
+          </span>
+        </p>
+      )}
+      {unsupported.length > 0 && (
+        <p className="text-slate-600 [overflow-wrap:anywhere]">
+          Could not check: {words(unsupported)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Nothing at all when the API does not send it or nothing is open. */
+function RemoteNow({ row }: { row: SessionRow }) {
+  const remote = remoteNow(row);
+  if (!remote) return null;
+  const since = new Date(remote.started_at).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return remote.still_open ? (
+    <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+      remote desktop since {since}
+    </span>
+  ) : (
+    <span className="block text-xs text-slate-500">
+      remote desktop from {since}, end not known: the app was restarted
+    </span>
+  );
+}
 
 async function json<T>(res: Response, signal?: AbortSignal): Promise<T> {
   if (!signal?.aborted) reportOrgResponse(res.status);
@@ -197,9 +303,7 @@ function IdentityDialog({
           </span>
           <span>Last contact: {idleLabel(row.idle_seconds)}</span>
           {row.violation_count > 0 && (
-            <span className="text-amber-700">
-              {row.violation_count} flagged
-            </span>
+            <span>{entriesLabel(row.violation_count)}</span>
           )}
           {row.resume_count > 0 && <span>reopened {row.resume_count}×</span>}
         </div>
@@ -210,10 +314,13 @@ function IdentityDialog({
 
 export function InvigilationPanel({
   contestUid,
+  startsAt,
   notificationsEnabled = true,
   active = true,
 }: {
   contestUid: string;
+  /** Left out for a practice contest, where nobody can be late. */
+  startsAt?: string;
   notificationsEnabled?: boolean;
   active?: boolean;
 }) {
@@ -238,6 +345,39 @@ export function InvigilationPanel({
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  // Only a room past one page needs this; a shorter list is searchable as is.
+  const [needle, setNeedle] = useState("");
+  const wanted = needle.trim().toLowerCase();
+  const [filter, setFilter] = useState<Filter | null>(null);
+  const found = useMemo(
+    () =>
+      wanted || filter
+        ? sessions.filter(
+            (row) =>
+              (!filter || FILTERS[filter].test(row)) &&
+              `${row.display_name} ${row.login_id}`
+                .toLowerCase()
+                .includes(wanted),
+          )
+        : sessions,
+    [sessions, wanted, filter],
+  );
+  const paged = usePagedRows(found, `${filter ?? ""} ${wanted}`);
+  const filterCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        FILTER_KEYS.map((key) => [
+          key,
+          sessions.filter(FILTERS[key].test).length,
+        ]),
+      ) as Record<Filter, number>,
+    [sessions],
+  );
+
+  // Today's server leaves the field out; one that has it sends null for "none".
+  const remoteUnknown =
+    sessions.length > 0 &&
+    sessions.every((row) => row.open_now === undefined);
 
   const read = useCallback(
     async (signal: AbortSignal) => {
@@ -337,16 +477,6 @@ export function InvigilationPanel({
     () => overrides.filter((o) => !o.revoked),
     [overrides],
   );
-  const quiet = useMemo(
-    () =>
-      sessions.filter(
-        (row) =>
-          (row.status === "active" || row.status === "pending") &&
-          (row.idle_seconds === null ||
-            row.idle_seconds >= QUIET_AFTER_SECONDS),
-      ),
-    [sessions],
-  );
 
   return (
     <div className="space-y-5 pb-20">
@@ -413,34 +543,91 @@ export function InvigilationPanel({
         <h3 className="mb-2 flex flex-wrap items-center gap-2 text-base font-semibold text-slate-900">
           <Users className="h-4 w-4" />
           Live sessions
-          {quiet.length > 0 && (
+          {filterCounts.quiet > 0 && (
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-              {quiet.length} quiet
+              {filterCounts.quiet} quiet
             </span>
           )}
         </h3>
         <p className="mb-4 max-w-4xl text-sm leading-relaxed text-slate-500">
-          Sessions needing attention appear first. Quiet means no check-in yet,
-          or no contact for at least 2 minutes while active or pending. Check
-          with the candidate; quiet sessions and flags are signals to review,
-          not a verdict.
+          The longest silent sessions appear first. Quiet means no check-in
+          yet, or no contact for at least 2 minutes while active or pending:
+          check with the candidate. Records are entries the exam app wrote.
+          The number depends on the computer and the app version and says
+          nothing by itself; a person&apos;s profile shows what is worth
+          reading.
+          {remoteUnknown &&
+            " This server does not send a connected remote desktop to this list; what the app recorded about one is on the person's profile."}
+          {sessions.length === SESSION_LIST_LIMIT &&
+            ` The server lists at most ${SESSION_LIST_LIMIT.toLocaleString()} sessions, longest silent first. Find anyone else in Participants.`}
         </p>
+
+        {(sessions.length > ROWS_PER_PAGE || wanted) && (
+          <label className="mb-2 block max-w-sm text-xs text-slate-600">
+            Find a session by name or handle
+            <input
+              type="search"
+              value={needle}
+              onChange={(event) => setNeedle(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+            />
+          </label>
+        )}
+        {sessions.length > 0 && (
+          <div
+            role="group"
+            aria-label="Show sessions"
+            className="mb-3 flex flex-wrap gap-1"
+          >
+            {(
+              [
+                null,
+                // Shown only while there is one: a zero would claim that the
+                // server watches for it, and not every server does.
+                ...FILTER_KEYS.filter(
+                  (key) =>
+                    key !== "remote" ||
+                    filterCounts.remote > 0 ||
+                    filter === "remote",
+                ),
+              ] as const
+            ).map((key) => (
+              <button
+                key={key ?? "all"}
+                type="button"
+                aria-pressed={filter === key}
+                onClick={() => setFilter(key)}
+                className={`min-h-11 rounded-lg px-3 text-xs font-medium xl:min-h-8 ${filter === key ? "bg-slate-900 text-white" : "border border-slate-300 text-slate-700 hover:border-slate-900"}`}
+              >
+                {key ? FILTERS[key].label : "All"}{" "}
+                <span className="tabular-nums">
+                  {(key ? filterCounts[key] : sessions.length).toLocaleString(
+                    "en",
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        {(wanted || filter) && sessions.length > 0 && found.length === 0 && (
+          <p role="status" className="mb-2 text-sm text-slate-600">
+            No listed session matches that.
+          </p>
+        )}
+        <RowPager paged={paged} label="Sessions" />
 
         {/* Below xl each candidate is a card: the same fields and the same
             quiet highlight, without a 780px table to scroll sideways. */}
         {!desktop && sessions.length > 0 && (
           <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white xl:hidden">
-            {sessions.map((row) => {
-              const running =
-                row.status === "active" || row.status === "pending";
-              const isQuiet =
-                running &&
-                (row.idle_seconds === null ||
-                  row.idle_seconds >= QUIET_AFTER_SECONDS);
+            {paged.shown.map((row) => {
+              const running = isRunning(row);
+              const silent = isQuiet(row);
+              const late = startsAt ? minutesLate(startsAt, row.started_at) : 0;
               return (
                 <li
                   key={row.uid}
-                  className={`flex items-start gap-3 px-4 py-3 ${isQuiet ? "bg-amber-50/60" : ""}`}
+                  className={`flex items-start gap-3 px-4 py-3 ${silent ? "bg-amber-50/60" : ""}`}
                 >
                   <IdentityThumb
                     contestUid={contestUid}
@@ -467,12 +654,6 @@ export function InvigilationPanel({
                           {row.login_id}
                         </span>
                       </p>
-                      {row.violation_count > 0 && (
-                        <span className="inline-flex flex-shrink-0 items-center gap-1 text-xs text-amber-700">
-                          <AlertTriangle className="h-3.5 w-3.5" />
-                          {row.violation_count}
-                        </span>
-                      )}
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                       <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700">
@@ -483,10 +664,11 @@ export function InvigilationPanel({
                           waiting on you
                         </span>
                       )}
+                      <RemoteNow row={row} />
                       {running && (
                         <span
                           className={
-                            isQuiet
+                            silent
                               ? "font-medium text-amber-800"
                               : "text-slate-500"
                           }
@@ -497,6 +679,16 @@ export function InvigilationPanel({
                       {row.resume_count > 0 && (
                         <span className="text-slate-500">
                           reopened {row.resume_count}×
+                        </span>
+                      )}
+                      {late > 0 && (
+                        <span className="text-slate-500">
+                          started {late} min late
+                        </span>
+                      )}
+                      {row.violation_count > 0 && (
+                        <span className="text-slate-500">
+                          {entriesLabel(row.violation_count)}
                         </span>
                       )}
                     </div>
@@ -539,22 +731,21 @@ export function InvigilationPanel({
                     Last contact
                   </th>
                   <th scope="col" className="px-4 py-2.5 text-right">
-                    Flags
+                    Records
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {sessions.map((row) => {
-                  const running =
-                    row.status === "active" || row.status === "pending";
-                  const isQuiet =
-                    running &&
-                    (row.idle_seconds === null ||
-                      row.idle_seconds >= QUIET_AFTER_SECONDS);
+                {paged.shown.map((row) => {
+                  const running = isRunning(row);
+                  const silent = isQuiet(row);
+                  const late = startsAt
+                    ? minutesLate(startsAt, row.started_at)
+                    : 0;
                   return (
                     <tr
                       key={row.uid}
-                      className={isQuiet ? "bg-amber-50/60" : undefined}
+                      className={silent ? "bg-amber-50/60" : undefined}
                     >
                       <td className="py-2 pl-4 pr-0">
                         <IdentityThumb
@@ -580,25 +771,33 @@ export function InvigilationPanel({
                         <span className="mt-1 block break-all font-mono text-xs text-slate-500">
                           {row.login_id}
                         </span>
+                        {late > 0 && (
+                          <span className="block text-xs text-slate-500">
+                            started {late} min late
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-2.5 text-slate-700">
                         <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700">
                           {row.status}
                         </span>
                         {row.resume_pending && (
-                          <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
+                          <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
                             waiting on you
                           </span>
                         )}
+                        <span className="mt-1 block empty:hidden">
+                          <RemoteNow row={row} />
+                        </span>
                       </td>
                       <td
-                        className={`px-4 py-3 tabular-nums ${isQuiet ? "font-medium text-amber-800" : "text-slate-500"}`}
+                        className={`px-4 py-3 tabular-nums ${silent ? "font-medium text-amber-800" : "text-slate-500"}`}
                       >
                         {/* Only meaningful while a session is meant to be
                             live. After the bell, a long silence is just a
                             candidate who finished and closed their laptop. */}
                         {running ? idleLabel(row.idle_seconds) : "—"}
-                        {isQuiet && (
+                        {silent && (
                           <span className="mt-1 block text-xs font-normal">
                             No recent contact
                           </span>
@@ -606,14 +805,14 @@ export function InvigilationPanel({
                       </td>
                       <td className="px-4 py-3 text-right text-xs text-slate-500">
                         {row.violation_count > 0 && (
-                          <span className="mr-2 inline-flex items-center gap-1 text-amber-700">
-                            <AlertTriangle className="h-3.5 w-3.5" />
-                            {row.violation_count} flags
+                          <span className="tabular-nums">
+                            {row.violation_count.toLocaleString("en")}{" "}
+                            {row.violation_count === 1 ? "entry" : "entries"}
                           </span>
                         )}
                         {row.violation_count === 0 &&
                           row.resume_count === 0 && (
-                            <span aria-label="No flags or reopenings">—</span>
+                            <span>{entriesLabel(0)}</span>
                           )}
                         {row.resume_count > 0 && (
                           <span className="block">
@@ -645,9 +844,10 @@ export function InvigilationPanel({
           Entry-gate reports
         </h3>
         <p className="mb-4 max-w-4xl text-sm leading-relaxed text-slate-500">
-          What each device reported about itself. The proctor app enforces these
-          locally — the platform records them. Waive a check to let a candidate
-          through when a detector misfires.
+          What each device reported about itself before entry. The exam app
+          enforces these checks on the computer; this list only records them.
+          &quot;Could not check&quot; is about the computer, not the candidate.
+          Waive a check to let a candidate through when a detector misfires.
         </p>
 
         {!desktop && readiness.length > 0 && (
@@ -658,24 +858,16 @@ export function InvigilationPanel({
                   <p className="min-w-0 break-words text-sm font-medium text-slate-900">
                     {row.display_name || "Unknown"}
                   </p>
-                  {row.passed && (
-                    <span className="flex-shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
-                      ready
-                    </span>
-                  )}
                 </div>
                 <p className="break-all text-xs">
                   <span className="font-mono text-slate-600">
                     {row.device_fingerprint.slice(0, 20)}
                   </span>
-                  <span className="ml-2 text-slate-400">{row.os_name}</span>
+                  <span className="ml-2 text-slate-500">
+                    {device(row)}
+                  </span>
                 </p>
-                {!row.passed && (
-                  <p className="flex items-start gap-1.5 text-xs text-amber-800">
-                    <AlertTriangle className="mt-px h-3.5 w-3.5 flex-shrink-0" />
-                    {row.failed_checks.join(", ") || "failed"}
-                  </p>
-                )}
+                <GateResult row={row} />
                 {!row.passed && row.failed_checks.length > 0 && (
                   <GrantWaiver
                     checks={row.failed_checks}
@@ -739,21 +931,12 @@ export function InvigilationPanel({
                       >
                         {row.device_fingerprint.slice(0, 20)}
                       </span>
-                      <span className="ml-2 text-xs text-slate-400">
-                        {row.os_name}
+                      <span className="ml-2 text-xs text-slate-500">
+                        {device(row)}
                       </span>
                     </td>
                     <td className="px-4 py-2.5">
-                      {row.passed ? (
-                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
-                          ready
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-amber-800">
-                          <AlertTriangle className="h-3.5 w-3.5" />
-                          {row.failed_checks.join(", ") || "failed"}
-                        </span>
-                      )}
+                      <GateResult row={row} />
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       {!row.passed && row.failed_checks.length > 0 && (
@@ -801,7 +984,7 @@ export function InvigilationPanel({
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-slate-900">
-                      {grant.check_kind}
+                      {gateCheckLabel(grant.check_kind)}
                     </p>
                     <p className="break-all font-mono text-xs text-slate-600">
                       {grant.device_fingerprint.slice(0, 20)}
@@ -858,7 +1041,7 @@ export function InvigilationPanel({
                       className={grant.revoked ? "opacity-50" : undefined}
                     >
                       <td className="px-4 py-2.5 font-medium text-slate-900">
-                        {grant.check_kind}
+                        {gateCheckLabel(grant.check_kind)}
                       </td>
                       <td className="px-4 py-2.5 font-mono text-xs text-slate-600">
                         {grant.device_fingerprint.slice(0, 20)}
@@ -936,7 +1119,7 @@ function GrantWaiver({
       >
         {checks.map((check) => (
           <option key={check} value={check}>
-            {check}
+            {gateCheckLabel(check)}
           </option>
         ))}
       </select>

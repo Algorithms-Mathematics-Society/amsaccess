@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { freezeProblem, penaltyProblem } from "@/lib/client/contestSettings.ts";
 import { requireSubject } from "@/lib/server/session";
 
 export async function GET(_request: Request, ctx: { params: Promise<{ uid: string }> }) {
@@ -41,6 +42,13 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ uid: stri
   if (body.starts_at && body.ends_at && new Date(body.ends_at) <= new Date(body.starts_at)) {
     return NextResponse.json({ error: "The contest must end after it starts." }, { status: 400 });
   }
+
+  // The API refuses these too, in its validator's words rather than ours.
+  const problem =
+    (typeof body.penalty_minutes === "number" && penaltyProblem(body.penalty_minutes)) ||
+    (typeof body.freeze_minutes_before_end === "number" &&
+      freezeProblem(body.freeze_minutes_before_end));
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
   const res = await callAmsApi("PATCH", `/contests/${encodeURIComponent(uid)}`, body, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });

@@ -118,7 +118,7 @@ const organizerTabs: ScreenTab[] = [
   {
     id: "problems",
     label: "Bring your own problems",
-    body: "Upload a Polygon package. The judge checks the checker, the tests and your tagged solutions before any candidate sees it.",
+    body: "Upload a Polygon package. The judge checks the checker, the tests and your tagged solutions. The portal publishes a contest only when every Polygon problem passes.",
     media: "problems",
   },
   {
@@ -130,7 +130,7 @@ const organizerTabs: ScreenTab[] = [
   {
     id: "review",
     label: "Review and export",
-    body: "Open the source behind any verdict and rejudge if a test was wrong. Export standings, submissions and the roster as CSV.",
+    body: "Open the source behind any verdict. Rejudge the whole round, or only the submissions that ended in a system error. Export standings, submissions and the roster as CSV.",
     media: "review",
   },
 ];
@@ -165,7 +165,7 @@ const capabilities = [
       "Interactive problems and subtasks",
       "Unscored practice rounds on the real judge",
       "Time limits scaled for each language",
-      "Rejudge after a test changes",
+      "Rejudge a whole round or only system errors",
     ],
   },
   {

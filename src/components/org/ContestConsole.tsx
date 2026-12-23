@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
@@ -17,6 +17,7 @@ import {
   Download,
   Trash2,
   Megaphone,
+  Pencil,
 } from "lucide-react";
 import type {
   Contest,
@@ -57,6 +58,15 @@ import {
 } from "@/lib/client/contestReads";
 import { ContestOverview } from "./ContestOverview";
 import { ContestFormatFields, type ContestFormat } from "./ContestFormatFields";
+import { ContestProblemEditor, limitValue } from "./ContestProblemEditor";
+import { StatusChip } from "./CpVersionStatus";
+import { FreezeSettings } from "./FreezeSettings";
+import { penaltyProblem } from "@/lib/client/contestSettings.ts";
+import {
+  READINESS_TEXT,
+  notReady,
+  readinessOf,
+} from "@/lib/client/problemReadiness.ts";
 import { SCORING_MODES, type ScoringMode } from "@/lib/orgTypes";
 
 const loadTeamRound = () => import("./TeamRoundPanel");
@@ -206,6 +216,10 @@ async function readConsoleJson<T>(
 // contest should not generate steady load for hours.
 const POLL_BUSY_MS = 2_000;
 const POLL_IDLE_MS = 20_000;
+/** Past this many submissions the queue is never empty, so "busy" would mean
+ *  a whole-contest count every two seconds from every open console. */
+const LARGE_CONTEST_SUBMISSIONS = 2_000;
+const POLL_BUSY_LARGE_MS = 10_000;
 
 export function ContestConsole({ contestUid }: { contestUid: string }) {
   return (
@@ -504,7 +518,7 @@ function ContestContent({ contestUid }: { contestUid: string }) {
       const promise = (async () => {
         try {
           const page = await readConsoleJson<ContestSubmission[]>(
-            `/api/org/contests/${contestUid}/submissions?limit=${SUBMISSION_PAGE}` +
+            `/api/org/contests/${contestUid}/submissions?limit=${SUBMISSION_PAGE}&fields=table` +
               (feed === "runs" ? "&mode=run" : ""),
             controller,
             () => {
@@ -578,7 +592,11 @@ function ContestContent({ contestUid }: { contestUid: string }) {
       ? summary.pending > 0 ||
         ((tab === "submissions" || Boolean(summaryError)) && pagePending)
       : pagePending;
-  const pollMs = pending ? POLL_BUSY_MS : POLL_IDLE_MS;
+  const pollMs = !pending
+    ? POLL_IDLE_MS
+    : (summary?.total ?? 0) > LARGE_CONTEST_SUBMISSIONS
+      ? POLL_BUSY_LARGE_MS
+      : POLL_BUSY_MS;
 
   useEffect(() => {
     if (sessionReset) return;
@@ -732,6 +750,10 @@ function ContestContent({ contestUid }: { contestUid: string }) {
                 contest={contest}
                 onChanged={refreshContestAfterWrite}
               />
+              <FreezeSettings
+                contest={contest}
+                onChanged={refreshContestAfterWrite}
+              />
             </div>
           </div>
 
@@ -745,7 +767,7 @@ function ContestContent({ contestUid }: { contestUid: string }) {
             </Link>
             {contest.status === "draft" && (
               <PublishButton
-                contestUid={contest.uid}
+                contest={contest}
                 onPublished={refreshContestAfterWrite}
               />
             )}
@@ -954,6 +976,7 @@ function ContestContent({ contestUid }: { contestUid: string }) {
               pending={pending}
               contestUid={contestUid}
               live={notificationsEnabled}
+              showScore={contest.scoring_mode === "ioi" && feed !== "runs"}
             />
           </div>
         </>,
@@ -994,6 +1017,7 @@ function ContestContent({ contestUid }: { contestUid: string }) {
           "invigilation",
           <InvigilationPanel
             contestUid={contest.uid}
+            startsAt={contest.is_practice ? undefined : contest.starts_at}
             notificationsEnabled={notificationsEnabled}
             active={tab === "invigilation"}
           />,
@@ -1064,7 +1088,11 @@ function FormatSettings({ contest, onChanged }: { contest: Contest; onChanged: (
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             scoring_mode: format.scoring_mode,
-            penalty_minutes: format.penalty_minutes,
+            // Only ICPC shows the field, so only ICPC may change it.
+            penalty_minutes:
+              format.scoring_mode === "icpc"
+                ? format.penalty_minutes
+                : initial.penalty_minutes,
             languages: format.languages,
           }),
         }),
@@ -1104,7 +1132,11 @@ function FormatSettings({ contest, onChanged }: { contest: Contest; onChanged: (
         <button
           type="button"
           onClick={save}
-          disabled={busy}
+          disabled={
+            busy ||
+            (format.scoring_mode === "icpc" &&
+              Boolean(penaltyProblem(format.penalty_minutes)))
+          }
           className="rounded bg-slate-900 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-40"
         >
           {busy ? "Saving…" : "Save format"}
@@ -1307,10 +1339,10 @@ function toLocalInput(iso: string): string {
  * not been published yet".
  */
 function PublishButton({
-  contestUid,
+  contest,
   onPublished,
 }: {
-  contestUid: string;
+  contest: Contest;
   onPublished: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -1318,15 +1350,33 @@ function PublishButton({
   const [dialog, confirm] = useConfirm();
 
   async function publish() {
+    const waiting = notReady(contest.problems);
     const ok = await confirm({
-      title: "Publish this contest?",
-      body: (
+      title: waiting.length
+        ? "This contest cannot be published yet"
+        : "Publish this contest?",
+      blocked: waiting.length > 0,
+      body: waiting.length ? (
+        <>
+          <p>
+            Every Polygon problem must pass verification first. Until then
+            candidates could open it but not submit.
+          </p>
+          <ProblemReadinessList problems={waiting} />
+          <p>
+            This page checks again every 30 seconds. If a problem failed, open
+            Problems, read its verification report, then remove it here and add
+            the corrected version.
+          </p>
+        </>
+      ) : (
         <>
           <p>
             The invite code starts working and the contest appears in
             candidates’ apps.
           </p>
           <p>It does not start the contest; it opens at its scheduled start.</p>
+          <ProblemReadinessList problems={contest.problems} />
         </>
       ),
       confirmLabel: "Publish contest",
@@ -1337,7 +1387,7 @@ function PublishButton({
     setError("");
     try {
       await json(
-        await fetch(`/api/org/contests/${contestUid}/schedule`, {
+        await fetch(`/api/org/contests/${contest.uid}/schedule`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: "{}",
@@ -1366,9 +1416,36 @@ function PublishButton({
         )}
         {busy ? "Publishing…" : "Publish"}
       </button>
-      {error && <p className="mt-1 max-w-xs text-xs text-red-600">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-1 max-w-xs text-xs text-red-600">
+          {error}
+        </p>
+      )}
       {dialog}
     </div>
+  );
+}
+
+/** What the judge says about each verified problem. Nothing for .cxxpkg ones. */
+function ProblemReadinessList({ problems }: { problems: ContestProblem[] }) {
+  const checked = problems.filter((p) => readinessOf(p) !== null);
+  if (!checked.length) return null;
+  return (
+    <ul
+      aria-label="Problem verification"
+      className="max-h-48 space-y-1.5 overflow-y-auto rounded-md border border-slate-200 p-2.5"
+    >
+      {checked.map((p) => (
+        <li key={p.uid} className="flex items-center justify-between gap-3">
+          <span className="min-w-0 break-words">
+            {p.label}. {p.title}
+          </span>
+          <span className="shrink-0">
+            <StatusChip status={readinessOf(p)!} />
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -1422,6 +1499,7 @@ function ProblemsTab({
   // Staff read the statement far more often than they edit the row, so the
   // title opens what the room was served.
   const [preview, setPreview] = useState<ContestProblem | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
 
   return (
     <div>
@@ -1444,6 +1522,7 @@ function ProblemsTab({
         <AddProblemForm
           contestUid={contest.uid}
           usedLabels={contest.problems.map((p) => p.label)}
+          published={contest.status !== "draft"}
           onDone={() => {
             setAdding(false);
             onChange();
@@ -1456,12 +1535,13 @@ function ProblemsTab({
           No problems yet. A contest with no problems cannot be taken.
         </p>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <table className="w-full min-w-[640px] text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-4 py-2.5">Label</th>
                 <th className="px-4 py-2.5">Title</th>
+                <th className="px-4 py-2.5">Verification</th>
                 <th className="px-4 py-2.5">Limits</th>
                 <th className="px-4 py-2.5 text-right">Score</th>
                 <th className="px-4 py-2.5"></th>
@@ -1469,7 +1549,8 @@ function ProblemsTab({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {contest.problems.map((p) => (
-                <tr key={p.uid}>
+                <Fragment key={p.uid}>
+                <tr>
                   <td className="px-4 py-3 font-semibold text-slate-900">
                     {p.label}
                   </td>
@@ -1482,6 +1563,17 @@ function ProblemsTab({
                       {p.title}
                     </button>
                   </td>
+                  <td className="px-4 py-3">
+                    {readinessOf(p) ? (
+                      <StatusChip status={readinessOf(p)!} />
+                    ) : (
+                      <span className="text-xs text-slate-500">
+                        {p.judge_kind && p.judge_kind !== "cp"
+                          ? "Not needed"
+                          : "Not reported"}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-slate-500">
                     {p.time_limit_ms ? `${p.time_limit_ms} ms` : "default"} ·{" "}
                     {p.memory_limit_mb ? `${p.memory_limit_mb} MB` : "default"}
@@ -1490,13 +1582,40 @@ function ProblemsTab({
                     {p.score}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <RemoveProblem
-                      contestUid={contest.uid}
-                      cpUid={p.uid}
-                      onDone={onChange}
-                    />
+                    <span className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditing((uid) => (uid === p.uid ? null : p.uid))
+                        }
+                        aria-expanded={editing === p.uid}
+                        aria-label={`Edit problem ${p.label}`}
+                        title="Edit label, score, order and limits"
+                        className="grid min-h-[24px] min-w-[24px] place-items-center rounded text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <RemoveProblem
+                        contestUid={contest.uid}
+                        cpUid={p.uid}
+                        onDone={onChange}
+                      />
+                    </span>
                   </td>
                 </tr>
+                {editing === p.uid && (
+                  <tr>
+                    <td colSpan={6} className="p-0">
+                      <ContestProblemEditor
+                        contest={contest}
+                        problem={p}
+                        onSaved={onChange}
+                        onClose={() => setEditing(null)}
+                      />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -1515,10 +1634,13 @@ function ProblemsTab({
 function AddProblemForm({
   contestUid,
   usedLabels,
+  published,
   onDone,
 }: {
   contestUid: string;
   usedLabels: string[];
+  /** Past the publish check, so an unverified version has nothing to stop it. */
+  published: boolean;
   onDone: () => void;
 }) {
   const [problems, setProblems] = useState<Problem[]>([]);
@@ -1530,6 +1652,8 @@ function AddProblemForm({
       .find((l) => !usedLabels.includes(l)) ?? "";
   const [label, setLabel] = useState(nextLabel);
   const [score, setScore] = useState(100);
+  const [timeLimit, setTimeLimit] = useState("");
+  const [memoryLimit, setMemoryLimit] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -1555,6 +1679,13 @@ function AddProblemForm({
       .filter((v) => v.has_package)
       .map((v) => ({ problem: p, version: v })),
   );
+  const chosen = options.find(({ version }) => version.uid === versionUid);
+  const chosenState = chosen ? readinessOf(chosen.version) : null;
+  const usable = (state: ReturnType<typeof readinessOf>) =>
+    state === null || state === "ready" || (state !== "failed" && !published);
+  const badLimit = [timeLimit, memoryLimit].some(
+    (text) => text.trim() !== "" && !/^[1-9]\d*$/.test(text.trim()),
+  );
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -1569,6 +1700,8 @@ function AddProblemForm({
             problem_version_uid: versionUid,
             label,
             score,
+            custom_time_limit_ms: limitValue(timeLimit),
+            custom_memory_limit_mb: limitValue(memoryLimit),
           }),
         }),
       );
@@ -1592,17 +1725,38 @@ function AddProblemForm({
           Problem version
         </label>
         <select
+          aria-label="Problem version"
           value={versionUid}
           onChange={(e) => setVersionUid(e.target.value)}
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
         >
           <option value="">Choose…</option>
-          {options.map(({ problem, version }) => (
-            <option key={version.uid} value={version.uid}>
-              {problem.title} — v{version.version}
-            </option>
-          ))}
+          {options.map(({ problem, version }) => {
+            const state = readinessOf(version);
+            return (
+              <option
+                key={version.uid}
+                value={version.uid}
+                disabled={!usable(state)}
+              >
+                {problem.title} · v{version.version}
+                {state && ` · ${READINESS_TEXT[state]}`}
+              </option>
+            );
+          })}
         </select>
+        {chosenState && (
+          <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <StatusChip status={chosenState} />
+            {chosenState !== "ready" &&
+              "You can add it now. The contest cannot be published until it is verified."}
+          </p>
+        )}
+        {published && (
+          <p className="mt-1 text-xs text-slate-500">
+            This contest is published, so only verified versions can be added.
+          </p>
+        )}
         {options.length === 0 && (
           <p className="mt-1 text-xs text-amber-700">
             No problem has an uploaded package yet. Upload one under Problems
@@ -1639,14 +1793,57 @@ function AddProblemForm({
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
           />
         </div>
+        <label className="block text-sm font-medium text-slate-700">
+          Time limit (ms)
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={timeLimit}
+            onChange={(e) => setTimeLimit(e.target.value)}
+            placeholder={
+              chosen?.version.time_limit_ms
+                ? `Package limit: ${chosen.version.time_limit_ms}`
+                : "Package limit"
+            }
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal outline-none focus:border-slate-900"
+          />
+        </label>
+        <label className="block text-sm font-medium text-slate-700">
+          Memory limit (MB)
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={memoryLimit}
+            onChange={(e) => setMemoryLimit(e.target.value)}
+            placeholder={
+              chosen?.version.memory_limit_mb
+                ? `Package limit: ${chosen.version.memory_limit_mb}`
+                : "Package limit"
+            }
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal outline-none focus:border-slate-900"
+          />
+        </label>
       </div>
+      <p className="text-xs text-slate-500">
+        Leave the limits blank to use the package&apos;s own. Limits are whole
+        numbers.
+      </p>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <div className="flex gap-2">
         <button
           type="submit"
-          disabled={busy || !versionUid || !label || usedLabels.includes(label)}
+          disabled={
+            busy ||
+            !versionUid ||
+            !label ||
+            usedLabels.includes(label) ||
+            badLimit ||
+            !usable(chosenState)
+          }
           className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
         >
           {busy ? "Adding…" : "Add"}
@@ -1674,10 +1871,13 @@ function SubmissionsTab({
   pending,
   contestUid,
   live,
+  showScore = false,
   noun = "submissions",
 }: {
   contestUid: string;
   live: boolean;
+  /** IOI only: elsewhere a submission's points do not add to the standings. */
+  showScore?: boolean;
   /** What this list holds, so the empty and partial copy can say it. */
   noun?: string;
   submissions: ContestSubmission[] | null;
@@ -1783,6 +1983,9 @@ function SubmissionsTab({
               <th className="px-4 py-2.5">Who</th>
               <th className="px-4 py-2.5">Problem</th>
               <th className="px-4 py-2.5">Verdict</th>
+              {showScore && (
+                <th className="px-4 py-2.5 text-right">Points</th>
+              )}
               <th className="px-4 py-2.5 text-right">Tests</th>
               <th className="px-4 py-2.5 text-right">Time</th>
               <th className="px-4 py-2.5 text-right">Memory</th>
@@ -1819,6 +2022,11 @@ function SubmissionsTab({
                     {s.verdict ?? s.status}
                   </span>
                 </td>
+                {showScore && (
+                  <td className="px-4 py-2.5 text-right font-medium tabular-nums text-slate-900">
+                    {s.verdict ? s.score : ""}
+                  </td>
+                )}
                 <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
                   {s.total_count ? `${s.passed_count}/${s.total_count}` : "—"}
                 </td>

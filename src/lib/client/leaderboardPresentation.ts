@@ -1,5 +1,6 @@
 import { formatSpeedup } from "../benchStandings.ts";
 import { participantEntered } from "./orgEntry.ts";
+import { sharedRanks, showsApiRanks, usesApiRanks } from "./sharedRanks.ts";
 
 /**
  * What the projected leaderboard shows: the top ten of the people who took
@@ -15,13 +16,16 @@ import { participantEntered } from "./orgEntry.ts";
  * falls back to username order, which would put somebody "first" for their
  * name, so unearned places stay open.
  *
- * Places are counted over those people, as the console table counts them, and
+ * ICPC and IOI show the API's own rank, shared ranks included. Other modes
+ * count places over those people, as the console table counts them. Either way
  * the table's search and filters are deliberately not applied.
  */
 
 export const PRESENTATION_LIMIT = 10;
 
 export type PresentationSourceRow = {
+  /** The API's rank. Equal numbers are a shared rank in ICPC and IOI. */
+  rank?: number;
   user_uid: string;
   username: string;
   display_name?: string | null;
@@ -59,10 +63,12 @@ const SCORE: PresentationColumn = { key: "score", label: "Score" };
 const SOLVED: PresentationColumn = { key: "solved", label: "Solved" };
 const ATTEMPTS: PresentationColumn = { key: "attempts", label: "Attempts" };
 const PENALTY: PresentationColumn = { key: "penalty", label: "Penalty" };
+/** IOI has no penalty: the API sends the minute the total was reached there. */
+const REACHED: PresentationColumn = { key: "penalty", label: "Reached (min)" };
 
 /**
  * The columns that explain the order in each scoring mode. ICPC ranks by
- * solved then penalty, IOI by score then penalty. The default mode ranks by
+ * solved then penalty, IOI by score then who reached it first. The default mode ranks by
  * weighted score first, so leaving score out could make a correct board look
  * wrong: it keeps all three, as the console table does.
  * Attempts are context in every mode.
@@ -78,7 +84,7 @@ export function presentationColumns(
       ...problemLabels.map((label) => ({ key: `problem:${label}`, label })),
     ];
   if (scoringMode === "icpc") return [SOLVED, ATTEMPTS, PENALTY];
-  if (scoringMode === "ioi") return [SCORE, ATTEMPTS, PENALTY];
+  if (scoringMode === "ioi") return [SCORE, ATTEMPTS, REACHED];
   return [SCORE, SOLVED, ATTEMPTS, PENALTY];
 }
 
@@ -159,14 +165,53 @@ export function presentationRows(
   problemLabels: readonly string[] = [],
 ): PresentationRow[] {
   const columns = presentationColumns(scoringMode, problemLabels);
-  return rows
-    .filter((row) => tookPart(row, entered, entryLoaded) && hasScored(row))
+  const placed = rows.filter(
+    (row) => tookPart(row, entered, entryLoaded) && hasScored(row),
+  );
+  const apiRanks = showsApiRanks(scoringMode, rows);
+  const shared = apiRanks ? sharedRanks(placed) : new Set<number>();
+  return placed
     .slice(0, PRESENTATION_LIMIT)
     .map((row, index) => ({
       uid: row.user_uid,
-      rank: String(index + 1).padStart(2, "0"),
+      rank: apiRanks
+        ? `${shared.has(row.rank ?? 0) ? "=" : ""}${String(row.rank ?? index + 1).padStart(2, "0")}`
+        : String(index + 1).padStart(2, "0"),
       name: row.display_name?.trim() || row.username,
       college: people.get(row.user_uid)?.college?.trim() ?? "",
       values: columns.map(({ key }) => valueOf(row, key)),
     }));
+}
+
+/** What the order means, and who the cut at ten left out of a shared rank. */
+export function presentationBasis(
+  rows: readonly PresentationSourceRow[],
+  entered: Set<string>,
+  scoringMode: string | null | undefined,
+  entryLoaded: boolean,
+): string {
+  if (scoringMode === "bench")
+    return "Times faster than the starter code, averaged across the problems";
+  if (!usesApiRanks(scoringMode)) return "";
+  const placed = rows.filter(
+    (row) => tookPart(row, entered, entryLoaded) && hasScored(row),
+  );
+  const shown = placed.slice(0, PRESENTATION_LIMIT);
+  const shared = sharedRanks(placed);
+  const last = shown.at(-1)?.rank;
+  const cut =
+    last === undefined
+      ? 0
+      : placed.slice(PRESENTATION_LIMIT).filter((row) => row.rank === last)
+          .length;
+  return [
+    scoringMode === "icpc"
+      ? "Ranked by problems solved, then penalty"
+      : "Ranked by total score, then who reached it first",
+    shown.some((row) => row.rank !== undefined && shared.has(row.rank)) &&
+      "= marks a shared rank",
+    cut > 0 && `${cut} more at rank ${last}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

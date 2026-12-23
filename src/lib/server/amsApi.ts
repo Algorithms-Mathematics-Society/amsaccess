@@ -163,6 +163,29 @@ export async function callAmsApi<T = unknown>(
   }
 }
 
+/**
+ * JSON sent in pieces.
+ *
+ * Vercel refuses a function response over 4.5 MB unless it is streamed. At
+ * 10,000 candidates the roster, the session list and the scoreboard all pass
+ * that, so the lists that grow with the contest are written this way.
+ */
+export function streamedJson(data: unknown): Response {
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  const CHUNK = 256 * 1024;
+  let at = 0;
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(bytes.subarray(at, at + CHUNK));
+        at += CHUNK;
+        if (at >= bytes.length) controller.close();
+      },
+    }),
+    { headers: { "Content-Type": "application/json" } },
+  );
+}
+
 /** Pass an upstream response straight through to the browser. */
 export async function proxyToAmsApi(
   method: string,
@@ -325,7 +348,8 @@ export async function uploadToAmsApi<T = unknown>(
  * headers in one place rather than hand-rolling `fetch` at each download
  * route — the duplication that motivated it was already drifting.
  *
- * The body is passed through as text with the upstream's own
+ * The body is streamed through, since a large contest's CSV is past Vercel's
+ * limit for a response sent whole, with the upstream's own
  * Content-Disposition, so the filename the API chose is the one the browser
  * uses.
  */
@@ -384,7 +408,7 @@ export async function downloadFromAmsApi(
     return NextResponse.json({ error: message }, { status: res.status });
   }
 
-  return new NextResponse(await res.text(), {
+  return new NextResponse(res.body, {
     status: 200,
     headers: {
       "Content-Type":
@@ -400,8 +424,8 @@ export async function downloadFromAmsApi(
 /**
  * A binary GET (a statement image), passed through byte for byte.
  *
- * `downloadFromAmsApi` reads the body as text, which is right for CSV and
- * corrupts a PNG. Only the content type and caching travel with it.
+ * Unlike `downloadFromAmsApi` this never names a file, and only the content
+ * type and caching travel with it.
  */
 export async function binaryFromAmsApi(
   path: string,

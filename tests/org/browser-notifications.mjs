@@ -50,6 +50,7 @@ const resume = (uid, name) => ({
   login_id: uid,
   resume_count: 0,
 });
+let onDecision = null;
 let resumes = [resume("r1", "Asha Resume"), resume("r2", "Rohan Resume")];
 let incidents = [
   {
@@ -124,6 +125,7 @@ await page.route("**/*", async (route) => {
         ),
       );
       if (postGate) await postGate.promise;
+      onDecision?.();
       if (actionFailure)
         return route.fulfill({
           status: 409,
@@ -244,7 +246,7 @@ const refresh = async () => {
 try {
   await page.goto(base + "/org/contests/a#invigilation");
   await until(async () =>
-    (await launcher().getAttribute("aria-label"))?.includes("4 awaiting"),
+    (await launcher().getAttribute("aria-label"))?.includes("3 awaiting"),
   );
   // Parent and invigilation panel consume a single shared feed.
   for (const view of ["resume-requests", "incidents", "sessions"])
@@ -389,8 +391,10 @@ try {
     .getByRole("tab", { name: /^Entries/ })
     .click();
   await card("New Arrival").waitFor();
+  // It disappears with the answer to the decision, not before: a poll between
+  // the two clicks would otherwise take the card away and the click with it.
   actionFailure = true;
-  resumes = [];
+  onDecision = () => (resumes = []);
   await card("New Arrival")
     .getByRole("button", { name: "Allow re-entry" })
     .click();
@@ -410,6 +414,7 @@ try {
     1,
   );
   actionFailure = false;
+  onDecision = null;
   console.log(
     "PASS: conflict is not retried, missing pending request remains neutral in history",
   );
@@ -507,7 +512,7 @@ try {
   );
 
   await drawer()
-    .getByRole("tab", { name: /^Flags/ })
+    .getByRole("tab", { name: /^Records/ })
     .click();
   await card("Dev Flagged").waitFor();
   await card("Dev Flagged")
@@ -525,7 +530,7 @@ try {
   );
   await launcher().click();
   await drawer()
-    .getByRole("tab", { name: /^Flags/ })
+    .getByRole("tab", { name: /^Records/ })
     .click();
   await card("Dev Flagged").waitFor();
   count = 3;
@@ -535,7 +540,7 @@ try {
       await page
         .getByRole("button", { name: /^Close notifications,/ })
         .getAttribute("aria-label")
-    ).includes("1 awaiting"),
+    ).includes("0 awaiting"),
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -546,7 +551,7 @@ try {
   await until(async () => await launcher().isVisible());
   assert(await launcher().evaluate((el) => el === document.activeElement));
   console.log(
-    "PASS: grouped flag review retains card, increased count renews attention, mobile/reduced-motion/focus work",
+    "PASS: recorded entries keep their card and never ask for attention, mobile/reduced-motion/focus work",
   );
 
   // Stress the maximum sessions response while keeping rendered cards bounded.
@@ -559,7 +564,7 @@ try {
   await launcher().click();
   await refresh();
   await drawer()
-    .getByRole("tab", { name: /^Flags/ })
+    .getByRole("tab", { name: /^Records/ })
     .click();
   assert.equal(await drawer().getByRole("listitem").count(), 50);
   await drawer()

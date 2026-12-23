@@ -6,6 +6,7 @@ import { OrgTabPanel, OrgTabs } from "./OrgTabs";
 import { reportOrgResponse, startOrgPolling } from "@/lib/client/orgPolling";
 import { useOrgReadTask } from "@/lib/client/useOrgReadTask";
 import { SkeletonText } from "@/components/org/Skeleton";
+import { RowPager, usePagedRows } from "@/components/org/RowPager";
 import {
   AlertTriangle,
   Check,
@@ -554,6 +555,7 @@ function BatchView({ uid, onBack }: { uid: string; onBack: () => void }) {
     () => (batch?.messages ?? []).filter((m) => !filter || m.status === filter),
     [batch, filter],
   );
+  const paged = usePagedRows(rows, filter);
   const failed = batch?.counts.failed ?? 0;
 
   return (
@@ -642,6 +644,7 @@ function BatchView({ uid, onBack }: { uid: string; onBack: () => void }) {
         </p>
       )}
 
+      {batch && <RowPager paged={paged} label="Messages" />}
       {batch && (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[760px] text-sm">
@@ -655,7 +658,7 @@ function BatchView({ uid, onBack }: { uid: string; onBack: () => void }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {rows.map((m) => (
+              {paged.shown.map((m) => (
                 <tr key={m.uid}>
                   <td className="px-4 py-2.5">
                     <p className="text-slate-900">{m.to_name || "—"}</p>

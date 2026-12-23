@@ -1,3 +1,5 @@
+import { appReportText, isAppReport } from "../invigilation-words.ts";
+
 export type Incident = {
   uid: string;
   category: string;
@@ -7,6 +9,8 @@ export type Incident = {
   created_at: string;
   display_name: string;
   login_id: string;
+  /** Only from an API that sends it; `isAppReport` decides without it too. */
+  from_app?: boolean;
 };
 
 export type ResumeRequest = {
@@ -19,6 +23,15 @@ export type ResumeRequest = {
   display_name: string;
   login_id: string;
   resume_count: number;
+};
+
+/** A serious thing whose start the app reported, and no end. */
+export type OpenNow = {
+  kind: string;
+  severity: string;
+  started_at: string;
+  /** False when the app was started again since: its end can no longer arrive. */
+  still_open: boolean;
 };
 
 export type SessionRow = {
@@ -44,16 +57,24 @@ export type SessionRow = {
   has_exit_photo: boolean;
   entry_photo_at: string | null;
   exit_photo_at: string | null;
+  /** Only from an API that sends it; null when nothing is open. */
+  open_now?: OpenNow[] | null;
 };
 
 export type OrgNotification = {
   id: string; contestUid: string; kind: "resume" | "incident" | "flag";
   person: string; loginId: string; message: string; createdAt: string;
   status: string; pending: boolean; count?: number; targetUid: string;
+  /** Filed by the exam app itself: a record, and nobody is waiting for an answer. */
+  fromApp?: boolean;
 };
 export type NotificationRaw = { resumes: ResumeRequest[]; incidents: Incident[]; sessions: SessionRow[] };
 export type NotificationAction = "approve-resume" | "reject-resume" | "resolve-incident";
 export type NotificationStream = keyof NotificationRaw;
+
+/** The one field that is a list: a new but equal list must not redraw its row. */
+const sameValue = (a: unknown, b: unknown) =>
+  Object.is(a,b) || (Array.isArray(a) && Array.isArray(b) && JSON.stringify(a) === JSON.stringify(b));
 
 /** API rows are flat JSON records. Preserve identities across equal polling responses,
  * including all fields used by the invigilation table, not just drawer fields. */
@@ -65,7 +86,7 @@ export function reuseNotificationRows<T extends object>(previous: T[], incoming:
     if (Object.is(prior,row)) return prior;
     if (prior && row) {
       const keys = Object.keys(row) as Array<keyof T>;
-      if (keys.length === Object.keys(prior).length && keys.every(key => Object.prototype.hasOwnProperty.call(prior,key) && Object.is(prior[key],row[key]))) return prior;
+      if (keys.length === Object.keys(prior).length && keys.every(key => Object.prototype.hasOwnProperty.call(prior,key) && sameValue(prior[key],row[key]))) return prior;
     }
     unchanged = false;
     return row;
@@ -83,12 +104,14 @@ export function reconcileNotifications(previous: OrgNotification[], contestUid: 
     createdAt:r.created_at, status:r.status, pending:r.status === "pending",
   })) : stream === "incidents" ? raw.incidents.filter(r => r && typeof r.uid === "string" && r.uid.length > 0).map(r => ({
     id:`incident:${r.uid}`, contestUid, kind, targetUid:r.uid,
-    person:r.display_name || r.login_id, loginId:r.login_id, message:r.message || r.category,
+    person:r.display_name || r.login_id, loginId:r.login_id,
+    message:isAppReport(r.category) ? appReportText(r.category,r.message) : r.message || r.category,
     createdAt:r.created_at, status:r.status, pending:r.status !== "resolved",
+    ...(isAppReport(r.category) ? {fromApp:true} : {}),
   })) : raw.sessions.filter(r => r && typeof r.uid === "string" && r.uid.length > 0 && r.violation_count > 0).map(r => ({
     id:`flag:${r.uid}`, contestUid, kind, targetUid:r.uid,
     person:r.display_name || r.login_id, loginId:r.login_id,
-    message:`${r.violation_count} recorded violation${r.violation_count === 1 ? "" : "s"}.`,
+    message:`The app recorded ${r.violation_count} ${r.violation_count === 1 ? "entry" : "entries"}.`,
     createdAt:(priorById.get(`flag:${r.uid}`)?.count === r.violation_count ? priorById.get(`flag:${r.uid}`)?.createdAt : undefined) || now,
     status:"recorded", pending:false, count:r.violation_count,
   }));

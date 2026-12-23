@@ -960,7 +960,7 @@ export const guides: Guide[] = [
           },
           {
             "title": "Check Live sessions",
-            "body": "Use session state, Last contact and Flags to identify cases needing follow-up. A long gap in contact may be a device or connection interruption; a reopened session needs its recovery context."
+            "body": "Use session state, Last contact and Reopened to identify cases needing follow-up. A long gap in contact may be a device or connection interruption; a reopened session needs its recovery context."
           },
           {
             "title": "Check Entry-gate reports",

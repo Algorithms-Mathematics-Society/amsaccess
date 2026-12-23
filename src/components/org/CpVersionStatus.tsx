@@ -26,7 +26,7 @@ function lines(value: unknown): string[] {
  * Verification runs on the judge after upload: checker and validators
  * compile, every test validates, missing answers are generated from the main
  * solution, and every tagged solution gets the verdict its tag promises.
- * Until that passes the problem cannot be added to a contest, so the status
+ * Until that passes a contest holding it cannot be published, so the status
  * is the first thing on the row and the reason for a failure is one click
  * away rather than in a log somewhere.
  */
@@ -121,7 +121,7 @@ export function CpVersionStatus({
   );
 }
 
-function StatusChip({ status }: { status: string }) {
+export function StatusChip({ status }: { status: string }) {
   if (status === "ready") {
     return (
       <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-medium text-emerald-700">

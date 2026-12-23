@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { callAmsApi, errorMessage, streamedJson } from "@/lib/server/amsApi";
 import { requireSubject } from "@/lib/server/session";
 
 // One provisioning call per contest is normal; 2000 is the API's own cap.
@@ -12,7 +12,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ uid: strin
   const { uid } = await ctx.params;
   const res = await callAmsApi("GET", `/contests/${encodeURIComponent(uid)}/participants`, null, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
-  return NextResponse.json(res.data);
+  return streamedJson(res.data);
 }
 
 // POST creates people *on* the contest, which is the one case the directory

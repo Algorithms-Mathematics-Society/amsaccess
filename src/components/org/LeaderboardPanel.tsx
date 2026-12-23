@@ -1,9 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useContestRead } from "@/lib/client/useContestRead";
 import { useOrgSessions } from "@/lib/client/useOrgSessions";
-import { groupLeaderboardByEntry } from "@/lib/client/orgEntry";
+import { groupLeaderboardByEntry, withWorkAsEntry } from "@/lib/client/orgEntry";
+import { SESSION_LIST_LIMIT } from "@/lib/client/orgSessions";
+import {
+  rankText,
+  sharedRanks,
+  showsApiRanks,
+} from "@/lib/client/sharedRanks.ts";
+import { RowPager, usePagedRows } from "@/components/org/RowPager";
 import { startOrgPolling } from "@/lib/client/orgPolling";
 import { formatSpeedup } from "@/lib/benchStandings.ts";
 import { SkeletonTable } from "@/components/org/Skeleton";
@@ -78,6 +85,9 @@ type Scoreboard = {
 const POLL_MS = 20_000;
 /** A hall is watching, and one screen asks. */
 const PRESENT_POLL_MS = 8_000;
+/** The roster only supplies colleges and systems here, and at 10,000 people it
+ *  is megabytes, so it is not read again with every board. */
+const ROSTER_POLL_MS = 5 * 60_000;
 
 type LeaderboardProps = {
   contestUid: string;
@@ -109,8 +119,9 @@ function LeaderboardContent({
   // Presenting keeps reading after the bell: the last timings land then.
   const polling = live || presenting;
   const {
-    entered,
+    entered: confirmed,
     loaded: entryLoaded,
+    complete: entryComplete,
     error: entryError,
     refresh: refreshEntry,
   } = useOrgSessions(contestUid, polling);
@@ -164,20 +175,48 @@ function LeaderboardContent({
     const results = await Promise.all([loadBoard(), loadRoster()]);
     return results.every((result) => result !== false);
   }, [loadBoard, loadRoster]);
+  const rosterAt = useRef(0);
+  const hasRoster = useRef(false);
+  hasRoster.current = roster !== null;
   useEffect(() => {
     void openBoard();
     void openRoster();
+    rosterAt.current = Date.now();
   }, [openBoard, openRoster]);
+  const poll = useCallback(async () => {
+    if (hasRoster.current && Date.now() - rosterAt.current < ROSTER_POLL_MS)
+      return loadBoard();
+    // Stamped first, so a return to the window during the read still counts.
+    rosterAt.current = Date.now();
+    const read = await load();
+    // A failed read is due again at the next poll.
+    if (!read) rosterAt.current = 0;
+    return read;
+  }, [load, loadBoard]);
+  // Coming back to the window reads both. Registered before the poller below,
+  // which hears the same event and reads right after.
+  useEffect(() => {
+    const due = () => {
+      rosterAt.current = 0;
+    };
+    window.addEventListener("focus", due);
+    return () => window.removeEventListener("focus", due);
+  }, []);
   useEffect(
     () =>
       startOrgPolling(
-        load,
+        poll,
         presenting ? PRESENT_POLL_MS : polling ? POLL_MS : null,
         { immediate: presenting },
       ),
-    [load, polling, presenting],
+    [poll, polling, presenting],
   );
 
+  const entered = useMemo(
+    () =>
+      entryComplete ? confirmed : withWorkAsEntry(confirmed, board?.rows ?? []),
+    [entryComplete, confirmed, board],
+  );
   const grouped = useMemo(
     () => groupLeaderboardByEntry(board?.rows ?? [], entered),
     [board, entered],
@@ -197,9 +236,27 @@ function LeaderboardContent({
    * standing to show and gets none. Computed from `grouped` rather than the
    * filtered rows, so searching for one person still shows their real
    * position instead of "1".
+   *
+   * ICPC and IOI are the exception: there the API's rank is the official one,
+   * with shared ranks, and it is shown as sent. Anyone with work on the board
+   * keeps it whatever the entry list says, so no rank goes missing.
+   *
+   * An API that numbers its rows 1, 2, 3 shares no rank even between equals.
+   * Its numbers are only the row order, so there the entrants are counted here.
    */
+  const shared = useMemo(() => sharedRanks(board?.rows ?? []), [board]);
+  const apiRanks = useMemo(
+    () => showsApiRanks(board?.scoring_mode, board?.rows ?? []),
+    [board],
+  );
   const standing = useMemo(() => {
-    const places = new Map<string, number>();
+    const places = new Map<string, string | number>();
+    if (apiRanks) {
+      for (const { row, entered: hasEntered } of grouped)
+        if (hasEntered || !entryLoaded || row.score > 0 || row.solved > 0)
+          places.set(row.user_uid, rankText(row.rank, shared));
+      return places;
+    }
     let place = 0;
     for (const { row, entered: hasEntered } of grouped) {
       if (!hasEntered) continue;
@@ -207,7 +264,7 @@ function LeaderboardContent({
       places.set(row.user_uid, place);
     }
     return places;
-  }, [grouped]);
+  }, [grouped, apiRanks, shared, entryLoaded]);
   const osOptions = useMemo(
     () => optionsFrom([...people.values()], (entry) => entry.os),
     [people],
@@ -226,6 +283,7 @@ function LeaderboardContent({
       }),
     [grouped, filter, people],
   );
+  const paged = usePagedRows(rows, JSON.stringify(filter));
 
   if (board === null && error) {
     return (
@@ -250,6 +308,7 @@ function LeaderboardContent({
   }
 
   const bench = board.scoring_mode === "bench";
+  const totals = totalColumns(board.scoring_mode);
 
   return (
     <div>
@@ -262,6 +321,7 @@ function LeaderboardContent({
           rows={board.rows}
           entered={entered}
           entryLoaded={entryLoaded}
+          entryComplete={entryComplete}
           people={people}
           scoringMode={board.scoring_mode}
           problemLabels={problemLabels}
@@ -369,9 +429,11 @@ function LeaderboardContent({
           )}
 
           <p role="status" className="mb-3 text-xs text-slate-500">
-            Green names have entered this contest and appear first, numbered by
-            their standing among them. The rest are on the roster but never sat
-            it, so they are listed without a position.
+            {apiRanks
+              ? "Green names have entered this contest and appear first. Ranks are the contest's own; = marks a rank that candidates share. The rest are on the roster but never sat it, so they are listed without a rank."
+              : "Green names have entered this contest and appear first, numbered by their standing among them. The rest are on the roster but never sat it, so they are listed without a position."}
+            {!entryComplete &&
+              ` The server lists at most ${SESSION_LIST_LIMIT.toLocaleString()} sessions, so anyone with a judged attempt is counted as entered too.`}
             {!entryLoaded && !entryError && " Checking entry status…"}
             {entryError && (
               <>
@@ -398,6 +460,12 @@ function LeaderboardContent({
               board.
             </p>
           ) : (
+            <>
+            <RowPager
+              paged={paged}
+              label="Leaderboard"
+              note="Search covers every page."
+            />
             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
               <table className="w-full min-w-[640px] text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -417,11 +485,15 @@ function LeaderboardContent({
                         Avg speedup
                       </th>
                     ) : (
-                      <>
-                        <th className="px-3 py-2.5 text-right">Solved</th>
-                        <th className="px-3 py-2.5 text-right">Score</th>
-                        <th className="px-3 py-2.5 text-right">Penalty</th>
-                      </>
+                      totals.map((column) => (
+                        <th
+                          key={column.key}
+                          className="px-3 py-2.5 text-right"
+                          title={column.title}
+                        >
+                          {column.label}
+                        </th>
+                      ))
                     )}
                     {problemLabels.map((label) => (
                       <th key={label} className="px-3 py-2.5 text-center">
@@ -431,7 +503,7 @@ function LeaderboardContent({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {rows.map(({ row, entered: hasEntered }) => (
+                  {paged.shown.map(({ row, entered: hasEntered }) => (
                     <tr key={row.user_uid} className="hover:bg-slate-50">
                       <td className="px-4 py-2 text-right font-medium tabular-nums text-slate-500">
                         {standing.get(row.user_uid) ?? ""}
@@ -459,17 +531,14 @@ function LeaderboardContent({
                           {row.speedup != null ? formatSpeedup(row.speedup) : "–"}
                         </td>
                       ) : (
-                        <>
-                          <td className="px-3 py-2 text-right tabular-nums">
-                            {row.solved}
+                        totals.map((column) => (
+                          <td
+                            key={column.key}
+                            className={`px-3 py-2 text-right tabular-nums ${column.className ?? ""}`}
+                          >
+                            {row[column.key]}
                           </td>
-                          <td className="px-3 py-2 text-right tabular-nums font-medium">
-                            {row.score}
-                          </td>
-                          <td className="px-3 py-2 text-right tabular-nums text-slate-500">
-                            {row.penalty}
-                          </td>
-                        </>
+                        ))
                       )}
                       {problemLabels.map((label) => (
                         <td key={label} className="px-3 py-2 text-center">
@@ -488,6 +557,8 @@ function LeaderboardContent({
                 </tbody>
               </table>
             </div>
+            <RowPager paged={paged} label="Leaderboard, below the table" />
+            </>
           )}
 
           <p className="mt-3 text-xs text-slate-400">
@@ -498,6 +569,46 @@ function LeaderboardContent({
       )}
     </div>
   );
+}
+
+type TotalColumn = {
+  key: "solved" | "score" | "penalty";
+  label: string;
+  title?: string;
+  className?: string;
+};
+
+/** The totals in the order the format ranks by. In ICPC the points come last
+ *  and muted, because they decide nothing there. */
+function totalColumns(scoringMode: string | undefined): TotalColumn[] {
+  if (scoringMode === "icpc")
+    return [
+      { key: "solved", label: "Solved", className: "font-medium" },
+      { key: "penalty", label: "Penalty" },
+      {
+        key: "score",
+        label: "Points (unranked)",
+        title: "ICPC ranks by problems solved, then penalty. Points do not count.",
+        className: "text-slate-400",
+      },
+    ];
+  if (scoringMode === "ioi")
+    return [
+      { key: "score", label: "Score", className: "font-medium" },
+      {
+        key: "penalty",
+        label: "Reached (min)",
+        title:
+          "Minutes into the contest when the current total was reached. The earlier one ranks higher on a tie.",
+        className: "text-slate-500",
+      },
+      { key: "solved", label: "Solved", title: "Problems with full marks" },
+    ];
+  return [
+    { key: "solved", label: "Solved" },
+    { key: "score", label: "Score", className: "font-medium" },
+    { key: "penalty", label: "Penalty", className: "text-slate-500" },
+  ];
 }
 
 /** Best speedup on one problem, with the time behind it. */

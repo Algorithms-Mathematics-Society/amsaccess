@@ -140,6 +140,10 @@ try {
       if (tab === "mail-detail")
         await page.getByText("Test batch", { exact: true }).click();
       await until(() => owned > 0);
+      // The roster is read before its panel's code arrives, and then only every
+      // five minutes, so the one focus below must not come before the panel.
+      if (tab === "leaderboard")
+        await page.getByPlaceholder("Find a candidate by name or handle…").waitFor();
       await wait(150);
       assert.equal(
         await page.evaluate(() => window.fetch === window.__originalFetch),

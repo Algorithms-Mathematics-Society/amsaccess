@@ -85,5 +85,6 @@ export function osLabel(os: string): string {
     macos: "macOS",
     linux: "Linux",
   };
-  return known[os.toLowerCase()] ?? os;
+  const key = os.toLowerCase();
+  return Object.hasOwn(known, key) ? known[key] : os;
 }
