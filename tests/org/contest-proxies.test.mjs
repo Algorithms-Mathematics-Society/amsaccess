@@ -111,6 +111,35 @@ test("the console table asks for rows without per-test detail; other callers kee
   assert.deepEqual(await (await GET(new Request("http://x/?limit=200"), ctx)).json(), [row]);
 });
 
+test("the scoreboard passes a page on, and ranks a benchmarking round whole", async () => {
+  for (const path of [`${BASE}[uid]/scoreboard/route.ts`, "app/api/contest/[uid]/scoreboard/route.ts"]) {
+    const calls = [];
+    const page = { scoring_mode: "icpc", rows: [], total: 9000, limit: 30, offset: 60, last_rank: null };
+    const { GET } = route(path, calls, page);
+    assert.deepEqual(await (await GET(new Request("http://x/?limit=30&offset=60&other=1"), ctx)).json(), page);
+    await GET(new Request("http://x/"), ctx);
+    assert.deepEqual(calls.map((c) => c[1]), ["/contests/c/scoreboard?limit=30&offset=60", "/contests/c/scoreboard"]);
+  }
+  const calls = [];
+  const { GET } = load(`${BASE}[uid]/scoreboard/route.ts`, {
+    "@/lib/server/session": { requireSubject: async () => "staff" },
+    "@/lib/benchStandings.ts": bench,
+    "@/lib/server/amsApi": {
+      ...server,
+      callAmsApi: async (_method, path) => {
+        calls.push(path);
+        if (path.endsWith("/benchmarks")) return { ok: true, status: 200, data: [{ user_uid: "b", problem_label: "A", is_baseline: false, status: "ok", speedup: 9, median_ns: 1 }] };
+        const rows = ["a", "b"].map((id, i) => ({ rank: i + 1, user_uid: id, username: id, cells: { A: { attempts: 1 } } }));
+        return { ok: true, status: 200, data: path.includes("limit") ? { scoring_mode: "bench", rows: rows.slice(0, 1), total: 2 } : { scoring_mode: "bench", rows } };
+      },
+    },
+  });
+  const board = await (await GET(new Request("http://x/?limit=1"), ctx)).json();
+  assert.deepEqual(board.rows.map((r) => r.user_uid), ["b", "a"]);
+  assert.equal("total" in board, false);
+  assert.equal(calls.filter((p) => p.endsWith("/scoreboard")).length, 1);
+});
+
 test("the session list passes paging on and hands the total back when there is one", async () => {
   const seen = [];
   let headers = { "content-type": "application/json", "X-Total-Count": "7000" };

@@ -11,6 +11,7 @@ import {
   presentationRoom,
   presentationRows,
   presentationText,
+  type LastRank,
   type PresentationSourceRow,
   type PresentationValue,
 } from "@/lib/client/leaderboardPresentation.ts";
@@ -122,6 +123,9 @@ const MAX_DOTS = 60;
  */
 export function LeaderboardPresent({
   rows,
+  lastRank,
+  roomRows = rows,
+  submissions,
   entered,
   entryLoaded,
   entryComplete = true,
@@ -135,6 +139,13 @@ export function LeaderboardPresent({
   onClose,
 }: {
   rows: readonly PresentationSourceRow[];
+  /** Set when `rows` is only the top of the board. */
+  lastRank?: LastRank;
+  /** Everybody, for the head count, when `rows` is only the top. */
+  roomRows?: readonly PresentationSourceRow[];
+  /** Shown instead of attempts, which only the whole board can add up.
+   *  Null while it is not known. */
+  submissions?: number | null;
   entered: Set<string>;
   entryLoaded: boolean;
   /** False when the session list was cut short, so no head count is known. */
@@ -213,14 +224,32 @@ export function LeaderboardPresent({
     scoringMode,
     entryLoaded,
     problemLabels,
+    lastRank,
   );
   const body = useRowMotion(shown.map((row) => row.uid));
   const openPlaces = Array.from(
     { length: PRESENTATION_LIMIT - shown.length },
     (_, i) => shown.length + i,
   );
-  const room = presentationRoom(rows, entered, entryLoaded);
-  const basis = presentationBasis(rows, entered, scoringMode, entryLoaded);
+  const room = presentationRoom(roomRows, entered, entryLoaded);
+  const basis = presentationBasis(
+    rows,
+    entered,
+    scoringMode,
+    entryLoaded,
+    lastRank,
+  );
+  const work = submissions === undefined ? room.attempts : submissions;
+  const workLabel =
+    bench || submissions !== undefined
+      ? work === 1 ? "submission" : "submissions"
+      : work === 1 ? "attempt" : "attempts";
+  const roomLabel = [
+    entryComplete && `${room.started} started`,
+    work !== null && `${work} ${workLabel}`,
+  ]
+    .filter(Boolean)
+    .join(" \u00b7 ");
   const updated = new Date(updatedAt);
   const updatedTime = Number.isNaN(updated.getTime())
     ? null
@@ -247,7 +276,7 @@ export function LeaderboardPresent({
         </div>
         {!frozen && room.started > 0 && (
           <div data-present-room className={styles.room}>
-            {entryComplete && room.started <= MAX_DOTS && (
+            {entryComplete && submissions === undefined && room.started <= MAX_DOTS && (
               <div
                 aria-hidden="true"
                 className={styles.dots}
@@ -270,11 +299,7 @@ export function LeaderboardPresent({
               </div>
             )}
             <p className={styles.roomLabel}>
-              {entryComplete && `${room.started} started · `}
-              {room.attempts}{" "}
-              {bench
-                ? room.attempts === 1 ? "submission" : "submissions"
-                : room.attempts === 1 ? "attempt" : "attempts"}
+              {roomLabel}
             </p>
           </div>
         )}

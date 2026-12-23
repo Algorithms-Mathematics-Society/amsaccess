@@ -1,7 +1,18 @@
 import { reportOrgResponse } from "./orgPolling.ts";
 
 /** Read-only snapshots owned by one mounted contest console. Never persisted. */
-export type ContestReadResource = "participants" | "scoreboard" | "analytics";
+export type ContestReadResource =
+  | "participants"
+  | "scoreboard"
+  | "scoreboardTop"
+  | "analytics";
+
+/** The rows a projector needs: the ten it shows, and room for people on the
+ *  board who never entered and so hold no place. */
+export const SCOREBOARD_TOP_ROWS = 30;
+const paths: Partial<Record<ContestReadResource, string>> = {
+  scoreboardTop: `scoreboard?limit=${SCOREBOARD_TOP_ROWS}`,
+};
 export type ContestReadSnapshot = {
   data: unknown;
   error: string;
@@ -15,6 +26,7 @@ export const EMPTY_CONTEST_READ: ContestReadSnapshot = {
 const resources: ContestReadResource[] = [
   "participants",
   "scoreboard",
+  "scoreboardTop",
   "analytics",
 ];
 
@@ -92,7 +104,7 @@ export function createContestReadStore(contestUid: string, timeoutMs = 15_000) {
       try {
         const response = await Promise.race([
           fetch(
-            `/api/org/contests/${encodeURIComponent(contestUid)}/${resource}`,
+            `/api/org/contests/${encodeURIComponent(contestUid)}/${paths[resource] ?? resource}`,
             { cache: "no-store", signal: controller.signal },
           ),
           aborted,
@@ -124,6 +136,9 @@ export function createContestReadStore(contestUid: string, timeoutMs = 15_000) {
             refreshing: false,
             error: cause instanceof Error ? cause.message : "Could not load.",
           });
+        // The whole board is the same data, and is not being read just now.
+        if (resource === "scoreboardTop" && lostAccess)
+          states.set("scoreboard", states.get(resource)!);
         return false;
       } finally {
         clearTimeout(timer);
