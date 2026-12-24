@@ -3,9 +3,9 @@
 export const MONITORING_GUIDE_PATH = "/docs/what-access-checks-and-records";
 
 export const assessmentInformation = {
-  versionContext: "This explanation covers the desktop assessment flow reviewed in Access 6.1.0. Your organizer’s instructions should identify the version, required checks and arrangements for your round.",
+  versionContext: "This explanation covers the desktop assessment flow reviewed in Access 6.1.1. Your organizer’s instructions should identify the version, required checks and arrangements for your round.",
   camera: "Face and phone checks run on your computer. Photos are sent to the assessment service for the round’s staff to review: when you enter, about every two minutes during the session, when a check finds no face, more than one face or a possible phone, and when you finish. Images used to set up the face scan are separate and stay on your device. There is no face matching.",
-  microphone: "The app requests microphone access during setup and when opening the live session media stream. Permission to use a microphone is not, by itself, evidence that audio is recorded or stored. In team rounds, your voice is sent live to your teammates through a relay server. The reviewed 6.1.0 flow does not include continuous audio, video or screen recording.",
+  microphone: "The app requests microphone access during setup and when opening the live session media stream. Permission to use a microphone is not, by itself, evidence that audio is recorded or stored. In team rounds, your voice is sent live to your teammates through a relay server. The reviewed 6.1.1 flow does not include continuous audio, video or screen recording.",
   activity: "Session records can include window-focus changes, the names of known programs that were open, windows over the exam, second screens and screen sharing, connection status, device-check results, camera availability and presence-check outcomes, with associated times. Events are queued on the device and sent to the assessment service.",
   cleanup: "Calibration images are stored temporarily on the device. The app attempts to remove them when the secured session ends and at its next startup; a crash or file-access problem can delay removal. This cleanup does not delete separate session images or records already sent to the service.",
   decisions: [
