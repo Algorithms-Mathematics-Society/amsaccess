@@ -15,10 +15,18 @@ export const metadata: Metadata = {
 
 // Reviewed against the desktop repository's CHANGELOG.md for that exact version.
 const highlights: Record<string, string[]> = {
+  "v6.1.1": [
+    "If another program gets in front of the exam, the exam comes back by itself on Windows, on a Mac, and on Linux with GNOME.",
+    "Linux: the app no longer closes when the camera starts. With some cameras 6.1.0 could, so please install this version.",
+    "Linux: the check for phones works. It did not run there before.",
+    "A camera that hangs is noticed, and you are told.",
+    "The photo at the start is sent again when it did not arrive.",
+    "Install this version by hand, as before. The app does not announce it by itself.",
+  ],
   "v6.1.0": [
     "Setup names the programs to close, and tells you before the exam what on your computer or network would not work.",
-    "Touchpads work for pointing, clicking, dragging and scrolling. Gestures that leave the exam stay off.",
-    "Your code is kept and sent also when the disk is full. After a restart you go straight back to a contest that is still running.",
+    "Touchpads work for pointing, clicking, dragging and scrolling.",
+    "Your code is kept and sent also when the disk is full. After a restart, Resume on the home page takes you back into a contest that is still running.",
     "What you copy in the exam can be pasted for the whole session, also from the built-in reference.",
     "The camera check no longer says that nobody is there when you bend over your paper.",
     "Your computer gets its network and shortcuts back after the exam, also after a crash.",
