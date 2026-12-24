@@ -37,6 +37,7 @@ import Link from "next/link";
 import { ParticipantModal } from "@/components/org/ParticipantModal";
 import { extractEmails } from "@/lib/roster";
 import { useOrgRole } from "@/lib/client/useOrgRole";
+import { useApiQuery } from "@/lib/client/useApiQuery";
 import { AddFromAccess } from "./AddFromAccess";
 import { SignInCodeDialog } from "./SignInCodeDialog";
 import { useConfirm } from "./ConfirmDialog";
@@ -1366,6 +1367,12 @@ const RosterTable = memo(function RosterTable({
   const [reissued, setReissued] = useState<IssuedCredential | null>(null);
   const [codeFor, setCodeFor] = useState<Participant | null>(null);
   const closeCode = useCallback(() => setCodeFor(null), []);
+  // Off in the API means a code could never be created, so nothing offers one.
+  const codes = useApiQuery<{ available: boolean }>(
+    "sign-in-codes",
+    async () => json(await fetch("/api/org/sign-in-codes", { cache: "no-store" })),
+    { staleMs: 5 * 60_000 },
+  );
   const [actions, setActions] = useState<Record<string, RowActionState>>({});
   const [confirmDialog, confirm] = useConfirm();
   const pending = useRef(new Set<string>());
@@ -1977,7 +1984,7 @@ const RosterTable = memo(function RosterTable({
             }
             onSelect={toggleSelected}
             onOpen={setOpenParticipant}
-            onSignInCode={setCodeFor}
+            onSignInCode={codes.data?.available ? setCodeFor : undefined}
             onAction={rowAction}
           />
         ))}
@@ -2354,7 +2361,7 @@ const RosterRow = memo(
     team?: RowTeam | null;
     onSelect: (loginId: string) => void;
     onOpen: (uid: string) => void;
-    onSignInCode: (row: Participant) => void;
+    onSignInCode?: (row: Participant) => void;
     onAction: (loginId: string, action: RowAction) => void;
   }) {
     return (
@@ -2518,7 +2525,7 @@ const RosterRow = memo(
               )}
               Show Credentials
             </button>
-            <button
+            {onSignInCode && <button
               type="button"
               onClick={() => onSignInCode(row)}
               disabled={row.revoked}
@@ -2531,7 +2538,7 @@ const RosterRow = memo(
             >
               <LogIn aria-hidden="true" className="h-3.5 w-3.5" />
               Sign-in code
-            </button>
+            </button>}
             {row.revoked ? (
               <button
                 type="button"

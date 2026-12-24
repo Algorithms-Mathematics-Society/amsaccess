@@ -28,6 +28,7 @@ async function scenario(run, count = 4) {
       errors.push(`Unexpected write ${url.pathname}`); return respond({ error: 'Unexpected write' }, 500);
     }
     if (url.pathname === '/api/auth/me') return respond({ role: 'admin' });
+    if (url.pathname === '/api/org/sign-in-codes') return respond({ available: false });
     if (url.pathname === '/api/org/contests/a') return respond({ uid: 'a', title: 'Roster UI fixture', status: 'running', starts_at: '2026-01-01', ends_at: '2027-01-01', is_practice: false, problems: [], frozen: false });
     if (url.pathname.endsWith('/credentials')) return respond({ no_credential: 0, ready: 4, holders: 0, holder_names: [], no_email: 0, no_email_names: [] });
     if (url.pathname.endsWith('/participants')) return respond(state.roster);

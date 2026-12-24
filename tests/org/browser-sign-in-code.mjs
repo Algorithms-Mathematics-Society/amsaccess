@@ -22,6 +22,8 @@ const roster = [
   person(3, { revoked: true, last_login_at: "2026-12-20T10:00:00Z" }),
 ];
 
+// What the API of today answers is the second case at the end of this file.
+let switched = [{ available: true }];
 async function scenario(name, viewport, run) {
   const context = await browser.newContext({ viewport });
   await context.addCookies([{ name: "ams_session", value: `test.${Math.floor(Date.now() / 1000) + 3600}.test`, url: base }]);
@@ -43,6 +45,7 @@ async function scenario(name, viewport, run) {
     }
     if (request.method() === "GET") {
       if (url.pathname === "/api/auth/me") return respond({ role: "admin" });
+      if (url.pathname === "/api/org/sign-in-codes") return respond(...switched);
       if (url.pathname === "/api/org/contests/a") return respond({ uid: "a", title: "Sign-in fixture", status: "running", starts_at: "2026-01-01", ends_at: "2027-01-01", is_practice: false, problems: [], frozen: false });
       if (url.pathname.endsWith("/credentials")) return respond({ no_credential: 0, ready: 4, holders: 0, holder_names: [], no_email: 0, no_email_names: [] });
       if (url.pathname.endsWith("/participants")) return respond(roster);
@@ -174,6 +177,19 @@ try {
     await dialog.getByRole("button", { name: "Try again" }).click();
     await code.waitFor();
   });
+
+  for (const [name, answer] of [
+    ["codes that are off or unknown to the API are not offered", [{ available: false }]],
+    ["nothing is offered while the question fails", [{ error: "down" }, 503]],
+  ]) {
+    switched = answer;
+    await scenario(name, desktop, async ({ page, row }) => {
+      await row(1).getByRole("button", { name: "Show Credentials", exact: true }).waitFor();
+      await page.waitForTimeout(1000);
+      assert.equal(await page.getByText(/sign-in code/i).count(), 0);
+    });
+  }
+  switched = [{ available: true }];
 
   await scenario("everything fits a 390px phone", { width: 390, height: 780 }, async ({ page, state, dialog, code, open, create, shot }) => {
     const fits = async (what) => {
