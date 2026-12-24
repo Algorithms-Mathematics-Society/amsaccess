@@ -439,7 +439,7 @@ try {
     rosterDown = true;
     const failed = page.waitForResponse((r) => r.status() === 503 && r.url().endsWith("/participants"));
     await page.evaluate(() => {
-      location.hash = "leaderboard";
+      location.hash = "participants";
     });
     await failed;
     await page.evaluate(() => {
