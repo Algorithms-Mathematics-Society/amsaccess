@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  next@15.5.27:
+    hash: 6kgqvsnbhxyao7ecxpqfgjbpua
+    path: patches/next@15.5.27.patch
+
 importers:
 
   .:
@@ -73,7 +78,7 @@ importers:
         version: 0.468.0(react@19.3.0)
       next:
         specifier: 15.5.27
-        version: 15.5.27(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@20.19.41)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        version: 15.5.27(patch_hash=6kgqvsnbhxyao7ecxpqfgjbpua)(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@20.19.41)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       pdf-lib:
         specifier: ^1.17.1
         version: 1.17.1
@@ -5031,7 +5036,7 @@ snapshots:
 
   neo-async@2.6.2: {}
 
-  next@15.5.27(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@20.19.41)(react-dom@19.3.0(react@19.3.0))(react@19.3.0):
+  next@15.5.27(patch_hash=6kgqvsnbhxyao7ecxpqfgjbpua)(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@20.19.41)(react-dom@19.3.0(react@19.3.0))(react@19.3.0):
     dependencies:
       '@next/env': 15.5.27
       '@swc/helpers': 0.5.15
