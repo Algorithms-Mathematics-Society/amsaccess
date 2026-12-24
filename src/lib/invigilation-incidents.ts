@@ -1,4 +1,11 @@
-import { gapMinutes } from "./invigilation-timeline.ts";
+import {
+  dueSeconds,
+  readPhotoTime,
+  readVisits,
+  type RunReport,
+  type RunSign,
+} from "./invigilation-photos.ts";
+import { holeMinutes, INTERVAL_MINUTES } from "./invigilation-timeline.ts";
 import {
   cleanName,
   readCoverage,
@@ -16,6 +23,7 @@ import {
   programNames,
   REASON,
   topicOf,
+  WITHOUT_CAMERA,
   type CheckName,
   type Facts,
   type Level,
@@ -61,7 +69,7 @@ export type SittingInput = {
   /** Checks that could not run. Only from an API that sends them. */
   checks?: FlagInput[];
   incidents?: HelpInput[];
-  photos: { captured_at: string }[];
+  photos: { captured_at: string; kind?: string }[];
 };
 
 export type IncidentRow = {
@@ -526,9 +534,19 @@ export function readSitting(sitting: SittingInput, now: number | null = null) {
     blind: level("blind"),
     /** What a person wrote, never what the app filed by itself. */
     help: help.filter((item) => !isAppReport(item.category)),
-    ...readChecks(sitting, rows, about, now),
+    ...readChecks(
+      sitting,
+      rows,
+      about,
+      found.flatMap(({ at, ownTime, tail }) =>
+        ownTime && tail.run ? [{ run: tail.run, at }] : [],
+      ),
+      now,
+    ),
   };
 }
+
+export type Reading = ReturnType<typeof readSitting>;
 
 /** Seen, nothing seen, or could not look. Never fewer than three. */
 export type CheckState = "seen" | "nothing" | "blind";
@@ -556,11 +574,26 @@ export type CheckRow = {
 
 /** A check that ran for this share of its time has looked. */
 const LOOKED = 0.95;
+/** Checks that need the camera, and the seconds between two of their looks that
+ *  a pause can cost beside its own length. */
+const NEEDS_CAMERA = [
+  ["face", 15],
+  ["phone", 15],
+  ["photos", INTERVAL_MINUTES * 60 + 40],
+] as const;
+
+/** A time without a camera picture. `off`: the candidate switched it off. */
+type Dark = { run: string; from: number; to: number; off: boolean };
+const without = (dark: readonly Dark[]) =>
+  dark.every((time) => time.off) ? WITHOUT_CAMERA.switched_off : WITHOUT_CAMERA.other;
+const overlap = (time: Dark, from: number, to: number) =>
+  Math.max(0, Math.min(time.to, to) - Math.max(time.from, from));
 
 function readChecks(
   sitting: SittingInput,
   rows: IncidentRow[],
   about: FlagInput[],
+  signs: RunSign[],
   now: number | null,
 ) {
   const found = new Map<CheckName, CheckRow>();
@@ -582,14 +615,24 @@ function readChecks(
 
   // Newer apps say for how long each check ran. The last total of each run counts.
   const runs = new Map<string, { at: number; tail: TailFields }>();
+  const reports: RunReport[] = [];
   const starts = new Map<string, CheckRow["gaps"][number]>();
+  const dark: (Omit<Dark, "to"> & { gap: { to: number | null } })[] = [];
   const read = about
     .map((flag) => ({ flag, ...readDetail(flag.detail) }))
     .map((item) => ({ ...item, at: whenItHappened(item.flag, item.tail).at }))
     .sort((a, b) => a.at - b.at);
   for (const { flag, tail, at } of read) {
     if (!tail) continue;
-    if (flag.kind === "check_coverage") runs.set(tail.run ?? "", { at, tail });
+    if (flag.kind === "check_coverage") {
+      runs.set(tail.run ?? "", { at, tail });
+      reports.push({
+        run: tail.run ?? "",
+        at,
+        of: dueSeconds(readCoverage(tail.checks)),
+        final: tail.final === "yes",
+      });
+    }
     if (flag.kind !== "check_unavailable" || !isCheck(tail.check ?? "")) continue;
     const check = tail.check as CheckName;
     const key = `${check} ${tail.episode ?? ""}`;
@@ -614,6 +657,13 @@ function readChecks(
         : { from: tail.reason === "not_supported" ? null : at, to: null, reason };
     row(check).gaps.push(gap);
     if (tail.state === "start") starts.set(key, gap);
+    if (check === "camera")
+      dark.push({
+        run: tail.run ?? "",
+        from: gap.from ?? -Infinity,
+        gap,
+        off: tail.reason === "switched_off",
+      });
   }
   for (const { tail } of runs.values())
     for (const { check, ran, of } of readCoverage(tail.checks)) {
@@ -625,13 +675,49 @@ function readChecks(
 
   for (const incident of rows) {
     if (!incident.check) continue;
-    if (incident.level === "blind")
-      row(incident.check).gaps.push({
+    if (incident.level === "blind") {
+      const gap = {
         from: incident.start,
         to: incident.onward ? null : incident.end,
         reason: incident.reason,
-      });
-    else row(incident.check).state = "seen";
+      };
+      row(incident.check).gaps.push(gap);
+      if (incident.check === "camera")
+        dark.push({ run: "", from: gap.from, gap, off: incident.topic === "camera_off" });
+    } else row(incident.check).state = "seen";
+  }
+  const noPicture: Dark[] = dark.map(({ run, from, gap, off }) => ({
+    run,
+    from,
+    to: gap.to ?? Infinity,
+    off,
+  }));
+
+  // Without a camera picture these could not look either. They do not report
+  // that themselves, so it is said here, for as much of the time as it explains.
+  for (const [check, step] of NEEDS_CAMERA) {
+    const item = found.get(check);
+    if (!item || item.of === null || item.ran === null || item.gaps.length > 0) continue;
+    const reasons: Dark[] = [];
+    let unexplained = 0;
+    for (const { at, tail } of runs.values()) {
+      const told = readCoverage(tail.checks).find((one) => one.check === check);
+      if (!told || told.ran >= told.of) continue;
+      const times = noPicture.filter((time) => time.run === (tail.run ?? ""));
+      const seconds = times.reduce(
+        (sum, time) => sum + overlap(time, at - told.of * 1000, at) / 1000,
+        0,
+      );
+      if (seconds > 0) reasons.push(...times);
+      unexplained += Math.max(0, told.of - told.ran - seconds);
+    }
+    item.gaps = reasons.map((time) => ({
+      from: Number.isFinite(time.from) ? time.from : null,
+      to: Number.isFinite(time.to) ? time.to : null,
+      reason: without([time]),
+    }));
+    if (reasons.length > 0 && unexplained > Math.max(step, item.of * (1 - LOOKED)))
+      item.gaps.push({ from: null, to: null, reason: "for the rest the reason is not known" });
   }
 
   for (const item of found.values()) {
@@ -649,12 +735,26 @@ function readChecks(
   const reported = runs.size > 0;
   const ended = sitting.session_status !== "active" && sitting.session_status !== "pending";
   const lastRun = [...runs.values()].pop();
+  const photoTime = readPhotoTime(sitting, now, readVisits(reports, signs));
   const order = Object.keys(CHECK_LABEL);
   return {
     checks: [...found.values()].sort(
       (a, b) => order.indexOf(a.check) - order.indexOf(b.check),
     ),
-    photoGaps: readPhotoGaps(sitting, now),
+    photoGaps: photoTime.gaps.map((gap) => {
+      const to = gap.to ?? gap.from + gap.minutes * 60_000;
+      const times = noPicture.filter((time) => overlap(time, gap.from, to) > 0);
+      const rest =
+        to - gap.from - times.reduce((sum, time) => sum + overlap(time, gap.from, to), 0);
+      return {
+        ...gap,
+        /** Set when a camera without a picture explains the hole. */
+        reason:
+          times.length > 0 && holeMinutes(rest) === 0 ? without(times) : "",
+      };
+    }),
+    /** Times in which the exam was not open, so that no photo was due. */
+    away: photoTime.away,
     /** False for older apps: then no entry is no proof that a check ran. */
     coverageReported: reported,
     /** Who keeps silent about the checks, when nobody says how long they ran. */
@@ -671,40 +771,4 @@ function readChecks(
         ? lastRun.at
         : null,
   };
-}
-
-/**
- * Holes in the photo strip, also before the first and after the last. For an
- * exam that is still running the last hole reaches to `now` and has no end.
- */
-export function readPhotoGaps(
-  sitting: Pick<SittingInput, "photos" | "started_at" | "ended_at"> &
-    Partial<Pick<SittingInput, "session_status">>,
-  now: number | null = null,
-) {
-  const shots = sitting.photos.map((photo) => photo.captured_at);
-  if (shots.length === 0) return [];
-  const running =
-    now !== null &&
-    !sitting.ended_at &&
-    (sitting.session_status === "active" ||
-      sitting.session_status === "pending");
-  const points = [
-    ...(sitting.started_at ? [sitting.started_at] : []),
-    ...shots,
-    ...(sitting.ended_at ? [sitting.ended_at] : []),
-    ...(running ? [new Date(now).toISOString()] : []),
-  ];
-  const gaps: { from: number; to: number | null; minutes: number }[] = [];
-  for (let i = 1; i < points.length; i++) {
-    const minutes = gapMinutes(points[i - 1], points[i]);
-    if (minutes > 0)
-      gaps.push({
-        from: Date.parse(points[i - 1]),
-        to:
-          running && i === points.length - 1 ? null : Date.parse(points[i]),
-        minutes,
-      });
-  }
-  return gaps;
 }

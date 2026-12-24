@@ -144,6 +144,8 @@ await page.route("**/*", async (route) => {
   }
   // Link prefetches are documents, not APIs; no unexpected service reads permitted.
   if (url.pathname.endsWith("/team-round/teams")) return await ok([]);
+  if (url.pathname === "/api/org/sign-in-codes")
+    return await ok({ available: false });
   throw new Error("Unexpected API " + url.pathname);
 });
 try {

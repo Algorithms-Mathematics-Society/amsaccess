@@ -2287,7 +2287,7 @@ int main() {
                               <option value="cpp">C++17</option>
                               <option value="cpp20">C++20</option>
                               <option value="python">Python 3</option>
-                              <option value="pypy3">PyPy 3</option>
+                              <option value="pypy3">PyPy 3.9</option>
                               <option value="java">Java 17</option>
                             </select>
                           </div>

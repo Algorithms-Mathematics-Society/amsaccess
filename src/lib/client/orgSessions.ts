@@ -8,15 +8,68 @@ export type SessionSnapshot = {
   loaded: boolean;
   error: string;
   updatedAt: number | null;
-  /** False when the API stopped at its row limit, so people are missing. */
+  /** False when people are missing from the list. */
   complete: boolean;
+  /** Says so on screen, as the start of a sentence. Empty when complete. */
+  cut: string;
 };
 /**
- * The most sessions the API returns, longest silent first. A list of exactly
- * this length is taken as cut short: the people left out are the ones working,
- * so their absence must never read as "did not enter".
+ * The most sessions the API returns at once. Longer lists are read in pages.
+ *
+ * An API without pages sends the longest silent first and no total, so there a
+ * list of exactly this length is taken as cut short: the people left out are
+ * the ones working, and their absence must never read as "did not enter".
  */
 export const SESSION_LIST_LIMIT = 5_000;
+
+/** Decisions first, then the longest silent, as the API orders the roster.
+ *  Stable, so a list already in that order is unchanged. */
+function byAttention(rows: SessionRow[]): SessionRow[] {
+  const silent = (row: SessionRow) => row.idle_seconds ?? 1e9;
+  return [...rows].sort(
+    (a, b) =>
+      Number(b.resume_pending ?? false) - Number(a.resume_pending ?? false) ||
+      silent(b) - silent(a),
+  );
+}
+
+/** Every session, in as many pages as the API needs. `order=joined` never
+ *  moves, so nobody slips between two pages. */
+async function readSessions(
+  page: (offset: number) => Promise<{ rows: SessionRow[]; total: number | null }>,
+): Promise<{ rows: SessionRow[]; cut: string }> {
+  const first = await page(0);
+  let rows = first.rows;
+  if (first.total === null)
+    return {
+      rows,
+      cut:
+        rows.length === SESSION_LIST_LIMIT
+          ? `The server lists at most ${SESSION_LIST_LIMIT.toLocaleString()} sessions`
+          : "",
+    };
+  let total = first.total;
+  let most = total;
+  let shrank = false;
+  while (rows.length < total) {
+    const next = await page(rows.length);
+    // A session removed meanwhile moves the rest up by one, past the offset.
+    shrank ||= next.total === null || next.total < total;
+    total = next.total ?? total;
+    most = Math.max(most, total);
+    const seen = new Set(rows.map((row) => row.uid));
+    const added = next.rows.filter((row) => !seen.has(row.uid));
+    if (added.length === 0) break;
+    rows = rows.concat(added);
+  }
+  return {
+    rows,
+    cut:
+      rows.length < most || shrank
+        ? `Only ${rows.length.toLocaleString()} of ${most.toLocaleString()} sessions could be read just now`
+        : "",
+  };
+}
 const empty = (): SessionSnapshot => ({
   rows: [],
   entered: new Set(),
@@ -24,6 +77,7 @@ const empty = (): SessionSnapshot => ({
   error: "",
   updatedAt: null,
   complete: true,
+  cut: "",
 });
 export const emptySessionSnapshot = empty();
 
@@ -35,6 +89,7 @@ export function createOrgSessionStore(contestUid: string, dispose = () => {}) {
     loaded: snapshot.loaded,
     error: snapshot.error,
     complete: snapshot.complete,
+    cut: snapshot.cut,
   };
   let generation = 0;
   let suspended = false;
@@ -52,13 +107,14 @@ export function createOrgSessionStore(contestUid: string, dispose = () => {}) {
       entrySnapshot.entered !== snapshot.entered ||
       entrySnapshot.loaded !== snapshot.loaded ||
       entrySnapshot.error !== snapshot.error ||
-      entrySnapshot.complete !== snapshot.complete
+      entrySnapshot.cut !== snapshot.cut
     ) {
       entrySnapshot = {
         entered: snapshot.entered,
         loaded: snapshot.loaded,
         error: snapshot.error,
         complete: snapshot.complete,
+        cut: snapshot.cut,
       };
     }
     listeners.forEach((_live, fn) => fn());
@@ -80,31 +136,46 @@ export function createOrgSessionStore(contestUid: string, dispose = () => {}) {
         { once: true },
       );
     });
-    const timer = setTimeout(() => controller.abort(), 12_000);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const page = async (offset: number) => {
+      // Each page has the full time.
+      clearTimeout(timer);
+      timer = setTimeout(() => controller.abort(), 12_000);
+      const response = await Promise.race([
+        fetch(
+          `/api/org/contests/${encodeURIComponent(contestUid)}/invigilation?view=sessions&order=joined&limit=${SESSION_LIST_LIMIT}${offset ? `&offset=${offset}` : ""}`,
+          { cache: "no-store", signal: controller.signal },
+        ),
+        aborted,
+      ]);
+      if (!controller.signal.aborted && epoch === generation)
+        reportOrgResponse(response.status);
+      if (!response.ok) throw new Error("Could not update sessions.");
+      const data: unknown = await Promise.race([response.json(), aborted]);
+      if (!Array.isArray(data)) throw new Error("Invalid sessions response.");
+      if (controller.signal.aborted || epoch !== generation)
+        throw new Error("Session changed. Reload before continuing.");
+      const total = parseInt(response.headers.get("X-Total-Count") ?? "", 10);
+      return {
+        rows: data as SessionRow[],
+        total: Number.isNaN(total) ? null : total,
+      };
+    };
     const promise = (async () => {
       try {
-        const response = await Promise.race([
-          fetch(
-            `/api/org/contests/${encodeURIComponent(contestUid)}/invigilation?view=sessions`,
-            { cache: "no-store", signal: controller.signal },
-          ),
-          aborted,
-        ]);
-        if (!controller.signal.aborted && epoch === generation)
-          reportOrgResponse(response.status);
-        if (!response.ok) throw new Error("Could not update sessions.");
-        const data: unknown = await Promise.race([response.json(), aborted]);
-        if (!Array.isArray(data)) throw new Error("Invalid sessions response.");
-        if (controller.signal.aborted || epoch !== generation)
-          throw new Error("Session changed. Reload before continuing.");
-        const rows = reuseNotificationRows(snapshot.rows, data as SessionRow[]);
+        const read = await readSessions(page);
+        const rows = reuseNotificationRows(
+          snapshot.rows,
+          byAttention(read.rows),
+        );
         publish({
           rows,
           entered: enteredParticipantKeys(rows, snapshot.entered),
           loaded: true,
           error: "",
           updatedAt: Date.now(),
-          complete: rows.length !== SESSION_LIST_LIMIT,
+          complete: read.cut === "",
+          cut: read.cut,
         });
         return rows;
       } catch (error) {
@@ -179,6 +250,7 @@ export function createOrgSessionStore(contestUid: string, dispose = () => {}) {
               loaded: snapshot.loaded,
               error: snapshot.error,
               complete: snapshot.complete,
+              cut: snapshot.cut,
             };
             observers.forEach((fn) => fn());
             dispose();

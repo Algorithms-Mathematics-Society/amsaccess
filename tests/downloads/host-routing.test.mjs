@@ -27,6 +27,7 @@ const context = createContext({
   require,
   process: { env: {} },
   URL,
+  URLSearchParams,
 });
 runInContext(compiled, context);
 const { middleware, config } = context.exports;
@@ -136,6 +137,24 @@ test("protected routes keep their existing matcher and unauthenticated redirects
     );
     assert.equal(response.headers.get("x-middleware-rewrite"), null);
     assert.match(response.headers.get("cache-control"), /no-store/);
+  }
+});
+
+test("the organizer sign-in page is told which page to come back to", async () => {
+  for (const [path, next] of [
+    ["/org/contests/a", "/org/contests/a"],
+    ["/org/participants?q=a%26b&page=2", "/org/participants?q=a%26b&page=2"],
+    ["/org/participants/a%40b", "/org/participants/a%40b"],
+    ["/org/mails?_rsc=1abc", "/org/mails"],
+    // The page that opens after signing in anyway.
+    ["/org", null],
+    ["/org/dashboard", null],
+  ]) {
+    const response = await middleware(request(path));
+    const login = new URL(response.headers.get("location"));
+    assert.equal(login.pathname, "/org/login", path);
+    assert.equal(login.host, "app.amsaccess.com", path);
+    assert.equal(login.searchParams.get("next"), next, path);
   }
 });
 

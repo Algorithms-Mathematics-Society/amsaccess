@@ -30,6 +30,7 @@ async function scenario(run, fallback = false) {
   const errors = [];
   recordPageErrors(page, errors);
   let writes = 0;
+  const posted = [];
   await page.route("**/*", async (route) => {
     const request = route.request(),
       url = new URL(request.url());
@@ -43,6 +44,13 @@ async function scenario(run, fallback = false) {
         })
         .catch(() => {});
     if (url.pathname === "/api/auth/me") return ok({ role: "admin" });
+    if (url.pathname === "/api/auth/logout") {
+      posted.push(url.pathname);
+      await context.clearCookies();
+      return ok({ ok: true });
+    }
+    if (url.pathname === "/api/org/sign-in-codes")
+      return ok({ available: false });
     if (url.pathname === "/api/org/students") return ok([]);
     if (url.pathname === "/api/org/students/facets")
       return ok({ total: 0, colleges: [], branches: [], graduation_years: [] });
@@ -113,7 +121,7 @@ async function scenario(run, fallback = false) {
     await page.getByText("private-bulk-password", { exact: true }).waitFor();
   };
   try {
-    await run({ page, context, load, issue });
+    await run({ page, context, load, issue, posted });
     assert.equal(writes, 0 === writes ? 0 : 1, "Only one provisioning request");
     assert.deepEqual(errors, []);
   } finally {
@@ -352,6 +360,28 @@ try {
       );
       console.log(
         `PASS: confirmed sidebar navigation completes (${fallback ? "legacy" : "Navigation API"})`,
+      );
+    }, fallback);
+  for (const fallback of [false, true])
+    await scenario(async ({ page, context, load, issue, posted }) => {
+      await load();
+      await issue();
+      const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+      await dialog(page, () => signOut.click());
+      await page.getByText("private-bulk-password", { exact: true }).waitFor();
+      assert.deepEqual(posted, [], "Staying does not sign out");
+      const asked = [];
+      page.on("dialog", (d) => {
+        asked.push(d.type());
+        void d.accept();
+      });
+      await signOut.click();
+      await page.waitForURL(base + "/org/login");
+      assert.deepEqual(asked, ["confirm"], "Signing out asks once");
+      assert.deepEqual(posted, ["/api/auth/logout"]);
+      assert.deepEqual(await context.cookies(base), []);
+      console.log(
+        `PASS: signing out asks about unsaved credentials once (${fallback ? "legacy" : "Navigation API"})`,
       );
     }, fallback);
   for (const accept of [false, true])

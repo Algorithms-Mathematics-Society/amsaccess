@@ -31,16 +31,26 @@ export function scaleOf(
 ): Scale | null {
   if (!fleet) return null;
 
+  const mine: Upcoming | undefined = fleet.upcoming.find((u) => u.contest_uid === contestUid);
+
+  // A practice contest has no start to get ready for. It wants judges only
+  // while people are in it, and for a quarter of an hour after they leave.
   if (isPractice) {
+    if (!mine)
+      return {
+        tone: "idle",
+        headline: "No judges held for this practice contest",
+        detail:
+          "A judge starts by itself while somebody is in it. Until then submissions go to the always-on judge.",
+      };
+    const people = mine.participants;
+    const running = Math.min(fleet.live, mine.instances);
     return {
-      tone: "idle",
-      headline: "Judged by the always-on judge",
-      detail:
-        "Practice contests never start the fleet — their window is open indefinitely, so warming for one would mean paying for judges that are never idle.",
+      tone: running >= mine.instances ? "good" : "warn",
+      headline: `${people.toLocaleString()} ${people === 1 ? "person" : "people"} practising now`,
+      detail: `${running} of ${mine.instances} ${mine.instances === 1 ? "judge" : "judges"} running for them. They stop some time after the last person leaves.`,
     };
   }
-
-  const mine: Upcoming | undefined = fleet.upcoming.find((u) => u.contest_uid === contestUid);
 
   if (!mine) {
     // Draft contests are the trap here. They are excluded from the fleet's

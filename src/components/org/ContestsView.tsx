@@ -601,8 +601,9 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
         </label>
         {practice && (
           <p className="text-xs text-amber-700">
-            Practice contests never start judges. Submissions go to the
-            always-on judge, however many are set above.
+            A practice contest holds no judges in advance. Judges start by
+            themselves while somebody is in it: one for a small group, or the
+            number set above.
           </p>
         )}
       </div>

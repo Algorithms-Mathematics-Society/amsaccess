@@ -18,7 +18,7 @@ import { MarketingFooter } from "@/components/MarketingFooter";
 import { OrgAstryxTheme } from "@/components/org/OrgAstryxTheme";
 import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import { apiFetch } from "@/lib/client/apiClient";
-import { returnPath } from "@/lib/client/returnPath";
+import { pageAfterSignIn } from "@/lib/client/returnPath";
 import styles from "./login.module.css";
 
 const workspaceSteps = [
@@ -55,7 +55,7 @@ export default function OrgLoginPage() {
       } else {
         clearApiCache();
       }
-      router.push(returnPath(params.get("next"), "/org/dashboard"));
+      router.push(pageAfterSignIn(window.location, "/org/dashboard"));
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign in failed.");

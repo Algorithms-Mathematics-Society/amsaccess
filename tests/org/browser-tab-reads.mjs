@@ -30,6 +30,7 @@ async function scenario(run) {
     if(hook && await hook({url,request,respond,route})!==false) return;
     assert.equal(request.method(),'GET','Unexpected write: '+url.pathname);
     if(url.pathname==='/api/auth/me') return respond({role:'admin'});
+    if(url.pathname==='/api/org/sign-in-codes') return respond({available:false});
     if(url.pathname==='/api/org/support') return respond({items:[],has_more:false});
     if(/^\/api\/org\/contests\/[ab]$/.test(url.pathname)) return respond({uid:url.pathname.split('/').at(-1),title:'Read fixture',status:'running',starts_at:'2026-01-01',ends_at:'2027-01-01',is_practice:false,problems:[],frozen:false,description:''});
     if(url.pathname.endsWith('/participants')) return respond(state.roster);
@@ -42,6 +43,8 @@ async function scenario(run) {
     if(url.pathname.endsWith('/scale')) return respond({});
     if(url.pathname.endsWith('/runs')) return respond([]);
     if(url.pathname.endsWith('/team-round/teams'))return respond([]);
+    // An API without rejudge progress.
+    if(url.pathname.endsWith('/rejudges'))return respond({error:'Not Found'},404);
     errors.push('Unexpected API '+url.pathname+url.search); return respond({error:'Unmocked request'},500);
   });
   const tab = (name) =>

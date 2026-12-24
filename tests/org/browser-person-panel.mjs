@@ -54,6 +54,8 @@ const sessions = [
     exit_photo_at: null,
   },
 ];
+let rosterDown = false;
+let rosterReads = 0;
 let resumes = [
   {
     uid: "r1",
@@ -194,8 +196,12 @@ try {
         joined: false,
         frozen: false,
       });
-    if (p.endsWith("/participants") && req.method() === "GET")
-      return ok(roster);
+    if (p.endsWith("/participants") && req.method() === "GET") {
+      rosterReads++;
+      return rosterDown
+        ? route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"down"}' })
+        : ok(roster);
+    }
     if (
       p === `/api/org/students/${user1}/profile` ||
       p === "/api/org/students/person1/profile"
@@ -425,6 +431,43 @@ try {
     await submissionTrigger.evaluate((el) => el === document.activeElement),
     "submission entry restores focus",
   );
+
+  // The console had one failed roster read. Opening a person reads it again and
+  // says nothing; only when that fails too is the roster called out of date.
+  const outOfDate = here.getByText(/^Could not refresh the roster\./);
+  const failOnce = async () => {
+    rosterDown = true;
+    const failed = page.waitForResponse((r) => r.status() === 503 && r.url().endsWith("/participants"));
+    await page.evaluate(() => {
+      location.hash = "participants";
+    });
+    await failed;
+    await page.evaluate(() => {
+      location.hash = "submissions";
+    });
+    await submissionTrigger.waitFor();
+  };
+  await failOnce();
+  rosterDown = false;
+  const readsBefore = rosterReads;
+  await submissionTrigger.click();
+  await here.getByText("p1", { exact: true }).waitFor();
+  for (let i = 0; i < 20; i++) {
+    assert.equal(await outOfDate.count(), 0, "a failure that is over is not shown");
+    await page.waitForTimeout(50);
+  }
+  assert.equal(rosterReads, readsBefore + 1, "one read makes it good");
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  await failOnce();
+  await submissionTrigger.click();
+  await outOfDate.waitFor();
+  rosterDown = false;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await outOfDate.waitFor({ state: "detached" });
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  console.log("PASS an earlier failed roster read is made good when a person is opened");
 
   delayPerson2 = true;
   await page

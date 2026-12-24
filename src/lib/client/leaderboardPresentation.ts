@@ -59,6 +59,10 @@ export type PresentationRow = {
   values: PresentationValue[];
 };
 
+/** On a page of the board: the rank of its last row, and how many people on the
+ *  whole board share it. Absent when the rows are the whole board. */
+export type LastRank = { rank: number; sharing: number } | null;
+
 const SCORE: PresentationColumn = { key: "score", label: "Score" };
 const SOLVED: PresentationColumn = { key: "solved", label: "Solved" };
 const ATTEMPTS: PresentationColumn = { key: "attempts", label: "Attempts" };
@@ -156,6 +160,35 @@ function tookPart(
   );
 }
 
+/** How many placed people hold `rank`, including those past the end of a page. */
+function sharing(
+  rows: readonly PresentationSourceRow[],
+  placed: readonly PresentationSourceRow[],
+  rank: number | undefined,
+  lastRank: LastRank | undefined,
+): number {
+  const at = (list: readonly PresentationSourceRow[]) =>
+    list.filter((row) => row.rank === rank).length;
+  if (rank === undefined || lastRank?.rank !== rank) return at(placed);
+  return lastRank.sharing - (at(rows) - at(placed));
+}
+
+/** A page is too short when it ran out of rows before ten places were filled
+ *  and people with a score may follow. */
+export function presentationNeedsMore(
+  rows: readonly PresentationSourceRow[],
+  entered: Set<string>,
+  entryLoaded: boolean,
+): boolean {
+  const last = rows.at(-1);
+  return (
+    last !== undefined &&
+    hasScored(last) &&
+    rows.filter((row) => tookPart(row, entered, entryLoaded) && hasScored(row))
+      .length < PRESENTATION_LIMIT
+  );
+}
+
 export function presentationRows(
   rows: readonly PresentationSourceRow[],
   entered: Set<string>,
@@ -163,13 +196,19 @@ export function presentationRows(
   scoringMode: string | null | undefined,
   entryLoaded: boolean,
   problemLabels: readonly string[] = [],
+  lastRank?: LastRank,
 ): PresentationRow[] {
   const columns = presentationColumns(scoringMode, problemLabels);
   const placed = rows.filter(
     (row) => tookPart(row, entered, entryLoaded) && hasScored(row),
   );
-  const apiRanks = showsApiRanks(scoringMode, rows);
+  // Only an API that shares ranks sends pages, whether or not this one has a tie.
+  const apiRanks =
+    showsApiRanks(scoringMode, rows) ||
+    (lastRank !== undefined && usesApiRanks(scoringMode));
   const shared = apiRanks ? sharedRanks(placed) : new Set<number>();
+  if (lastRank && sharing(rows, placed, lastRank.rank, lastRank) > 1)
+    shared.add(lastRank.rank);
   return placed
     .slice(0, PRESENTATION_LIMIT)
     .map((row, index) => ({
@@ -189,6 +228,7 @@ export function presentationBasis(
   entered: Set<string>,
   scoringMode: string | null | undefined,
   entryLoaded: boolean,
+  lastRank?: LastRank,
 ): string {
   if (scoringMode === "bench")
     return "Times faster than the starter code, averaged across the problems";
@@ -197,13 +237,14 @@ export function presentationBasis(
     (row) => tookPart(row, entered, entryLoaded) && hasScored(row),
   );
   const shown = placed.slice(0, PRESENTATION_LIMIT);
-  const shared = sharedRanks(placed);
   const last = shown.at(-1)?.rank;
+  const shared = sharedRanks(placed);
+  const tied = sharing(rows, placed, last, lastRank);
+  if (last !== undefined && tied > 1) shared.add(last);
   const cut =
     last === undefined
       ? 0
-      : placed.slice(PRESENTATION_LIMIT).filter((row) => row.rank === last)
-          .length;
+      : tied - shown.filter((row) => row.rank === last).length;
   return [
     scoringMode === "icpc"
       ? "Ranked by problems solved, then penalty"

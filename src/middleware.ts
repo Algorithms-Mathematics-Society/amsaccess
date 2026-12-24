@@ -112,6 +112,19 @@ function isSessionCookieExpired(cookie: string): boolean {
   return expiresAt * 1000 < Date.now();
 }
 
+/** The sign-in page, with the page to come back to. It opens the dashboard by
+ *  itself, and the sign-in page checks the address again (see returnPath). */
+function orgLoginUrl(request: NextRequest): URL {
+  const login = new URL("/org/login", request.url);
+  const { pathname } = request.nextUrl;
+  if (pathname === "/org" || pathname === "/org/dashboard") return login;
+  const search = new URLSearchParams(request.nextUrl.search);
+  // Added by the router when it fetches a page instead of opening it.
+  search.delete("_rsc");
+  login.searchParams.set("next", `${pathname}${search.size ? `?${search}` : ""}`);
+  return login;
+}
+
 // A route parameter is one name. One that decodes to a separator, a query, a
 // fragment, a control character or a dot segment is not, and no real caller
 // sends it: uids, login ids, handles, template names and asset hashes hold
@@ -188,7 +201,7 @@ export async function middleware(request: NextRequest) {
 
   if (pathname.startsWith("/org")) {
     if (!sessionCookie || isSessionCookieExpired(sessionCookie)) {
-      return noStore(NextResponse.redirect(new URL("/org/login", request.url)));
+      return noStore(NextResponse.redirect(orgLoginUrl(request)));
     }
     return response;
   }

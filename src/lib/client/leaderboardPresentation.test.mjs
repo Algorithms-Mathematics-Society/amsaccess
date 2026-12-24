@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   presentationBasis,
   presentationColumns,
+  presentationNeedsMore,
   presentationRoom,
   presentationRows,
 } from "./leaderboardPresentation.ts";
@@ -189,4 +190,49 @@ test("the line under the board explains ties and who the cut left out", () => {
   assert.equal(basis(rows, "icpc"), "Ranked by problems solved, then penalty \u00b7 = marks a shared rank \u00b7 2 more at rank 10");
   assert.equal(basis(board(3), "ioi"), "Ranked by total score, then who reached it first");
   assert.equal(basis(rows, "ams"), "");
+});
+
+// Ranks as the API shares them, and a page of the board as it sends one.
+const tiedBoard = (from, to, size) =>
+  board(size).map((row, i) => ({
+    ...row,
+    solved: 5,
+    score: 500,
+    rank: i + 1 >= from && i + 1 <= to ? from : i + 1,
+  }));
+const page = (rows, limit) => {
+  const shown = rows.slice(0, limit);
+  const rank = shown.at(-1).rank;
+  return [shown, { rank, sharing: rows.filter((row) => row.rank === rank).length }];
+};
+const both = (rows, lastRank, entered = keys(rows)) => [
+  presentationRows(rows, entered, nobody, "icpc", true, [], lastRank).map((r) => r.rank),
+  presentationBasis(rows, entered, "icpc", true, lastRank),
+];
+
+test("a page of the board shows the same ties as the whole of it", () => {
+  for (const [from, to] of [[10, 11], [9, 12], [10, 30], [10, 31], [8, 400], [11, 60], [5, 6], [1, 500]]) {
+    const whole = tiedBoard(from, to, 500);
+    const expected = both(whole);
+    for (const limit of [10, 11, 30])
+      assert.deepEqual(both(...page(whole, limit)), expected, `${from} to ${to}, page of ${limit}`);
+  }
+  const [ranks, basis] = both(...page(tiedBoard(10, 400, 500), 30));
+  assert.equal(ranks[9], "=10");
+  assert.match(basis, /390 more at rank 10$/);
+});
+
+test("somebody on the page who never entered is not counted in a tie", () => {
+  const whole = tiedBoard(10, 11, 500);
+  const entered = keys(whole.filter((row) => row.user_uid !== "u11"));
+  assert.deepEqual(both(...page(whole, 11), entered), both(whole, undefined, entered));
+  assert.equal(both(...page(whole, 11), entered)[0][9], "10");
+});
+
+test("a page asks for more only when places are open and scores may follow", () => {
+  const rows = board(30);
+  assert.equal(presentationNeedsMore(rows, keys(rows), true), false);
+  assert.equal(presentationNeedsMore(rows, keys(rows.slice(0, 9)), true), true);
+  assert.equal(presentationNeedsMore([...rows.slice(0, 9), idle(rows[9])], keys(rows), true), false);
+  assert.equal(presentationNeedsMore([], new Set(), true), false);
 });

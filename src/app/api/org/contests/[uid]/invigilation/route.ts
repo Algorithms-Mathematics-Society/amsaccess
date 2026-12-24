@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callAmsApi, errorMessage, streamedJson } from "@/lib/server/amsApi";
+import { callAmsApi, errorMessage, forwardedQuery, streamedJson } from "@/lib/server/amsApi";
 import { requireSubject } from "@/lib/server/session";
 
 const VIEWS = new Set([
@@ -17,6 +17,9 @@ const VIEWS = new Set([
  * listed resume requests and could approve them for as long as the desktop
  * client has been able to file them, but no screen ever asked. A candidate
  * whose laptop died mid-paper filed a request into a table nobody could see.
+ *
+ * `limit`, `offset`, `q` and `order` are the API's. `X-Total-Count` comes back
+ * when the API sends it, so a reader can tell a page from the whole list.
  */
 export async function GET(
   request: Request,
@@ -34,7 +37,7 @@ export async function GET(
 
   const res = await callAmsApi(
     "GET",
-    `/contests/${encodeURIComponent(uid)}/invigilation/${view}`,
+    `/contests/${encodeURIComponent(uid)}/invigilation/${view}${forwardedQuery(request, ["limit", "offset", "q", "order"])}`,
     null,
     subject,
   );
@@ -43,7 +46,7 @@ export async function GET(
       { error: errorMessage(res.data) },
       { status: res.status },
     );
-  return streamedJson(res.data);
+  return streamedJson(res.data, res.total);
 }
 
 /**

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useApiQuery } from "@/lib/client/useApiQuery";
-import { elapsedLabel, gapMinutes } from "@/lib/invigilation-timeline";
+import { readSitting } from "@/lib/invigilation-incidents";
+import { elapsedLabel } from "@/lib/invigilation-timeline";
 import { PictureViewer } from "./PictureViewer";
 import { SittingRecord } from "./SittingRecord";
 
@@ -130,6 +131,108 @@ function photoLabel(photo: SessionPhoto, firstAt: string | null) {
       : elapsedLabel(firstAt, photo.captured_at);
 }
 
+/** A hole in the strip, or a time in which the exam was not open. */
+function Hole({ minutes, away }: { minutes: number; away?: "closed" | "silent" }) {
+  const title = !away
+    ? `No frame was captured for ${minutes} minutes.`
+    : away === "closed"
+      ? `The exam was not open for ${minutes} minutes.`
+      : `The app reported nothing for ${minutes} minutes, until the exam was opened again.`;
+  return (
+    <div
+      title={title}
+      className={`flex h-24 w-20 shrink-0 flex-col items-center justify-center rounded-lg border border-dashed px-2 text-center ${
+        away
+          ? "border-slate-300 bg-slate-50 text-slate-600"
+          : "border-amber-300 bg-amber-50 text-amber-800"
+      }`}
+    >
+      <span className="text-xs font-medium tabular-nums">{minutes}m</span>
+      <span className="text-[10px] leading-tight">
+        {!away ? "no frame" : away === "closed" ? "not in the exam" : "no report"}
+      </span>
+    </div>
+  );
+}
+
+function Sitting({
+  studentUid,
+  row,
+  onOpen,
+}: {
+  studentUid: string;
+  row: ContestInvigilation;
+  onOpen: (photoUid: string) => void;
+}) {
+  const reading = useMemo(() => readSitting(row, Date.now()), [row]);
+  const holes = [
+    ...reading.photoGaps.map((gap) => ({ ...gap, away: undefined })),
+    ...reading.away.map((time) => ({
+      ...time,
+      away: time.closed ? ("closed" as const) : ("silent" as const),
+    })),
+  ].sort((a, b) => a.from - b.from);
+  // One zero for everything on the page, so a photo and an entry of the
+  // same minute carry the same label.
+  const first = row.started_at ?? row.photos[0]?.captured_at ?? null;
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h3 className="text-sm font-medium text-slate-900">{row.contest_title}</h3>
+        {row.photos.length > 0 && (
+          <span className="text-xs tabular-nums text-slate-400">
+            {row.photos.length} {row.photos.length === 1 ? "photo" : "photos"}
+          </span>
+        )}
+      </div>
+
+      <SittingRecord studentUid={studentUid} sitting={row} reading={reading} />
+
+      {row.photos.length === 0 ? (
+        /* Said plainly rather than left blank: a sitting with no
+           photographs is itself worth seeing, and an empty row would
+           read as "nothing to report". */
+        <p className="rounded-lg border border-dashed border-slate-300 px-4 py-5 text-sm text-slate-500">
+          {row.session_uid
+            ? "They sat this contest, but no photographs were captured."
+            : "They never started this contest."}
+        </p>
+      ) : (
+        <div className="flex items-start gap-3 overflow-x-auto pb-2">
+          {row.photos.map((photo, index) => {
+            const at = Date.parse(photo.captured_at);
+            const before = index > 0 ? Date.parse(row.photos[index - 1].captured_at) : at;
+            return (
+              <div key={photo.uid} className="flex items-start gap-3">
+                {holes
+                  .filter(({ to }) => to !== null && to > before && to <= at)
+                  .map((hole) => (
+                    <Hole key={hole.from} minutes={hole.minutes} away={hole.away} />
+                  ))}
+                <Frame
+                  contestUid={row.contest_uid}
+                  sessionUid={row.session_uid ?? ""}
+                  photo={photo}
+                  firstAt={first}
+                  onOpen={() => onOpen(photo.uid)}
+                />
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** By time: a visit after the app was closed can carry the lower numbers. */
+const inOrder = (row: ContestInvigilation): ContestInvigilation => ({
+  ...row,
+  photos: [...row.photos].sort(
+    (a, b) => Date.parse(a.captured_at) - Date.parse(b.captured_at),
+  ),
+});
+
 export function InvigilationTimeline({ studentUid }: { studentUid: string }) {
   const [open, setOpen] = useState<{ contest: string; photo: string } | null>(
     null,
@@ -146,7 +249,7 @@ export function InvigilationTimeline({ studentUid }: { studentUid: string }) {
     );
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error ?? "Could not load invigilation photos.");
-    return data as ContestInvigilation[];
+    return (data as ContestInvigilation[]).map(inOrder);
   });
 
   if (error && rows === null)
@@ -185,69 +288,14 @@ export function InvigilationTimeline({ studentUid }: { studentUid: string }) {
 
   return (
     <div className="space-y-5">
-      {rows.map((row) => {
-        // One zero for everything on the page, so a photo and an entry of the
-        // same minute carry the same label.
-        const first = row.started_at ?? row.photos[0]?.captured_at ?? null;
-        return (
-          <div key={row.contest_uid}>
-            <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h3 className="text-sm font-medium text-slate-900">{row.contest_title}</h3>
-              {row.photos.length > 0 && (
-                <span className="text-xs tabular-nums text-slate-400">
-                  {row.photos.length} {row.photos.length === 1 ? "photo" : "photos"}
-                </span>
-              )}
-            </div>
-
-            <SittingRecord studentUid={studentUid} sitting={row} />
-
-            {row.photos.length === 0 ? (
-              /* Said plainly rather than left blank: a sitting with no
-                 photographs is itself worth seeing, and an empty row would
-                 read as "nothing to report". */
-              <p className="rounded-lg border border-dashed border-slate-300 px-4 py-5 text-sm text-slate-500">
-                {row.session_uid
-                  ? "They sat this contest, but no photographs were captured."
-                  : "They never started this contest."}
-              </p>
-            ) : (
-              <div className="flex items-start gap-3 overflow-x-auto pb-2">
-                {row.photos.map((photo, index) => {
-                  const previous = row.photos[index - 1];
-                  const gap = previous ? gapMinutes(previous.captured_at, photo.captured_at) : 0;
-                  return (
-                    <div key={photo.uid} className="flex items-start gap-3">
-                      {gap > 0 && (
-                        <div
-                          title={`No frame was captured for ${gap} minutes.`}
-                          className="flex h-24 w-20 shrink-0 flex-col items-center justify-center rounded-lg border border-dashed border-amber-300 bg-amber-50 px-2 text-center"
-                        >
-                          <span className="text-xs font-medium tabular-nums text-amber-800">
-                            {gap}m
-                          </span>
-                          <span className="text-[10px] leading-tight text-amber-700">
-                            no frame
-                          </span>
-                        </div>
-                      )}
-                      <Frame
-                        contestUid={row.contest_uid}
-                        sessionUid={row.session_uid ?? ""}
-                        photo={photo}
-                        firstAt={first}
-                        onOpen={() =>
-                          setOpen({ contest: row.contest_uid, photo: photo.uid })
-                        }
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {rows.map((row) => (
+        <Sitting
+          key={row.contest_uid}
+          studentUid={studentUid}
+          row={row}
+          onOpen={(photo) => setOpen({ contest: row.contest_uid, photo })}
+        />
+      ))}
 
       {/* Only photos that are still stored: a hole in the strip is drawn there. */}
       <PictureViewer

@@ -28,3 +28,13 @@ export function rosterCsv(rows: { login_id: string; display_name: string; email:
     ...rows.map((r) => [r.login_id, r.display_name, r.email, r.college, String(r.revoked), r.last_login_at ? "yes" : "no", r.mail_status].map(cell).join(",")),
   ].join("\n");
 }
+
+/**
+ * How many active logins have ever been used. `last_login_at` belongs to the
+ * person's one login, not to this contest: signing in for any contest sets it,
+ * and nothing clears it.
+ */
+export function signedInCount(rows: { revoked: boolean; last_login_at: string | null }[]): { active: number; signedIn: number } {
+  const active = rows.filter((row) => !row.revoked);
+  return { active: active.length, signedIn: active.filter((row) => row.last_login_at).length };
+}

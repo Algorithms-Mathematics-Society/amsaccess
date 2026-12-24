@@ -294,3 +294,23 @@ test('reset and disposal never restart reads for mounted consumers', async () =>
     }
   } finally { global.fetch = original; }
 });
+
+test('the top of the board is its own small read, and losing access to it hides the whole board too', async () => {
+  const original = global.fetch; const urls = [];
+  const store = createContestReadStore('contest');
+  try {
+    global.fetch = async url => { urls.push(url); return response({ rows: [{ rank: 1 }] }); };
+    await store.load('scoreboard'); await store.load('scoreboardTop');
+    assert.deepEqual(urls, ['/api/org/contests/contest/scoreboard', '/api/org/contests/contest/scoreboard?limit=30']);
+    global.fetch = async () => ({ ok: false, status: 503, json: async () => ({ error: 'Busy' }) });
+    await store.load('scoreboardTop');
+    assert.equal(store.snapshot('scoreboardTop').data.rows.length, 1);
+    assert.equal(store.snapshot('scoreboard').error, '');
+    global.fetch = async () => ({ ok: false, status: 403, json: async () => ({ error: 'Forbidden' }) });
+    await store.load('scoreboardTop');
+    for (const name of ['scoreboard', 'scoreboardTop']) {
+      assert.equal(store.snapshot(name).data, null);
+      assert.equal(store.snapshot(name).error, 'Forbidden');
+    }
+  } finally { store.dispose(); global.fetch = original; }
+});

@@ -113,6 +113,36 @@ const flags = [
   // A note with a picture: away for one second.
   flag(9005, 5400, "focus_resumed", "away 1s", true),
 ];
+// Opened 45 minutes after its session began, left after 4 minutes with the camera
+// off at the end, and opened once more 79 minutes later. The second visit has
+// the lower photo numbers, as the server returns them.
+const told = (n, seconds, kind, fields) =>
+  flag(n, seconds, kind, `Told. [ams1 id=${n} at=${at(seconds)} ${fields}]`);
+const reopened = {
+  contest_uid: "77777777-7777-4777-8777-777777777777",
+  contest_title: "Reopened practice",
+  starts_at: at(0),
+  session_uid: "88888888-8888-4888-8888-888888888888",
+  session_status: "submitted",
+  started_at: at(0),
+  ended_at: at(7902),
+  violation_count: 0,
+  flags: [
+    told(9101, 2854, "check_unavailable", "run=bbbbbb episode=e1 state=start check=camera reason=switched_off"),
+    told(9102, 2940, "check_unavailable", "run=bbbbbb episode=e1 state=end check=camera reason=switched_off"),
+    told(9103, 2940, "check_coverage", "run=bbbbbb checks=camera:151/237,face:151/237,phone:142/237,photos:120/237 final=yes"),
+    told(9104, 7900, "check_coverage", "run=cccccc checks=camera:200/200,face:200/200,phone:200/200,photos:200/200 final=yes"),
+  ],
+  photos: [["entry", 7701], ["interval", 7820], ["interval", 2830]].map(([kind, seconds], i) => ({
+    uid: `r${i}`,
+    kind,
+    sequence: i,
+    captured_at: at(seconds),
+    available: true,
+  })),
+  incidents: [],
+};
+let reopenedToo = false;
 const posts = [];
 let running = 0,
   most = 0,
@@ -170,6 +200,7 @@ await page.route("**/*", async (route) => {
         })),
         incidents: [],
       },
+      ...(reopenedToo ? [reopened] : []),
     ]);
   if (p.endsWith("/profile"))
     return ok({
@@ -360,6 +391,8 @@ try {
     async () => (await cards()).some((text) => text.includes("I have waited longest")),
     "the request behind the reports appears",
   );
+  // The hidden request can appear while the last few are still being sent.
+  await until(() => posts.length >= 198, "every report of the app is cleared");
   assert.equal(posts.length, 198);
   assert.equal(new Set(posts).size, 198);
   assert(!posts.some((uid) => ["program", "seen", "hidden"].includes(uid)));
@@ -436,6 +469,26 @@ try {
   assert.equal(await page.evaluate(() => window.__ran), undefined, "app text is never page code");
   assert.equal(await page.locator("img[src='x']").count(), 0);
   assert(await fits());
+  // A session that was opened more than once: the time in between is no hole.
+  reopenedToo = true;
+  await page.reload();
+  const again = page.locator("div").filter({ has: page.getByRole("heading", { name: "Reopened practice" }) }).last().locator("..");
+  await again.getByText("What we could look at").waitFor();
+  const line = (label) => again.getByRole("listitem").filter({ hasText: new RegExp(`^${label}`) });
+  const words = async (label) => (await line(label).innerText()).replace(/\s+/g, " ");
+  assert.match(await words("Photos"), /^Photos No gaps 3 arrived\./);
+  assert.match(await words("Photos"), /The app reported nothing until the exam was opened again: [^]*0:00 to 0:45/);
+  assert.match(await words("Photos"), /The exam was not open, so no photo was due: [^]*0:49 to 2:08/);
+  assert.equal(await line("Photos").count(), 1, "photos are told once");
+  for (const label of ["Face", "Phone"])
+    assert.match(await words(label), /Could not look [^]*: the camera was off, which the candidate may do\./);
+  assert.match(await words("Camera"), /it was switched off, which the candidate may do/);
+  assert(!/reason is not known|No photo for|no frame/.test(await again.innerText()));
+  await again.getByText("not in the exam", { exact: true }).waitFor();
+  const strip = await again.getByRole("img", { name: /^Candidate at/ }).evaluateAll((all) => all.map((img) => img.alt));
+  assert.deepEqual(strip, ["Candidate at 0:47", "Candidate at Arrived", "Candidate at 2:10"]);
+  assert(await fits());
+  console.log("PASS: time in which the exam was not open is no photo gap, and a camera that was off is said to be off");
   assert.deepEqual(errors, []);
   console.log("PASS: 2,000 entries read as a handful at 390 px, hostile names stay text, folds work by keyboard");
 } finally {

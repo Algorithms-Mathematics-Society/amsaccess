@@ -1,22 +1,24 @@
 import { NextResponse } from "next/server";
-import { callAmsApi, errorMessage, streamedJson } from "@/lib/server/amsApi";
+import { callAmsApi, errorMessage, forwardedQuery, streamedJson } from "@/lib/server/amsApi";
 import { requireSubject } from "@/lib/server/session";
 import { rankBySpeedup, type BenchRunRow } from "@/lib/benchStandings.ts";
 
 type Board = { scoring_mode?: string; rows: Parameters<typeof rankBySpeedup>[0] };
 
-/** The live standings. Staff see through a freeze; the board says when. */
-export async function GET(_request: Request, ctx: { params: Promise<{ uid: string }> }) {
+/** The live standings. Staff see through a freeze; the board says when.
+ *  `?limit=&offset=` asks for some rows; an older API sends the whole board. */
+export async function GET(request: Request, ctx: { params: Promise<{ uid: string }> }) {
   const subject = await requireSubject();
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
   const { uid } = await ctx.params;
-  const res = await callAmsApi(
-    "GET",
-    `/contests/${encodeURIComponent(uid)}/scoreboard`,
-    null,
-    subject,
-  );
+  const path = `/contests/${encodeURIComponent(uid)}/scoreboard`;
+  const page = forwardedQuery(request, ["limit", "offset"]);
+  let res = await callAmsApi("GET", `${path}${page}`, null, subject);
+  // Speedups reorder a benchmarking round, so its first rows are not known
+  // until all of them are ranked. It is sent whole, without page fields.
+  if (page && res.ok && (res.data as Board).scoring_mode === "bench")
+    res = await callAmsApi("GET", path, null, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
 
   const board = res.data as Board;

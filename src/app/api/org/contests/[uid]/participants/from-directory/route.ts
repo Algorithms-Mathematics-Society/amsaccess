@@ -9,7 +9,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
 
   const { uid } = await ctx.params;
 
-  let body: { student_uids?: string[]; emails?: string[] };
+  let body: { student_uids?: string[]; emails?: string[]; issue_passphrases?: boolean };
   try {
     body = await request.json();
   } catch {
@@ -25,12 +25,12 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
   const res = await callAmsApi(
     "POST",
     `/contests/${encodeURIComponent(uid)}/participants/from-directory`,
-    { student_uids, emails },
+    { student_uids, emails, issue_passphrases: body.issue_passphrases === true },
     subject,
   );
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
 
-  // Passwords are in here for anyone newly given one. Same contract as the
-  // roster route: this response is the only time they exist.
+  // With `issue_passphrases`, for printed slips, passwords are in here for
+  // anyone newly given one. This response is the only time they exist.
   return NextResponse.json(res.data, { status: 201 });
 }

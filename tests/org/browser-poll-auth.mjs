@@ -18,7 +18,7 @@ async function until(check) {
 }
 const root = "/api/org/contests/a";
 const cases = [
-  ["sessions", "participants", `${root}/invigilation?view=sessions`],
+  ["sessions", "participants", `${root}/invigilation?view=sessions&order=joined&limit=5000`],
   ["re-entry", "invigilation", `${root}/invigilation?view=resume-requests`],
   ["incidents", "invigilation", `${root}/invigilation?view=incidents`],
   ["readiness", "invigilation", `${root}/invigilation?view=readiness`],

@@ -5,6 +5,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import * as settings from "../../src/lib/client/contestSettings.ts";
 import * as bench from "../../src/lib/benchStandings.ts";
+import * as teamSetup from "../../src/lib/teamSetup.ts";
 
 const read = (path) => readFileSync(new URL(`../../src/${path}`, import.meta.url), "utf8");
 class NextResponse extends Response {
@@ -109,4 +110,112 @@ test("the console table asks for rows without per-test detail; other callers kee
   const { GET } = route(`${BASE}[uid]/submissions/route.ts`, [], [row]);
   assert.deepEqual(await (await GET(new Request("http://x/?limit=200&fields=table"), ctx)).json(), [{ ...row, testcases: [], compile_output: "" }]);
   assert.deepEqual(await (await GET(new Request("http://x/?limit=200"), ctx)).json(), [row]);
+});
+
+test("the scoreboard passes a page on, and ranks a benchmarking round whole", async () => {
+  for (const path of [`${BASE}[uid]/scoreboard/route.ts`, "app/api/contest/[uid]/scoreboard/route.ts"]) {
+    const calls = [];
+    const page = { scoring_mode: "icpc", rows: [], total: 9000, limit: 30, offset: 60, last_rank: null };
+    const { GET } = route(path, calls, page);
+    assert.deepEqual(await (await GET(new Request("http://x/?limit=30&offset=60&other=1"), ctx)).json(), page);
+    await GET(new Request("http://x/"), ctx);
+    assert.deepEqual(calls.map((c) => c[1]), ["/contests/c/scoreboard?limit=30&offset=60", "/contests/c/scoreboard"]);
+  }
+  const calls = [];
+  const { GET } = load(`${BASE}[uid]/scoreboard/route.ts`, {
+    "@/lib/server/session": { requireSubject: async () => "staff" },
+    "@/lib/benchStandings.ts": bench,
+    "@/lib/server/amsApi": {
+      ...server,
+      callAmsApi: async (_method, path) => {
+        calls.push(path);
+        if (path.endsWith("/benchmarks")) return { ok: true, status: 200, data: [{ user_uid: "b", problem_label: "A", is_baseline: false, status: "ok", speedup: 9, median_ns: 1 }] };
+        const rows = ["a", "b"].map((id, i) => ({ rank: i + 1, user_uid: id, username: id, cells: { A: { attempts: 1 } } }));
+        return { ok: true, status: 200, data: path.includes("limit") ? { scoring_mode: "bench", rows: rows.slice(0, 1), total: 2 } : { scoring_mode: "bench", rows } };
+      },
+    },
+  });
+  const board = await (await GET(new Request("http://x/?limit=1"), ctx)).json();
+  assert.deepEqual(board.rows.map((r) => r.user_uid), ["b", "a"]);
+  assert.equal("total" in board, false);
+  assert.equal(calls.filter((p) => p.endsWith("/scoreboard")).length, 1);
+});
+
+test("the session list passes paging on and hands the total back when there is one", async () => {
+  const seen = [];
+  let headers = { "content-type": "application/json", "X-Total-Count": "7000" };
+  const live = load("lib/server/amsApi.ts", {}, {
+    fetch: async (url) => (seen.push(new URL(url)), new Response("[]", { headers })),
+  });
+  const { GET } = load(`${BASE}[uid]/invigilation/route.ts`, {
+    "@/lib/server/session": { requireSubject: async () => "staff" },
+    "@/lib/server/amsApi": live,
+  });
+  const paged = await GET(new Request("http://x/?view=sessions&limit=5000&offset=5000&q=a%26b&order=joined&other=1"), ctx);
+  assert.equal(paged.headers.get("X-Total-Count"), "7000");
+  assert.deepEqual(Object.fromEntries(seen[0].searchParams), { limit: "5000", offset: "5000", q: "a&b", order: "joined" });
+  headers = { "content-type": "application/json" };
+  const old = await GET(new Request("http://x/?view=sessions"), ctx);
+  assert.equal(old.headers.has("X-Total-Count"), false);
+  assert.equal(seen[1].search, "");
+});
+
+test("rejudge progress needs a signed-in user and passes an older API's 404 on", async () => {
+  const path = `${BASE}[uid]/rejudges/route.ts`;
+  const make = (subject, answer, calls = []) => load(path, {
+    "@/lib/server/session": { requireSubject: async () => subject },
+    "@/lib/server/amsApi": { ...server, callAmsApi: async (...args) => (calls.push(args), answer) },
+  }).GET(new Request("http://x/"), ctx);
+  const none = [];
+  assert.equal((await make(null, null, none)).status, 401);
+  assert.equal(none.length, 0);
+  const calls = [];
+  const rows = [{ uid: "r", finished: false }];
+  assert.deepEqual(await (await make("staff", { ok: true, status: 200, data: rows }, calls)).json(), rows);
+  assert.deepEqual(calls[0].slice(0, 2), ["GET", "/contests/c/rejudges"]);
+  assert.equal(calls[0][3], "staff");
+  assert.equal((await make("staff", { ok: false, status: 404, data: { detail: "Not Found" } })).status, 404);
+});
+
+test("sign-in codes are offered only when the API says they are on", async () => {
+  const answers = [
+    [{ ok: true, status: 200, data: { minimum: "", email_sign_in: true } }, true],
+    [{ ok: true, status: 200, data: { minimum: "", email_sign_in: false } }, false],
+    // The API before codes existed, and one that cannot be reached.
+    [{ ok: true, status: 200, data: { minimum: "", latest: "", download_url: "" } }, false],
+    [{ ok: false, status: 503, data: { error: "down" } }, false],
+  ];
+  for (const [answer, available] of answers) {
+    const { GET } = load("app/api/org/sign-in-codes/route.ts", {
+      "@/lib/server/session": { requireSubject: async () => "staff" },
+      "@/lib/server/amsApi": { ...server, callAmsApi: async () => answer },
+    });
+    assert.deepEqual(await (await GET()).json(), { available });
+  }
+});
+
+test("deleting a team answers without a body, as the API does", async () => {
+  const uid = "11111111-1111-4111-8111-111111111111";
+  const calls = [];
+  const { DELETE } = load(`${BASE}[uid]/team-round/[[...action]]/route.ts`, {
+    "@/lib/server/teamAccess": { teamAccess: async () => "staff" },
+    "@/lib/server/amsApi": { ...server, callAmsApi: async (...args) => (calls.push(args), { ok: true, status: 204, data: null }) },
+    "@/lib/server/boundedUpload": {},
+    "@/lib/teamSetup": teamSetup,
+  });
+  const res = await DELETE(new Request("http://x/", { method: "DELETE" }), {
+    params: Promise.resolve({ uid, action: ["teams", uid] }),
+  });
+  assert.equal(res.status, 204);
+  assert.equal(await res.text(), "");
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.equal(calls.length, 1);
+});
+
+test("adding from the directory passes on the wish for printed credentials", async () => {
+  const calls = [];
+  const { POST } = route(`${BASE}[uid]/participants/from-directory/route.ts`, calls, { added: [] });
+  const wishes = [{ issue_passphrases: true }, { issue_passphrases: false }, {}, { issue_passphrases: "yes" }];
+  for (const wish of wishes) await POST(post({ student_uids: ["s"], ...wish }), ctx);
+  assert.deepEqual(calls.map((call) => call[2].issue_passphrases), [true, false, false, false]);
 });

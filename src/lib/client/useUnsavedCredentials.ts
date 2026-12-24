@@ -5,6 +5,19 @@ import { useEffect } from "react";
 const message =
   "Leave without saving the bulk credentials? Download or copy them first. You can still show passwords individually from the roster, but this bulk view will be lost.";
 
+/** Ends the warnings of the page that is open, if it holds unsaved passwords. */
+let endWarnings: (() => void) | null = null;
+
+/** Ask before an action that ends in leaving the page, such as signing out. */
+export function confirmLeaving(): boolean {
+  return endWarnings === null || window.confirm(message);
+}
+
+/** The person agreed and the action is done: leave without a second question. */
+export function stopLeaveWarnings() {
+  endWarnings?.();
+}
+
 /** Passwords stay in memory; leaving the contest must be an explicit choice. */
 export function useUnsavedCredentials(unsaved: boolean) {
   useEffect(() => {
@@ -96,7 +109,13 @@ export function useUnsavedCredentials(unsaved: boolean) {
     };
     if (navigation) {
       navigation.addEventListener("navigate", navigate);
+      endWarnings = () => {
+        leaving = true;
+        window.removeEventListener("beforeunload", warn);
+        navigation.removeEventListener("navigate", navigate);
+      };
       return () => {
+        endWarnings = null;
         clearTimeout(rearm);
         window.removeEventListener("beforeunload", warn);
         navigation.removeEventListener("navigate", navigate);
@@ -147,7 +166,13 @@ export function useUnsavedCredentials(unsaved: boolean) {
       }
     };
     window.addEventListener("ams:before-history", pop);
+    endWarnings = () => {
+      // Keeps the cleanup below from going back in the history meanwhile.
+      leaving = true;
+      window.removeEventListener("beforeunload", warn);
+    };
     return () => {
+      endWarnings = null;
       clearTimeout(rearm);
       window.removeEventListener("beforeunload", warn);
       window.removeEventListener("ams:before-history", pop);

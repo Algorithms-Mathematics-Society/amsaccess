@@ -70,7 +70,8 @@ try {
  fleet.override={mode:'warm',instances:2,expires_at:'2027-01-01T00:00:00Z',reason:'fixture'};
  await page.reload();
  await page.getByText('No shared fleet workers reporting',{exact:true}).waitFor();
- await page.getByText(/This practice contest uses the always-on judge/).waitFor();
+ await page.getByText(/A practice contest asks for a judge only while somebody is in it/).waitFor();
+ await page.getByText('No judges held for this practice contest',{exact:true}).waitFor();
  await page.getByText(/2 requested/).waitFor();
  assert.equal(await page.getByText(/No additional fleet capacity is currently scheduled/).count(),0,'Warm request is not described as absent');
  await page.getByText(/No test result is available in the loaded history/).waitFor();
@@ -86,6 +87,12 @@ try {
  await page.getByRole('button',{name:'Refresh',exact:true}).click();
  await diagnostics.getByText(/Test history could not be refreshed/).waitFor();
  assert.equal(await diagnostics.getByText('Problem reported',{exact:true}).count(),1,'history failure retains historical failures');
+ failRuns=false; fleet.live=1;
+ fleet.upcoming=[{contest_uid:'a',title:'Test contest',starts_at:'2027-01-01',ends_at:'2027-02-01',participants:3,instances:1,reason:'practice in use'}];
+ await page.getByRole('button',{name:'Refresh',exact:true}).click();
+ await page.getByText('3 people practising now',{exact:true}).waitFor();
+ await page.getByText(/1 of 1 judge running for them/).waitFor();
+ await page.getByText(/Next: Test contest is running now/).waitFor();
  await page.setViewportSize({width:390,height:844});
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Judging UI fits mobile');
  fleet.live=3; fleet.override=null; fleet.state=null;

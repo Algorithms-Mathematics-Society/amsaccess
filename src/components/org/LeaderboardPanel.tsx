@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useContestRead } from "@/lib/client/useContestRead";
 import { useOrgSessions } from "@/lib/client/useOrgSessions";
 import { groupLeaderboardByEntry, withWorkAsEntry } from "@/lib/client/orgEntry";
-import { SESSION_LIST_LIMIT } from "@/lib/client/orgSessions";
 import {
   rankText,
   sharedRanks,
@@ -23,6 +22,10 @@ import {
 } from "@/lib/client/peopleFilter.ts";
 import { ParticipantModal } from "@/components/org/ParticipantModal";
 import { Download, Lock, Presentation, RefreshCw } from "lucide-react";
+import {
+  presentationNeedsMore,
+  type LastRank,
+} from "@/lib/client/leaderboardPresentation.ts";
 import {
   LeaderboardPresent,
   PRESENT_BUTTON_ID,
@@ -80,7 +83,14 @@ type Scoreboard = {
   frozen: boolean;
   generated_at: string;
   rows: Row[];
+  /** Only on a page of the board, from an API that has them. */
+  total?: number;
+  last_rank?: LastRank;
 };
+
+/** Past this many people the projector reads the top of the board, not all of
+ *  it: at 10,000 the whole is about 16 MB, every eight seconds. */
+const WHOLE_BOARD_ROWS = 200;
 
 const POLL_MS = 20_000;
 /** A hall is watching, and one screen asks. */
@@ -94,6 +104,8 @@ type LeaderboardProps = {
   problemLabels: string[];
   live: boolean;
   contestTitle?: string;
+  /** Every submission in the contest, null until it is known. */
+  submissionTotal?: number | null;
 };
 
 export function LeaderboardPanel(props: LeaderboardProps) {
@@ -105,6 +117,7 @@ function LeaderboardContent({
   problemLabels,
   live,
   contestTitle,
+  submissionTotal = null,
 }: {
   contestUid: string;
   /** In contest order, so columns match the problems tab rather than sorting
@@ -114,6 +127,7 @@ function LeaderboardContent({
   live: boolean;
   /** Heads the presentation; without it the overlay shows no kicker. */
   contestTitle?: string;
+  submissionTotal?: number | null;
 }) {
   const [presenting, setPresenting] = useState(false);
   // Presenting keeps reading after the bell: the last timings land then.
@@ -122,6 +136,7 @@ function LeaderboardContent({
     entered: confirmed,
     loaded: entryLoaded,
     complete: entryComplete,
+    cut: entryCut,
     error: entryError,
     refresh: refreshEntry,
   } = useOrgSessions(contestUid, polling);
@@ -132,6 +147,11 @@ function LeaderboardContent({
     load: loadBoard,
     open: openBoard,
   } = useContestRead<Scoreboard>("scoreboard");
+  const {
+    data: top,
+    error: topError,
+    load: loadTop,
+  } = useContestRead<Scoreboard>("scoreboardTop");
   const {
     data: roster,
     refreshing: rosterRefreshing,
@@ -171,10 +191,32 @@ function LeaderboardContent({
       ),
     [roster],
   );
+  const entered = useMemo(
+    () =>
+      entryComplete
+        ? confirmed
+        : withWorkAsEntry(confirmed, [
+            ...(board?.rows ?? []),
+            ...(top?.rows ?? []),
+          ]),
+    [entryComplete, confirmed, board, top],
+  );
+  // Speedups are ranked over everybody, so a benchmarking round is read whole.
+  const large =
+    presenting &&
+    board !== null &&
+    board.scoring_mode !== "bench" &&
+    board.rows.length > WHOLE_BOARD_ROWS;
+  // An API without pages answers with the whole board and no total.
+  const topIsPart = top?.total !== undefined && top.rows.length < top.total;
+  const topOnly =
+    large &&
+    !(topIsPart && presentationNeedsMore(top.rows, entered, entryLoaded));
+  const loadStandings = topOnly ? loadTop : loadBoard;
   const load = useCallback(async () => {
-    const results = await Promise.all([loadBoard(), loadRoster()]);
+    const results = await Promise.all([loadStandings(), loadRoster()]);
     return results.every((result) => result !== false);
-  }, [loadBoard, loadRoster]);
+  }, [loadStandings, loadRoster]);
   const rosterAt = useRef(0);
   const hasRoster = useRef(false);
   hasRoster.current = roster !== null;
@@ -185,14 +227,14 @@ function LeaderboardContent({
   }, [openBoard, openRoster]);
   const poll = useCallback(async () => {
     if (hasRoster.current && Date.now() - rosterAt.current < ROSTER_POLL_MS)
-      return loadBoard();
+      return loadStandings();
     // Stamped first, so a return to the window during the read still counts.
     rosterAt.current = Date.now();
     const read = await load();
     // A failed read is due again at the next poll.
     if (!read) rosterAt.current = 0;
     return read;
-  }, [load, loadBoard]);
+  }, [load, loadStandings]);
   // Coming back to the window reads both. Registered before the poller below,
   // which hears the same event and reads right after.
   useEffect(() => {
@@ -202,21 +244,18 @@ function LeaderboardContent({
     window.addEventListener("focus", due);
     return () => window.removeEventListener("focus", due);
   }, []);
-  useEffect(
-    () =>
-      startOrgPolling(
-        poll,
-        presenting ? PRESENT_POLL_MS : polling ? POLL_MS : null,
-        { immediate: presenting },
-      ),
-    [poll, polling, presenting],
-  );
+  // Set while only the top is read: the table behind it is then out of date.
+  const tableBehind = useRef(false);
+  useEffect(() => {
+    const catchUp = tableBehind.current && !topOnly;
+    tableBehind.current = topOnly;
+    return startOrgPolling(
+      poll,
+      presenting ? PRESENT_POLL_MS : polling ? POLL_MS : null,
+      { immediate: presenting || catchUp },
+    );
+  }, [poll, polling, presenting, topOnly]);
 
-  const entered = useMemo(
-    () =>
-      entryComplete ? confirmed : withWorkAsEntry(confirmed, board?.rows ?? []),
-    [entryComplete, confirmed, board],
-  );
   const grouped = useMemo(
     () => groupLeaderboardByEntry(board?.rows ?? [], entered),
     [board, entered],
@@ -309,6 +348,14 @@ function LeaderboardContent({
 
   const bench = board.scoring_mode === "bench";
   const totals = totalColumns(board.scoring_mode);
+  // The whole board stands in until the first top arrives.
+  const onScreen =
+    topOnly &&
+    top &&
+    Date.parse(top.generated_at) >= Date.parse(board.generated_at)
+      ? top
+      : board;
+  const partOnScreen = onScreen === top && topIsPart;
 
   return (
     <div>
@@ -318,16 +365,19 @@ function LeaderboardContent({
       />
       {presenting && (
         <LeaderboardPresent
-          rows={board.rows}
+          rows={onScreen.rows}
+          lastRank={partOnScreen ? onScreen.last_rank : undefined}
+          roomRows={partOnScreen ? board.rows : onScreen.rows}
+          submissions={partOnScreen ? submissionTotal : undefined}
           entered={entered}
           entryLoaded={entryLoaded}
           entryComplete={entryComplete}
           people={people}
-          scoringMode={board.scoring_mode}
+          scoringMode={onScreen.scoring_mode}
           problemLabels={problemLabels}
-          frozen={board.frozen}
-          updatedAt={board.generated_at}
-          stale={Boolean(error)}
+          frozen={onScreen.frozen}
+          updatedAt={onScreen.generated_at}
+          stale={Boolean(topOnly ? topError : error)}
           contestTitle={contestTitle}
           onClose={() => setPresenting(false)}
         />
@@ -432,8 +482,8 @@ function LeaderboardContent({
             {apiRanks
               ? "Green names have entered this contest and appear first. Ranks are the contest's own; = marks a rank that candidates share. The rest are on the roster but never sat it, so they are listed without a rank."
               : "Green names have entered this contest and appear first, numbered by their standing among them. The rest are on the roster but never sat it, so they are listed without a position."}
-            {!entryComplete &&
-              ` The server lists at most ${SESSION_LIST_LIMIT.toLocaleString()} sessions, so anyone with a judged attempt is counted as entered too.`}
+            {entryCut &&
+              ` ${entryCut}, so anyone with a judged attempt is counted as entered too.`}
             {!entryLoaded && !entryError && " Checking entry status…"}
             {entryError && (
               <>

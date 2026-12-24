@@ -54,6 +54,11 @@ export function minutesLate(startsAtIso: string, startedAtIso: string | null) {
  * whether to care: 6 minutes is a hiccup, 40 is somebody leaving the room.
  */
 export function gapMinutes(previousIso: string, nextIso: string): number {
-  const minutes = Math.round((Date.parse(nextIso) - Date.parse(previousIso)) / 60000);
+  return holeMinutes(Date.parse(nextIso) - Date.parse(previousIso));
+}
+
+/** The same for a length in milliseconds. */
+export function holeMinutes(length: number): number {
+  const minutes = Math.round(length / 60000);
   return minutes > INTERVAL_MINUTES + GAP_GRACE_MINUTES ? minutes : 0;
 }
