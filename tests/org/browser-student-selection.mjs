@@ -185,6 +185,7 @@ async function scenario(run) {
       path === "/api/org/support"
     )
       return reply([]);
+    if (path === "/api/org/sign-in-codes") return reply({ available: false });
     errors.push(`Unexpected GET ${path}`);
     return reply([]);
   });

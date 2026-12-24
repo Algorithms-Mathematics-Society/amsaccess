@@ -1373,6 +1373,7 @@ const RosterTable = memo(function RosterTable({
     async () => json(await fetch("/api/org/sign-in-codes", { cache: "no-store" })),
     { staleMs: 5 * 60_000 },
   );
+  const offerCodes = codes.data?.available === true;
   const [actions, setActions] = useState<Record<string, RowActionState>>({});
   const [confirmDialog, confirm] = useConfirm();
   const pending = useRef(new Set<string>());
@@ -1984,7 +1985,7 @@ const RosterTable = memo(function RosterTable({
             }
             onSelect={toggleSelected}
             onOpen={setOpenParticipant}
-            onSignInCode={codes.data?.available ? setCodeFor : undefined}
+            onSignInCode={offerCodes ? setCodeFor : undefined}
             onAction={rowAction}
           />
         ))}
@@ -2018,6 +2019,7 @@ const RosterTable = memo(function RosterTable({
       // stays empty for the whole session once the roster arrives late.
       teamRoster.any,
       teamRoster.byUser,
+      offerCodes,
     ],
   );
 
