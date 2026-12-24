@@ -41,6 +41,7 @@ import {
   ORG_SIGNED_IN_EVENT,
   orgSignedOut,
   reportOrgResponse,
+  startOrgPolling,
 } from "@/lib/client/orgPolling";
 import type { ContestSubmission } from "@/lib/orgTypes";
 import { verdictClassLight } from "@/lib/contestTypes";
@@ -129,6 +130,8 @@ const pill =
 const action =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-xs font-medium disabled:opacity-40 md:min-h-8";
 
+const ROSTER_RETRY_MS = 15_000;
+
 /** Mounted only while the panel is open; the feed and roster are the console's shared stores. */
 function ContestPerson({
   contestUid,
@@ -151,10 +154,28 @@ function ContestPerson({
     load: loadRoster,
   } = roster;
   useEffect(() => {
-    if (rosterData === null && !refreshing && !rosterError) void loadRoster();
+    if (rosterData === null && !refreshing) void loadRoster();
     // Once per open; later roster refreshes come from the roster tab itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // The console keeps the roster of the last read that worked together with the
+  // failure of a later one, and only the roster and leaderboard tabs read
+  // again. So a moment without a connection is made good here, and staff are
+  // told only when that did not work either.
+  const rosterStale = rosterData !== null && rosterError !== "";
+  const [rosterRetried, setRosterRetried] = useState(false);
+  useEffect(() => {
+    if (!rosterStale) return;
+    const stop = startOrgPolling(async () => {
+      const read = await loadRoster();
+      setRosterRetried(true);
+      return read;
+    }, ROSTER_RETRY_MS);
+    return () => {
+      stop();
+      setRosterRetried(false);
+    };
+  }, [rosterStale, loadRoster]);
   const handleState = useMemo(
     () => personContestState(feed.raw, handle, rosterData),
     [feed.raw, handle, rosterData],
@@ -274,7 +295,7 @@ function ContestPerson({
           may be out of date; retrying automatically.
         </p>
       )}
-      {rosterError && rosterRow && (
+      {rosterStale && rosterRetried && rosterRow && (
         <p role="status" className="text-xs text-amber-800">
           Could not refresh the roster. The roster details shown may be out of
           date.
