@@ -311,7 +311,7 @@ export function FleetPanel({ inset = false, onFleetChange, contestContext }: {
         <div className="space-y-1">
           <h2 className="text-base font-semibold text-slate-900">Shared judging status</h2>
           <p className="text-sm text-slate-600">Workers and queue counts below are shared across contests, not totals for this contest alone.</p>
-          {contestContext.isPractice && <p className="text-sm text-slate-600">This practice contest uses the always-on judge and does not request extra fleet capacity. A zero shared-worker count alone does not establish whether that judge is healthy; use Test judging for a fresh check.</p>}
+          {contestContext.isPractice && <p className="text-sm text-slate-600">A practice contest asks for a judge only while somebody is in it. Until that judge runs, submissions go to the always-on judge, so a zero shared-worker count alone does not mean that nothing is judged; use Test judging for a fresh check.</p>}
           {error && fleet && <p className="text-xs text-amber-800">An operation failed. Values below are the last successfully received status snapshot.</p>}
         </div>
       )}
@@ -321,12 +321,12 @@ export function FleetPanel({ inset = false, onFleetChange, contestContext }: {
         <tone.Icon className={`mt-0.5 h-6 w-6 flex-shrink-0 ${tone.icon}`} />
         <div className="min-w-0">
           <p className="text-base font-semibold text-slate-900">{contestContext && situation.kind === "idle" ? "No shared fleet workers reporting" : situation.headline}</p>
-          {situation.detail && <p className="mt-1 text-sm text-slate-600">{contestContext?.isPractice && situation.kind === "idle" ? "No shared fleet workers are currently reporting. This is separate from the always-on judging path used by practice contests." : situation.detail}</p>}
+          {situation.detail && <p className="mt-1 text-sm text-slate-600">{contestContext?.isPractice && situation.kind === "idle" ? "No shared fleet workers are currently reporting. Submissions go to the always-on judge, and a shared worker starts while somebody is in this practice contest." : situation.detail}</p>}
 
           {fleet?.upcoming.length ? (
             <p className="mt-3 text-sm text-slate-600">
               Next: <strong className="text-slate-900">{fleet.upcoming[0].title}</strong>
-              {fleet.upcoming[0].reason === "running"
+              {["running", "practice in use"].includes(fleet.upcoming[0].reason)
                 ? " is running now"
                 : ` starts ${relativeWhen(fleet.upcoming[0].starts_at)}`}
             </p>
