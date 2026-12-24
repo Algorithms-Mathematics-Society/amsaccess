@@ -1,4 +1,20 @@
 /**
+ * The page the address of the sign-in page asks to return to. The server never
+ * sees the part after `#`, which says which tab of a contest was open: the
+ * browser carries it over a redirect by itself.
+ */
+export function pageAfterSignIn(
+  address: { search: string; hash: string },
+  fallback: string,
+): string {
+  const next = new URLSearchParams(address.search).get("next");
+  return returnPath(
+    next && !next.includes("#") ? next + address.hash : next,
+    fallback,
+  );
+}
+
+/**
  * Where to go after signing in: `next` when it is a page on this site, or
  * `fallback`.
  *
