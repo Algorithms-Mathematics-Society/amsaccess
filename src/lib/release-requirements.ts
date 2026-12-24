@@ -397,6 +397,72 @@ const reviewedV601Installers: readonly ReviewedInstaller[] = [
   },
 ];
 
+const reviewedV610Installers: readonly ReviewedInstaller[] = [
+  {
+    platform: "linux",
+    slot: "rpm",
+    id: 932534630,
+    label: "AMS.Access-6.1.0-1.x86_64.rpm",
+    size: 26032127,
+    sha256: "121c4b5e48106dbf5b8d927ef60a99059fe814241634a7f231ee443f2bede548",
+    architecture: "x64",
+  },
+  {
+    platform: "macos",
+    slot: "arm64",
+    id: 932533020,
+    label: "AMS.Access_6.1.0_aarch64.dmg",
+    size: 25964583,
+    sha256: "bfb265922e8d132d1e4648c639a532ee6df3a012de0d76c8355bfe15851db7dc",
+    architecture: "arm64",
+  },
+  {
+    platform: "linux",
+    slot: "appimage",
+    id: 932534624,
+    label: "AMS.Access_6.1.0_amd64.AppImage",
+    size: 151714296,
+    sha256: "daccea7a5ba97e53d956d37c3f1b50b74d1389ad4902339e52e02d43be5bbe78",
+    architecture: "x64",
+  },
+  {
+    platform: "linux",
+    slot: "deb",
+    id: 932534622,
+    label: "AMS.Access_6.1.0_amd64.deb",
+    size: 26021886,
+    sha256: "d559ad5e7bfd3da411ce98af8c7e981339816b73be1e4b62ef9283a599dc5b80",
+    architecture: "x64",
+  },
+  {
+    platform: "windows",
+    slot: "exe",
+    id: 932518651,
+    label: "AMS.Access_6.1.0_x64-setup.exe",
+    size: 23652047,
+    sha256: "4544bb65b3ffb6da031bf031bac3697db8cbcd24782b855e5e7007dd4b435bcf",
+    architecture: "x64",
+  },
+  {
+    platform: "macos",
+    slot: "x64",
+    id: 932531988,
+    label: "AMS.Access_6.1.0_x64.dmg",
+    size: 26676348,
+    sha256: "e75270c671b7579d4d0a7a95d71a59c8c2831c0a0eb5b3a298bc199249718daa",
+    architecture: "x64",
+  },
+  {
+    platform: "windows",
+    slot: "msi",
+    id: 932518652,
+    label: "AMS.Access_6.1.0_x64_en-US.msi",
+    size: 25509888,
+    sha256: "f5e55d83e89b449637f8be0b7a4a79fe2e49e91d5594560fb371cb829b46095c",
+    architecture: "x64",
+  },
+];
+
 type ReviewedRelease = {
   releaseId: number;
   requirements: (typeof packageRequirements)[string];
@@ -434,6 +500,12 @@ const reviewedReleases: Readonly<Record<string, ReviewedRelease>> = {
     // Packaged exactly like 6.0.0: only the in-app privacy policy changed.
     requirements: packageRequirements["v6.0.0"],
     installers: reviewedV601Installers,
+  },
+  "v6.1.0": {
+    releaseId: 495660052,
+    // Same packages and the same oldest systems as 6.0.0.
+    requirements: packageRequirements["v6.0.0"],
+    installers: reviewedV610Installers,
   },
 };
 

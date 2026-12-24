@@ -143,7 +143,7 @@ export const guides: Guide[] = [
         id: "notice-and-help",
         title: "Read the notice for your version and your round",
         paragraphs: [
-          "Access 6.0.1 includes a desktop privacy policy dated 18 December 2026. It names the photos sent during a session, which the policy in 6.0.0, dated 27 May 2026, left out. Find it in Settings → About → Privacy, or through the privacy link before setup. Read it alongside your organizer’s notice; the website notice supplements this information and does not replace either.",
+          "Access 6.1.0 and 6.0.1 include a desktop privacy policy dated 18 December 2026. It names the photos sent during a session, which the policy in 6.0.0, dated 27 May 2026, left out. Find it in Settings → About → Privacy, or through the privacy link before setup. Read it alongside your organizer’s notice; the website notice supplements this information and does not replace either.",
           "Before the round, confirm which checks apply, whether session images are available to reviewers, who can access records, how long they are kept, and how to ask for a correction or review.",
           "For invitation, participation or result questions, start with your organizer. For privacy questions about Access or uncertainty about where to ask, email team@amshq.in. Keep passwords, invitation codes and assessment answers out of an initial message.",
         ],
