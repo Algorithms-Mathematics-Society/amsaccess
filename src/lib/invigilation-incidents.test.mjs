@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lengthLabel, readPhotoGaps, readSitting } from "./invigilation-incidents.ts";
+import { lengthLabel, readSitting } from "./invigilation-incidents.ts";
 
 const START = Date.parse("2026-12-20T04:00:00Z");
 const iso = (seconds) => new Date(START + seconds * 1000).toISOString();
@@ -429,6 +429,92 @@ test("contract: seen, nothing seen, could not look", () => {
   assert.deepEqual(checks[2].gaps.map((g) => [g.from - START, g.to - START]), [[600_000, 5_400_000]]);
 });
 
+// Without a picture nothing else can look, and only the camera says why.
+const cameraOff = (from, to, more = {}) => {
+  const fields = { check: "camera", reason: "switched_off", episode: "cccccccccccc", run: "b0b0b0", ...more };
+  return [
+    tailed(from, "check_unavailable", { ...fields, state: "start" }),
+    ...(to === null ? [] : [tailed(to, "check_unavailable", { ...fields, state: "end" })]),
+  ];
+};
+const coverage = (at, checks, more = {}) =>
+  tailed(at, "check_coverage", { run: "b0b0b0", checks, final: "yes", ...more });
+const reasonsOf = (checks) =>
+  Object.fromEntries(checks.map((row) => [row.check, row.gaps.map((gap) => gap.reason)]));
+
+test("contract: a camera that was off says so for face, phone and photos too", () => {
+  const { checks } = sitting([
+    ...cameraOff(151, 237),
+    coverage(237, "camera:151/237,face:151/237,phone:148/237,photos:120/237,programs:237/237"),
+  ]);
+  const off = "the camera was off, which the candidate may do";
+  assert.deepEqual(reasonsOf(checks), {
+    programs: [],
+    camera: ["it was switched off, which the candidate may do"],
+    face: [off],
+    phone: [off],
+    photos: [off],
+  });
+  assert.deepEqual(
+    checks.find((row) => row.check === "face").gaps.map(({ from, to }) => [from - START, to - START]),
+    [[151_000, 237_000]],
+  );
+});
+
+test("contract: the camera explains no more than the time it was off", () => {
+  const { checks } = sitting([
+    ...cameraOff(600, 900),
+    coverage(3600, "camera:3300/3600,face:1000/3600,phone:3300/3600"),
+  ]);
+  const reasons = reasonsOf(checks);
+  assert.deepEqual(reasons.face, [
+    "the camera was off, which the candidate may do",
+    "for the rest the reason is not known",
+  ]);
+  assert.deepEqual(reasons.phone, ["the camera was off, which the candidate may do"]);
+  // Off in one start of the app explains nothing about another one.
+  const other = sitting([
+    ...cameraOff(600, 900),
+    coverage(1000, "camera:700/1000,face:700/1000"),
+    coverage(3000, "camera:1000/1000,face:100/1000", { run: "c0c0c0" }),
+  ]);
+  assert.deepEqual(reasonsOf(other.checks).face, [
+    "the camera was off, which the candidate may do",
+    "for the rest the reason is not known",
+  ]);
+  // Nobody said anything about the camera: then nobody knows.
+  const silent = sitting([coverage(3600, "camera:3600/3600,face:1000/3600")]);
+  assert.deepEqual(reasonsOf(silent.checks).face, ["the reason is not known"]);
+  // It has a reason of its own.
+  const own = sitting([
+    ...cameraOff(600, 900),
+    tailed(1, "check_unavailable", { check: "face", reason: "start_failed", state: "start", episode: "f", run: "b0b0b0" }),
+    coverage(3600, "camera:3300/3600,face:0/3600"),
+  ]);
+  assert.deepEqual(reasonsOf(own.checks).face, ["it did not start"]);
+});
+
+test("contract: a camera without a picture is not said to be switched off", () => {
+  const { checks } = sitting([
+    ...cameraOff(600, null, { reason: "device_missing" }),
+    coverage(3600, "camera:600/3600,face:600/3600"),
+  ]);
+  assert.deepEqual(reasonsOf(checks).face, ["the camera gave no picture"]);
+  assert.equal(checks.find((row) => row.check === "face").gaps[0].to, null);
+});
+
+test("a hole in the photos says when the camera was off for all of it", () => {
+  const photos = [0, 120, 1300, 1420, 2600].map((s) => ({ captured_at: iso(s) }));
+  const { photoGaps } = sitting(
+    [...cameraOff(150, 1250), ...cameraOff(1500, 1700, { episode: "dddddddddddd" }), coverage(2600, "camera:1300/2600")],
+    { photos, ended_at: iso(2600) },
+  );
+  assert.deepEqual(
+    photoGaps.map(({ minutes, reason }) => [minutes, reason]),
+    [[20, "the camera was off, which the candidate may do"], [20, ""]],
+  );
+});
+
 test("contract: a person bent over paper is a note that accuses nobody", () => {
   const episode = { episode: "abababababab" };
   const start = tailed(900, "face_not_visible", { ...episode, state: "start" }, { severity: "info" });
@@ -485,28 +571,6 @@ test("a clock that runs ahead does not move an entry", () => {
   const { toRead } = sitting([late]);
   assert.equal(toRead[0].start, START + 100_000);
   assert.equal(toRead[0].ownTime, false);
-});
-
-test("holes in the photos are found, also at both ends", () => {
-  const photos = [600, 720, 840, 2000, 2120].map((s) => ({ captured_at: iso(s) }));
-  assert.deepEqual(
-    readPhotoGaps({ photos, started_at: iso(0), ended_at: iso(3600) }).map((g) => g.minutes),
-    [10, 19, 25],
-  );
-  assert.deepEqual(readPhotoGaps({ photos: [], started_at: iso(0), ended_at: null }), []);
-});
-
-test("a running exam without photos since an hour has a gap", () => {
-  const photos = [0, 120, 240].map((s) => ({ captured_at: iso(s) }));
-  const running = { photos, started_at: iso(0), ended_at: null, session_status: "active" };
-  const now = START + 3_840_000;
-  assert.deepEqual(readPhotoGaps(running, now), [
-    { from: START + 240_000, to: null, minutes: 60 },
-  ]);
-  assert.deepEqual(readPhotoGaps(running, START + 300_000), []);
-  // Over, but the server knows no end: nobody can say how long it lasted.
-  assert.deepEqual(readPhotoGaps({ ...running, session_status: "submitted" }, now), []);
-  assert.equal(readSitting({ ...running, session_uid: "s" }, now).photoGaps.length, 1);
 });
 
 test("who keeps silent about the checks: the server, the app or a lost report", () => {

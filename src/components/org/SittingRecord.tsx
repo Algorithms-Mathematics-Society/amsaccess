@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
-  readSitting,
   STATE_LABEL,
   type CheckState,
   type IncidentRow,
+  type Reading,
 } from "@/lib/invigilation-incidents";
 import { elapsedLabel } from "@/lib/invigilation-timeline";
 import { LEVEL_LABEL, type Level } from "@/lib/invigilation-words";
@@ -283,8 +283,6 @@ function Fold({
   );
 }
 
-type Reading = ReturnType<typeof readSitting>;
-
 const NO_COVERAGE: Record<NonNullable<Reading["noCoverage"]>, string> = {
   server:
     "The server does not pass on every report about checks that did not run, for example that the face or phone check did not start. Where nothing is listed, we do not know whether the check ran.",
@@ -300,12 +298,16 @@ function Checks({
   reading: Reading;
   sitting: ContestInvigilation;
 }) {
-  const { checks, photoGaps, coverageReported, noCoverage, silentAfter } = reading;
+  const { checks, photoGaps, away, coverageReported, noCoverage, silentAfter } =
+    reading;
   const startedAt = zeroOf(sitting);
   const photos = sitting.photos.length;
-  const shown = coverageReported
-    ? checks
-    : checks.filter((row) => row.gaps.length > 0);
+  // The strip shows what came of this check, so both are told on one line.
+  const taking =
+    checks.find((row) => row.check === "photos")?.gaps.filter((gap) => gap.from !== null) ?? [];
+  const shown = checks.filter(
+    (row) => row.check !== "photos" && (coverageReported || row.gaps.length > 0),
+  );
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
       <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -330,6 +332,7 @@ function Checks({
             <span key={gap.from} className="block">
               {gap.to === null ? "No photo since" : `No photo for ${gap.minutes} min:`}{" "}
               <When startedAt={startedAt} from={gap.from} to={gap.to} />
+              {gap.reason && `: ${gap.reason}`}.
             </span>
           ))}
           {photoGaps.length > 4 && (
@@ -337,33 +340,35 @@ function Checks({
               And {photoGaps.length - 4} more gaps.
             </span>
           )}
+          {!photoGaps.some((gap) => gap.reason) && (
+            <GapLines gaps={taking} startedAt={startedAt} />
+          )}
+          {away.slice(0, 4).map((time) => (
+            <span key={time.from} className="block">
+              {time.to === null
+                ? "The exam is not open, so no photo is due, since "
+                : time.closed
+                  ? "The exam was not open, so no photo was due: "
+                  : "The app reported nothing until the exam was opened again: "}
+              <When startedAt={startedAt} from={time.from} to={time.to} />.
+            </span>
+          ))}
+          {away.length > 4 && (
+            <span className="block">And {away.length - 4} more such times.</span>
+          )}
         </CheckLine>
         {shown.map((row) => (
           <CheckLine key={row.check} label={row.label} state={row.state}>
-            {row.gaps.slice(0, 4).map((gap, index) => (
-              <span key={index} className="block">
-                {row.state === "seen" && !gap.one && "Could not look all the time: "}
-                {gap.from !== null && (
-                  <>
-                    {gap.to === null && !gap.one && "from "}
-                    <When startedAt={startedAt} from={gap.from} to={gap.to} />
-                    {gap.to === null && !gap.one && " on"}
-                    {": "}
-                  </>
-                )}
-                {gap.from === null && row.state !== "seen"
-                  ? sentence(gap.reason)
-                  : `${gap.reason}.`}
-              </span>
-            ))}
-            {row.gaps.length > 4 && (
-              <span className="block">And {row.gaps.length - 4} more times.</span>
-            )}
+            <GapLines
+              gaps={row.gaps}
+              startedAt={startedAt}
+              seen={row.state === "seen"}
+            />
             {row.ran !== null &&
               row.of !== null &&
               row.ran < row.of &&
               // "Does not allow it" already says all of it.
-              !row.gaps.some((gap) => gap.from === null) &&
+              (row.gaps.length === 0 || row.gaps.some((gap) => gap.from !== null)) &&
               `It ran for ${Math.floor((100 * row.ran) / row.of)}% of the exam.`}
           </CheckLine>
         ))}
@@ -381,6 +386,39 @@ function Checks({
         </p>
       )}
     </div>
+  );
+}
+
+/** When and why a check could not look. */
+function GapLines({
+  gaps,
+  startedAt,
+  seen = false,
+}: {
+  gaps: Reading["checks"][number]["gaps"];
+  startedAt: string | null;
+  seen?: boolean;
+}) {
+  return (
+    <>
+      {gaps.slice(0, 4).map((gap, index) => (
+        <span key={index} className="block">
+          {seen && !gap.one && "Could not look all the time: "}
+          {gap.from !== null && (
+            <>
+              {gap.to === null && !gap.one && "from "}
+              <When startedAt={startedAt} from={gap.from} to={gap.to} />
+              {gap.to === null && !gap.one && " on"}
+              {": "}
+            </>
+          )}
+          {gap.from === null && !seen ? sentence(gap.reason) : `${gap.reason}.`}
+        </span>
+      ))}
+      {gaps.length > 4 && (
+        <span className="block">And {gaps.length - 4} more times.</span>
+      )}
+    </>
   );
 }
 
@@ -413,14 +451,12 @@ function CheckLine({
 export function SittingRecord({
   studentUid,
   sitting,
+  reading,
 }: {
   studentUid: string;
   sitting: ContestInvigilation;
+  reading: Reading;
 }) {
-  const reading = useMemo(
-    () => readSitting(sitting, Date.now()),
-    [sitting],
-  );
   const { toRead, notes, setup, blind, help } = reading;
   const startedAt = zeroOf(sitting);
   const late = [...toRead, ...notes].some((row) => !row.ownTime);

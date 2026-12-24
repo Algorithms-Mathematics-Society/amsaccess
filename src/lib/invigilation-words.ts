@@ -63,6 +63,12 @@ export const REASON: Record<string, string> = {
   unknown: "the reason is not known",
 };
 
+/** The same for a check that needs the camera, while there was no picture. */
+export const WITHOUT_CAMERA = {
+  switched_off: "the camera was off, which the candidate may do",
+  other: "the camera gave no picture",
+} as const;
+
 /** What is known about one incident when its words are chosen. */
 export type Facts = {
   name: string;
