@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 const content: LegalContent = {
   kind: "privacy",
   status: "reviewed",
-  lastUpdated: "2026-10-11",
+  lastUpdated: "2026-12-24",
   title: "Privacy notice.",
   description:
     "Understand the information involved when you visit Access, contact the team, or take part in an assessment.",
@@ -42,8 +42,8 @@ const content: LegalContent = {
       id: "desktop-notice",
       title: "Website and desktop notices",
       paragraphs: [
-        "Access 6.0.1 includes a desktop privacy policy dated 18 December 2026. The policy in 6.0.0, dated 27 May 2026, does not mention the photos described below, although 6.0.0 sends them too. You can read it in Settings → About → Privacy, or from the privacy link before setup. This website notice supplements information about the service; it does not replace the notice supplied with your installed app, the organizer’s notice, or an existing agreement.",
-        "The monitoring explanation here is based on the desktop flow reviewed in 6.0.0, which 6.0.1 does not change. The desktop policy’s “never uploaded” statement covers only face scan setup images. Photos taken at entry, at exit, about every two minutes and with camera alerts are uploaded for staff review.",
+        "Access 6.1.0 and 6.0.1 include a desktop privacy policy dated 18 December 2026. The policy in 6.0.0, dated 27 May 2026, does not mention the photos described below, although 6.0.0 sends them too. You can read it in Settings → About → Privacy, or from the privacy link before setup. This website notice supplements information about the service; it does not replace the notice supplied with your installed app, the organizer’s notice, or an existing agreement.",
+        "The monitoring explanation here is based on the desktop flow reviewed in 6.1.0. The desktop policy’s “never uploaded” statement covers only face scan setup images. Photos taken at entry, at exit, about every two minutes and with camera alerts are uploaded for staff review.",
         "The full provider inventory, processing locations, record-access permissions, and retention periods are not established by this website notice. Contact Access and your organizer for the arrangements that apply to your assessment.",
       ],
       link: { href: MONITORING_GUIDE_PATH, label: "What Access checks and records" },

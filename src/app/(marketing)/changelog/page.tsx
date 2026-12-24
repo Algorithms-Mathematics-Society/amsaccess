@@ -15,6 +15,16 @@ export const metadata: Metadata = {
 
 // Reviewed against the desktop repository's CHANGELOG.md for that exact version.
 const highlights: Record<string, string[]> = {
+  "v6.1.0": [
+    "Setup names the programs to close, and tells you before the exam what on your computer or network would not work.",
+    "Touchpads work for pointing, clicking, dragging and scrolling. Gestures that leave the exam stay off.",
+    "Your code is kept and sent also when the disk is full. After a restart you go straight back to a contest that is still running.",
+    "What you copy in the exam can be pasted for the whole session, also from the built-in reference.",
+    "The camera check no longer says that nobody is there when you bend over your paper.",
+    "Your computer gets its network and shortcuts back after the exam, also after a crash.",
+    "Staff read which known programs were open, whether a window lay over the exam, and whether a second screen was connected.",
+    "Install this version by hand, as before.",
+  ],
   "v6.0.1": [
     "The privacy policy inside the app now says which photos are sent during a proctored session, and when. 6.0.0 already sent them; the policy did not say so.",
     "The policy also explains that there is no continuous recording, and that team voice goes live to teammates and is not recorded.",
