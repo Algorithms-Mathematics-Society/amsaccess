@@ -5,6 +5,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import * as settings from "../../src/lib/client/contestSettings.ts";
 import * as bench from "../../src/lib/benchStandings.ts";
+import * as teamSetup from "../../src/lib/teamSetup.ts";
 
 const read = (path) => readFileSync(new URL(`../../src/${path}`, import.meta.url), "utf8");
 class NextResponse extends Response {
@@ -174,4 +175,47 @@ test("rejudge progress needs a signed-in user and passes an older API's 404 on",
   assert.deepEqual(calls[0].slice(0, 2), ["GET", "/contests/c/rejudges"]);
   assert.equal(calls[0][3], "staff");
   assert.equal((await make("staff", { ok: false, status: 404, data: { detail: "Not Found" } })).status, 404);
+});
+
+test("sign-in codes are offered only when the API says they are on", async () => {
+  const answers = [
+    [{ ok: true, status: 200, data: { minimum: "", email_sign_in: true } }, true],
+    [{ ok: true, status: 200, data: { minimum: "", email_sign_in: false } }, false],
+    // The API before codes existed, and one that cannot be reached.
+    [{ ok: true, status: 200, data: { minimum: "", latest: "", download_url: "" } }, false],
+    [{ ok: false, status: 503, data: { error: "down" } }, false],
+  ];
+  for (const [answer, available] of answers) {
+    const { GET } = load("app/api/org/sign-in-codes/route.ts", {
+      "@/lib/server/session": { requireSubject: async () => "staff" },
+      "@/lib/server/amsApi": { ...server, callAmsApi: async () => answer },
+    });
+    assert.deepEqual(await (await GET()).json(), { available });
+  }
+});
+
+test("deleting a team answers without a body, as the API does", async () => {
+  const uid = "11111111-1111-4111-8111-111111111111";
+  const calls = [];
+  const { DELETE } = load(`${BASE}[uid]/team-round/[[...action]]/route.ts`, {
+    "@/lib/server/teamAccess": { teamAccess: async () => "staff" },
+    "@/lib/server/amsApi": { ...server, callAmsApi: async (...args) => (calls.push(args), { ok: true, status: 204, data: null }) },
+    "@/lib/server/boundedUpload": {},
+    "@/lib/teamSetup": teamSetup,
+  });
+  const res = await DELETE(new Request("http://x/", { method: "DELETE" }), {
+    params: Promise.resolve({ uid, action: ["teams", uid] }),
+  });
+  assert.equal(res.status, 204);
+  assert.equal(await res.text(), "");
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.equal(calls.length, 1);
+});
+
+test("adding from the directory passes on the wish for printed credentials", async () => {
+  const calls = [];
+  const { POST } = route(`${BASE}[uid]/participants/from-directory/route.ts`, calls, { added: [] });
+  const wishes = [{ issue_passphrases: true }, { issue_passphrases: false }, {}, { issue_passphrases: "yes" }];
+  for (const wish of wishes) await POST(post({ student_uids: ["s"], ...wish }), ctx);
+  assert.deepEqual(calls.map((call) => call[2].issue_passphrases), [true, false, false, false]);
 });

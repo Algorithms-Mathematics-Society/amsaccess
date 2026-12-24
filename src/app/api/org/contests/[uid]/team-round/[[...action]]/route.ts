@@ -83,6 +83,12 @@ const DENIED =
   "Your organization role cannot perform this team operation. Ask an owner or administrator.";
 // Newer ams-api explains each denial; older servers without a message keep the fixed text.
 function reply(res: { ok: boolean; status: number; data: unknown }) {
+  // Deleting a team answers without a body, and a body with 204 is an error.
+  if (res.status === 204)
+    return new NextResponse(null, {
+      status: 204,
+      headers: { "Cache-Control": "no-store" },
+    });
   return NextResponse.json(
     res.ok
       ? res.data
