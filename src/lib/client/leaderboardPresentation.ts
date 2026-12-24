@@ -202,7 +202,10 @@ export function presentationRows(
   const placed = rows.filter(
     (row) => tookPart(row, entered, entryLoaded) && hasScored(row),
   );
-  const apiRanks = showsApiRanks(scoringMode, rows);
+  // Only an API that shares ranks sends pages, whether or not this one has a tie.
+  const apiRanks =
+    showsApiRanks(scoringMode, rows) ||
+    (lastRank !== undefined && usesApiRanks(scoringMode));
   const shared = apiRanks ? sharedRanks(placed) : new Set<number>();
   if (lastRank && sharing(rows, placed, lastRank.rank, lastRank) > 1)
     shared.add(lastRank.rank);
