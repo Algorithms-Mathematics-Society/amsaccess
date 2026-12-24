@@ -17,6 +17,7 @@ import { AccessLogo } from "@/components/AccessLogo";
 import { useEdgeMask } from "@/lib/client/useEdgeMask";
 import { useOrgRole } from "@/lib/client/useOrgRole";
 import { SessionExpiryNotice } from "./SessionExpiryNotice";
+import { SignOutButton } from "./SignOutButton";
 
 const NAV = [
   { href: "/org/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -144,15 +145,24 @@ export function OrgShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+
+        <div className="sticky bottom-0 space-y-1 border-t border-slate-200 bg-white p-3">
+          <SignOutButton
+            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-100 disabled:opacity-60 ${FOCUS}`}
+          />
+        </div>
       </aside>
 
       <header
         ref={headerRef}
         className="sticky top-0 z-30 border-b border-slate-200 bg-white lg:hidden"
       >
-        <div className="flex h-12 items-center px-4">
+        <div className="flex min-h-12 flex-wrap items-center px-4">
           <AccessLogo title="Access" className="h-[25px] w-auto text-black" />
-          <p className="ml-3 text-sm text-slate-500">Organization</p>
+          <p className="ml-3 mr-auto text-sm text-slate-500">Organization</p>
+          <SignOutButton
+            className={`-mr-3 flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-slate-600 transition hover:bg-slate-100 disabled:opacity-60 ${FOCUS}`}
+          />
         </div>
         <nav
           ref={mobileNavRef}

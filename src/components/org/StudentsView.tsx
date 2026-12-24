@@ -69,6 +69,33 @@ type Facets = {
   graduation_years: Facet[];
 };
 
+/** Each choice, and the list of the counts it is made from. */
+const FACETS = [
+  ["college", "colleges"],
+  ["branch", "branches"],
+  ["graduation_year", "graduation_years"],
+] as const;
+
+async function readFacets(filters: Filters, signal: AbortSignal): Promise<Facets> {
+  const read = (narrowing: Filters) =>
+    fetch(`/api/org/students/facets?${queryString(narrowing)}`, {
+      cache: "no-store",
+      signal,
+    }).then((res) => json<Facets>(res));
+  // The API counts under every filter, so a list that has a choice would hold
+  // only that choice. Counted without it, another one can be picked directly.
+  const chosen = FACETS.filter(([filter]) => filters[filter] !== "");
+  const [totals, ...others] = await Promise.all([
+    read(filters),
+    ...chosen.map(([filter]) => read({ ...filters, [filter]: "" }).catch(() => null)),
+  ]);
+  const facets = { ...totals };
+  chosen.forEach(([, list], index) => {
+    facets[list] = others[index]?.[list] ?? facets[list];
+  });
+  return facets;
+}
+
 function queryString(
   filters: Filters,
   extra: Record<string, string> = {},
@@ -133,13 +160,8 @@ export function StudentsView() {
               signal: controller.signal,
             },
           ).then((res) => json<Student[]>(res)),
-          fetch(`/api/org/students/facets?${queryString(active)}`, {
-            cache: "no-store",
-            signal: controller.signal,
-          })
-            .then((res) => json<Facets>(res))
-            // An API without the facets route yet must not blank the list.
-            .catch(() => null),
+          // An API without the facets route yet must not blank the list.
+          readFacets(active, controller.signal).catch(() => null),
         ]);
         if (controller.signal.aborted || request.current !== controller) return;
         if (rows.length === 0 && start > 0) {
@@ -737,8 +759,8 @@ export function StudentsView() {
 /**
  * One filter, with the count each choice would leave.
  *
- * Counted under the filters already applied, so a college that would return
- * nothing alongside the current branch is simply not in the list. A dropdown
+ * Counted under the other filters, so a college that would return nothing
+ * alongside the current branch is simply not in the list. A dropdown
  * that offers a dead end is worse than a shorter dropdown.
  */
 function FacetSelect({
