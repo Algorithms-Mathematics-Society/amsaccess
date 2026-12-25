@@ -51,6 +51,12 @@ export default async function UseCasePage({ params }: Props) {
         <section className={styles.hero} aria-labelledby="use-case-title">
           <h1 id="use-case-title">{page.title}</h1>
           <p>{page.answer}</p>
+          <div className={styles.heroActions}>
+            <Link className={styles.heroButton} href={page.action.href} data-count="plan">
+              {page.action.label}
+            </Link>
+          </div>
+          {page.proof && <p className={styles.proof}>{page.proof}</p>}
         </section>
 
         <section className={styles.lead}>
@@ -122,9 +128,9 @@ export default async function UseCasePage({ params }: Props) {
         <section className={styles.closing} aria-labelledby="use-case-contact-title">
           <div className={styles.container}>
             <h2 id="use-case-contact-title">Tell us about your round</h2>
-            <p>Send the date, the format and roughly how many candidates. A question is enough to start.</p>
+            <p>Send the date, the format and roughly how many candidates. A question is enough to start. We reply within 48 hours.</p>
             <div className={styles.actions}>
-              <Link className={styles.button} href="/contact">Plan a round with us</Link>
+              <Link className={styles.button} href={page.action.href} data-count="plan">{page.action.label}</Link>
               <Link href="/pricing">See how pricing works</Link>
             </div>
           </div>

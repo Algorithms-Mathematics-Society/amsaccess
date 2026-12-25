@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 const content: LegalContent = {
   kind: "privacy",
   status: "reviewed",
-  lastUpdated: "2026-12-24",
+  lastUpdated: "2026-12-25",
   title: "Privacy notice.",
   description:
     "Understand the information involved when you visit Access, contact the team, or take part in an assessment.",
@@ -126,6 +126,7 @@ const content: LegalContent = {
         "Signed-in web services use session cookies to maintain account access. The website and desktop interface also use local storage for preferences and, in the desktop app, account/session state and draft recovery.",
         "The desktop app also stores session events on the device for delivery to the assessment service. These records can contain presence-check images. A connection problem can leave events pending locally; they are not all held only in memory.",
         "The download recommendation reads browser-provided operating-system and processor information where available. The recommendation helper runs in your browser and does not store or send those detected hints to AMS. Download requests themselves still reach the service and identify the installer selected.",
+        "The public website counts page visits, clicks on its main buttons, and contact forms started and sent. These are totals for each day: no cookie is set for them, and neither your IP address nor anything that identifies you is stored with a count. The totals are kept with Upstash. If your browser sends a Do Not Track or Global Privacy Control signal, nothing is counted.",
         "You can manage cookies and local storage through your browser or device settings. Clearing them may sign you out or remove preferences and locally stored work.",
         "Signing out or uninstalling an app does not, by itself, delete assessment records held by the organizer or connected services.",
       ],

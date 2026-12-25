@@ -21,6 +21,7 @@ export const OPEN = {
   "POST auth/logout": "clears the cookie",
   "POST auth/signup": "makes an account",
   "POST contact": "public form",
+  "POST count": "adds one to a public total",
   "POST finals/interviews/admin/login": "is the sign-in",
   "POST finals/interviews/login": "is the sign-in",
   "POST firms/auth/login": "is the sign-in",

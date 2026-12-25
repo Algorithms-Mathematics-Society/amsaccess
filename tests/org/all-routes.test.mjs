@@ -190,7 +190,7 @@ async function cacheRules() {
 test("no answer about a person or a contest is kept, only statement images are", async () => {
   const rule = await cacheRules();
   const image = "org/problems/[uid]/versions/[versionUid]/assets/[sha256]";
-  const shown = ["contact", "health", "releases/download", "releases/latest", "waitlist"];
+  const shown = ["contact", "count", "health", "releases/download", "releases/latest", "waitlist"];
   const wrong = files
     .map(name)
     .filter((route) => !shown.includes(route) && route !== image)

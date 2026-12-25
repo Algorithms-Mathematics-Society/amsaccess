@@ -62,7 +62,7 @@ const immutableAssetHeaders = [
 const noIndex = [{ key: "X-Robots-Tag", value: "noindex" }];
 const privateRoutes = ["org", "admin", "amsadmin", "access-admin-only", "firms", "finals", "contest"];
 
-// Every API path but the public ones (contact, health, releases, waitlist).
+// Every API path but the public ones (contact, count, health, releases, waitlist).
 const privateAnswers = [
   ...["auth", "contest", "finals", "firms", "hidden-version"].map((area) => `/api/${area}/:path*`),
   "/api/org/((?!problems/[^/]+/versions/[^/]+/assets/).*)"

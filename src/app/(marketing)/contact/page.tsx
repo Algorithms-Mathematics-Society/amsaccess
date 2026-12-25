@@ -9,7 +9,7 @@ import { ContactForm } from "./ContactForm";
 import styles from "./Contact.module.css";
 
 export const metadata: Metadata = {
-  title: "Contact the Access team · Access by AMS",
+  title: "Plan a round with the Access team · Access by AMS",
   description:
     "Plan a coding contest, hiring test or programming exam with the Access team, get help with the app, or report a security or privacy concern.",
 };
@@ -20,25 +20,24 @@ export default function ContactPage() {
       <MarketingHeader />
       <main id="contact-content" tabIndex={-1} className={styles.page}>
         <div className={styles.container}>
-          <header className={styles.hero}>
-            <p className={styles.eyebrow}>Contact Access</p>
-            <h1>
-              Contact the{" "}<br />
-              <span>Access team.</span>
-            </h1>
-            <p>
-              Ask about running an assessment, get product help, or send a
-              security question.
-              <br className={styles.desktopBreak} /> Use the form below or email
-              us directly.
-            </p>
-            <a href="#candidate-help" className={styles.candidateJump}>
-              Invited to an assessment? Find candidate help
-              <ArrowDown size={14} aria-hidden="true" />
-            </a>
-          </header>
+          <ContactForm
+            intro={
+              <header className={styles.hero}>
+                <p className={styles.eyebrow}>Contact Access</p>
+                <h1>Plan a round</h1>
+                <p>
+                  Tell us what you want to run. You do not need a complete plan:
+                  a question is enough to start.
+                </p>
+                <a href="#candidate-help" className={styles.candidateJump}>
+                  Invited to an assessment? Find candidate help
+                  <ArrowDown size={14} aria-hidden="true" />
+                </a>
+              </header>
+            }
+          />
           <section className={styles.directContact} aria-labelledby="email-title">
-            <h2 id="email-title">Email the right team.</h2>
+            <h2 id="email-title">Prefer email?</h2>
             <div className={styles.emailRoutes}>
               <article>
                 <h3>General enquiries & product help</h3>
@@ -56,7 +55,6 @@ export default function ContactPage() {
               </article>
             </div>
           </section>
-          <ContactForm />
           <section
             className={styles.candidate}
             id="candidate-help"

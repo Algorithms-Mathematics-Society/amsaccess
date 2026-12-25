@@ -652,6 +652,20 @@
 }
 .fileSummary { font-size: 12px; margin-top: 16px !important; line-height: 1.8; }
 .recommendationActions { display: flex; flex-direction: column; gap: 12px; }
+.copyLink {
+  width: 100%;
+  font-family: inherit;
+  cursor: pointer;
+}
+.recommendationActions .copyNote {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+.recommendationActions .copyNote:empty {
+  display: none;
+}
 .otherVersions {
   display: inline-flex;
   align-items: center;

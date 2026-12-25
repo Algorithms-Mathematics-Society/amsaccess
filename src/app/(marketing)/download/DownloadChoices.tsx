@@ -2,7 +2,7 @@
 
 import { DownloadIntegrity } from "./DownloadIntegrity";
 import { useEffect, useState } from "react";
-import { ArrowDownToLine, ArrowRight } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, Check, Copy } from "lucide-react";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import {
   readDownloadDevice,
@@ -11,6 +11,7 @@ import {
   type DeviceArchitecture,
 } from "@/lib/download-platform";
 import { recommendDownload, type LinuxFamily } from "@/lib/download-recommendation";
+import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import type { DownloadOption } from "./download-options";
 import styles from "./download.module.css";
 
@@ -72,11 +73,13 @@ export function DownloadChoices({ options }: { options: DownloadOption[] }) {
             )}
           </div>
           <div className={styles.recommendationActions}>
+            {!checking && recommendation.kind === "mobile" && <CopyLink />}
             {ready && recommendedFile && (
               <a
                 href={recommendedFile.href}
                 className={styles.downloadButton}
                 data-recommended-download
+                data-count="download"
                 aria-label={recommendedButtonLabel + ", " + recommendedFile.detail}
               >
                 {recommendedButtonLabel}
@@ -180,7 +183,7 @@ export function DownloadChoices({ options }: { options: DownloadOption[] }) {
                 {option.files.map((file) => (
                   <div className={styles.file} key={file.href} data-recommended={recommendedFile?.href === file.href}>
                     {recommendedFile?.href === file.href && <span className={styles.fileBadge}>Recommended</span>}
-                    <a href={file.href} className={styles.downloadButton}
+                    <a href={file.href} className={styles.downloadButton} data-count="download"
                       aria-label={"Download " + file.label.replace("Download ", "") + ", " + file.detail}>
                       {file.label}<ArrowDownToLine size={16} aria-hidden="true" />
                     </a>
@@ -192,7 +195,7 @@ export function DownloadChoices({ options }: { options: DownloadOption[] }) {
                   <div className={styles.alternatives}>
                     {option.alternatives.map((file) => (
                       <div key={file.href} className={styles.alternativeFile}>
-                      <a href={file.href} data-recommended={recommendedFile?.href === file.href}
+                      <a href={file.href} data-count="download" data-recommended={recommendedFile?.href === file.href}
                         aria-label={"Download " + file.label + " " + file.detail}>
                         <span>
                           {file.label}
@@ -213,6 +216,39 @@ export function DownloadChoices({ options }: { options: DownloadOption[] }) {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** A phone cannot run the app: the useful step is to take the link elsewhere. */
+function CopyLink() {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  return (
+    <div>
+      <button
+        type="button"
+        className={`${styles.downloadButton} ${styles.copyLink}`}
+        onClick={() =>
+          navigator.clipboard.writeText(ACCESS_DOWNLOAD_URL).then(
+            () => setState("copied"),
+            () => setState("failed"),
+          )
+        }
+      >
+        {state === "copied" ? "Link copied" : "Copy link"}
+        {state === "copied" ? (
+          <Check size={16} aria-hidden="true" />
+        ) : (
+          <Copy size={16} aria-hidden="true" />
+        )}
+      </button>
+      <p className={styles.copyNote} role="status">
+        {state === "copied"
+          ? "Send it to yourself and open it on your computer."
+          : state === "failed"
+            ? `Copy it by hand: ${ACCESS_DOWNLOAD_URL.replace("https://", "")}`
+            : ""}
+      </p>
     </div>
   );
 }

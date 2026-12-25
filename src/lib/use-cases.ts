@@ -1,6 +1,7 @@
 // Public pages for the people who run rounds. Every claim here must be true of
 // the published app; see the limits in /docs/what-access-checks-and-records.
 import type { ProductMediaKey } from "../app/(marketing)/product/product-media";
+import { ASCENT_PROOF } from "./proof.ts";
 
 type Item = { title: string; body: string };
 export type UseCase = {
@@ -20,11 +21,16 @@ export type UseCase = {
   limits: Item[];
   questions: Item[];
   guide: { href: string; label: string };
+  /** The main button: its words, and the choice it makes on the contact form. */
+  action: { label: string; href: string };
+  proof?: string;
 };
 
 export const useCases: UseCase[] = [
   {
     slug: "coding-contests",
+    action: { label: "Plan a contest", href: "/contact?for=contest" },
+    proof: ASCENT_PROOF,
     name: "Coding contests",
     metaTitle: "Run a secure coding contest · Access by AMS",
     metaDescription:
@@ -63,6 +69,7 @@ export const useCases: UseCase[] = [
   },
   {
     slug: "technical-hiring",
+    action: { label: "Plan a hiring round", href: "/contact?for=hiring" },
     name: "Technical hiring",
     metaTitle: "Secure coding tests for technical hiring · Access by AMS",
     metaDescription:
@@ -101,6 +108,7 @@ export const useCases: UseCase[] = [
   },
   {
     slug: "programming-exams",
+    action: { label: "Plan an exam", href: "/contact?for=exam" },
     name: "Programming exams",
     metaTitle: "Secure programming exams for universities · Access by AMS",
     metaDescription:
@@ -139,6 +147,7 @@ export const useCases: UseCase[] = [
   },
   {
     slug: "proctored-coding-tests",
+    action: { label: "Plan an online assessment", href: "/contact" },
     name: "AI proctoring",
     metaTitle: "Proctored coding tests with AI checks · Access by AMS",
     metaDescription:
@@ -177,6 +186,7 @@ export const useCases: UseCase[] = [
   },
   {
     slug: "lockdown-browser",
+    action: { label: "Plan an online assessment", href: "/contact" },
     name: "Lockdown browser alternative",
     metaTitle: "Lockdown browser for programming exams · Access by AMS",
     metaDescription:

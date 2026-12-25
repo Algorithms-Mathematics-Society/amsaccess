@@ -87,7 +87,7 @@
 .section { padding-top: 76px; }
 .sectionHeading { margin-bottom: 36px; }
 .sectionHeading h2 { margin-top: 20px; }
-.sectionHeading > p:last-child:not(.eyebrow) {
+.sectionHeading > p:not(.eyebrow) {
   margin-top: 20px;
   max-width: 540px;
   color: var(--color-text-secondary);
@@ -156,6 +156,22 @@
 }
 .direction > p:last-child { max-width: 700px; margin-top: 24px; }
 .connect { padding-top: 76px; }
+.page .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 28px;
+  padding: 12px 22px;
+  border-radius: var(--radius-element);
+  background: var(--color-background-inverted);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+.page .button:hover { background: var(--color-text-accent); }
 .contacts {
   display: grid;
   grid-template-columns: 1fr 1fr;

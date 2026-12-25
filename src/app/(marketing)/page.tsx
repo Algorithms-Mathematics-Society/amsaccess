@@ -9,6 +9,7 @@ import { ProductShot } from "@/components/ProductShot";
 import { ScreenTabs, type ScreenTab } from "@/components/ScreenTabs";
 import { MONITORING_GUIDE_PATH } from "@/lib/assessment-information";
 import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
+import { ASCENT_PROOF } from "@/lib/proof";
 import { application, questions, StructuredData, website } from "@/lib/structured-data";
 import { productMedia, type ProductMediaKey } from "./product/product-media";
 import styles from "./page.module.css";
@@ -323,13 +324,17 @@ export default function HomePage() {
             and reviews every submission.
           </p>
           <div className={styles.heroActions}>
-            <Link href="/contact" className={styles.primaryButton}>
-              Plan a round with us
+            <Link href="/contact" className={styles.primaryButton} data-count="plan">
+              Plan a round
             </Link>
             <a href="#formats" className={styles.secondaryButton}>
               See the formats
             </a>
           </div>
+          <p className={styles.reassurance}>
+            You do not need a complete plan. A question is enough to start.
+          </p>
+          <p className={styles.proof}>{ASCENT_PROOF}</p>
           <p className={styles.returning}>
             Already invited?{" "}
             <a href={ACCESS_DOWNLOAD_URL}>Download the candidate app</a>
@@ -345,8 +350,8 @@ export default function HomePage() {
             />
           </div>
           <p className={styles.exampleNote}>
-            The screens below show Access 6.0 with example data. Select any
-            screen to enlarge it.
+            The screens below show Access with example data. Select any screen to
+            enlarge it.
           </p>
         </section>
 
@@ -585,11 +590,11 @@ export default function HomePage() {
           <div>
             <h2 id="closing-title">Tell us about your round</h2>
             <p>
-              Send the date, the format and roughly how many candidates. A
-              question is enough to start; you do not need a complete plan.
+              Send the date, the format and roughly how many candidates. We reply
+              within 48 hours.
             </p>
-            <Link href="/contact" className={styles.primaryButton}>
-              Plan a round with us
+            <Link href="/contact" className={styles.primaryButton} data-count="plan">
+              Plan a round
             </Link>
           </div>
         </section>
