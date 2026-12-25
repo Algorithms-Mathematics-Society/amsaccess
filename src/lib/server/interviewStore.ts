@@ -1,8 +1,9 @@
 import { Redis } from "@upstash/redis";
 import { INTERVIEW_SLOTS, LANES, type InterviewSlot, type Lane } from "./interviewSlots.ts";
+import { sharedStore } from "./upstash.ts";
 
 // Redis when Upstash env is set. Otherwise an in-memory Map: per-instance
-// only, so real deployments must set UPSTASH_REDIS_REST_URL/TOKEN. Hung off
+// only, so real deployments must set it (upstash.ts). Hung off
 // globalThis (like rateLimit.ts) so it survives dev module reloads and isn't
 // re-created per module instance.
 declare global {
@@ -13,16 +14,9 @@ const memory = (globalThis.__amsFinalsStore ??= new Map<string, string>());
 
 let redis: Redis | null = null;
 function client(): Redis | null {
-  // Upstash prints these as UPSTASH_REDIS_REST_URL/TOKEN, but the console
-  // also offers them without the REST, and a name that silently does not
-  // match leaves the store on its in-memory fallback: every write is lost
-  // on the next request, which reads as "nothing was ever saved".
-  const url =
-    process.env.UPSTASH_REDIS_REST_URL ?? process.env.UPSTASH_REDIS_URL;
-  const token =
-    process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.UPSTASH_REDIS_TOKEN;
-  if (!url || !token) return null;
-  return (redis ??= new Redis({ url, token }));
+  const store = sharedStore();
+  if (!store) return null;
+  return (redis ??= new Redis(store));
 }
 
 async function get(key: string): Promise<string | null> {

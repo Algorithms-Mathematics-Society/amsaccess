@@ -1,6 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { getClientIp } from "@/lib/server/request";
+import { sharedStore } from "@/lib/server/upstash";
 
 export type RateLimitPolicy = {
   limit: number;
@@ -42,8 +43,8 @@ export type RateLimitResult = {
 // In-memory store — per-instance fallback when Upstash is not configured.
 // NOTE: On serverless/multi-instance deployments each instance has its own
 // counter, so the effective limit is limit × number_of_instances. This is
-// a known limitation. Set UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN
-// to enable the Redis-backed distributed limiter below.
+// a known limitation. The settings in upstash.ts turn on the Redis-backed
+// distributed limiter below.
 // ---------------------------------------------------------------------------
 declare global {
   // eslint-disable-next-line no-var
@@ -108,12 +109,11 @@ function getUpstashLimiter(
   policyName: keyof typeof rateLimitPolicies,
   policy: RateLimitPolicy,
 ): Ratelimit | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
+  const store = sharedStore();
+  if (!store) return null;
 
   if (!upstashRedis) {
-    upstashRedis = new Redis({ url, token, retry: { retries: 1, backoff: () => 50 } });
+    upstashRedis = new Redis({ ...store, retry: { retries: 1, backoff: () => 50 } });
   }
 
   if (!upstashLimiters.has(policyName)) {
@@ -161,9 +161,10 @@ export async function checkRequestRateLimitAsync(
   const ip = getClientIp(request);
   const key = buildKey(policyName, ip, parts, uid);
 
-  const upstash = getUpstashLimiter(policyName, policy);
-  if (upstash) {
+  if (sharedStore()) {
     try {
+      // Made in here: an address the library does not take is a store that fails.
+      const upstash = getUpstashLimiter(policyName, policy)!;
       const { success, reset, remaining, reason } = await upstash.limit(key);
       // The library lets everything through when the store does not answer.
       if (reason === "timeout") throw new Error("no answer in time");

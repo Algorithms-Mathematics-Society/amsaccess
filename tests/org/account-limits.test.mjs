@@ -160,3 +160,28 @@ for (const [what, answer] of [
     );
     assert.equal(statuses.filter((s) => s === 429).length, 3);
   });
+
+// The console of the store offers its two settings under either pair of names.
+for (const names of [
+  ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
+  ["UPSTASH_REDIS_URL", "UPSTASH_REDIS_TOKEN"],
+])
+  test(`tries are counted in the shared store set as ${names[0]}`, async (t) => {
+    const { post } = site({ [names[0]]: "https://store.invalid", [names[1]]: "made-up" });
+    const asked = [];
+    t.mock.method(globalThis, "fetch", (address) => {
+      asked.push(new URL(address).host);
+      return Promise.reject(new TypeError("fetch failed"));
+    });
+    t.mock.method(console, "error", () => {});
+    await post("auth/login", { email: "somebody@example.test", password: "wrong-password" });
+    assert(asked.includes("store.invalid"), "the store was never asked");
+  });
+
+test("an address the store library does not take shuts nobody out", async (t) => {
+  const { post } = site({ UPSTASH_REDIS_URL: "redis://store.invalid", UPSTASH_REDIS_TOKEN: "made-up" });
+  t.mock.method(console, "error", () => {});
+  t.mock.method(console, "warn", () => {});
+  const one = { email: "somebody@example.test", password: "wrong-password" };
+  assert.equal((await post("auth/login", one)).status, 401);
+});
