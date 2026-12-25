@@ -158,7 +158,7 @@ test("the organizer sign-in page is told which page to come back to", async () =
   }
 });
 
-test("the firm portal and organization login remain accessible and uncached", async () => {
+test("the closed firm pages and the organization login are never cached", async () => {
   for (const path of [
     "/firms",
     "/firms/assessments",

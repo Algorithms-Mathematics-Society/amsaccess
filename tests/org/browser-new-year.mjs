@@ -6,7 +6,7 @@ const { chromium } = await import(
   process.env.PLAYWRIGHT_MODULE || "playwright"
 );
 const base = process.env.ORG_TEST_URL || "http://localhost:3124";
-const PAGES = ["/", "/product", "/pricing", "/docs", "/changelog", "/contact", "/about", "/org/login", "/org/signup", "/firms"];
+const PAGES = ["/", "/product", "/pricing", "/docs", "/changelog", "/contact", "/about", "/org/login", "/org/signup"];
 
 const browser = await chromium.launch({
   headless: true,
