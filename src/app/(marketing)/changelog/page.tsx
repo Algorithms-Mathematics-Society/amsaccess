@@ -15,7 +15,12 @@ export const metadata: Metadata = {
 
 // Reviewed against the desktop repository's CHANGELOG.md for that exact version.
 const highlights: Record<string, string[]> = {
-  "v6.2.0": [
+  "v6.2.1": [
+    "When the camera or the face check fails, setup says so once, at the top, with the reason and what to do next.",
+    "The last step of setup lists what is ready and what is left. “Must fix” stands only where there is something to fix.",
+    "Home says “Must fix” for a check that setup would refuse and “Warning” for the rest.",
+    "“Resume” is the main button on Home when you can go back into a contest.",
+    "An exam password that is pasted as a whole, or filled in by a password manager, is kept as it is.",
     "A Run that passes no longer says “Accepted”. It says that the samples or your own tests passed, and that a run is not a submission.",
     "The Submit button says what happened. “Submit again” means that nobody knows yet whether your code arrived; pressing it again does not count twice.",
     "“Submitted” means that your code arrived, and stays until you change the code. “Submit Failed” is only shown when the submission failed.",
