@@ -47,6 +47,13 @@ export function cognitoConfigured(): boolean {
   return Boolean(USER_POOL_ID && CLIENT_ID);
 }
 
+/** Asked first by everything that sends: without settings the SDK would still
+ *  call the real service, with an empty client id. */
+function requireCognito(what: "Sign-in" | "Sign-up"): void {
+  if (!cognitoConfigured())
+    throw new AuthError(`${what} is not configured.`, "NOT_CONFIGURED", 503);
+}
+
 let client: CognitoIdentityProviderClient | null = null;
 function idp(): CognitoIdentityProviderClient {
   client ??= new CognitoIdentityProviderClient({ region: REGION });
@@ -122,9 +129,7 @@ function friendly(err: unknown): AuthError {
 }
 
 export async function signIn(email: string, password: string): Promise<Claims> {
-  if (!cognitoConfigured()) {
-    throw new AuthError("Sign-in is not configured.", "NOT_CONFIGURED", 503);
-  }
+  requireCognito("Sign-in");
 
   let idToken: string | undefined;
   try {
@@ -159,9 +164,7 @@ export async function signUp(
   password: string,
   displayName: string,
 ): Promise<{ confirmed: boolean }> {
-  if (!cognitoConfigured()) {
-    throw new AuthError("Sign-up is not configured.", "NOT_CONFIGURED", 503);
-  }
+  requireCognito("Sign-up");
   try {
     const res = await idp().send(
       new SignUpCommand({
@@ -181,6 +184,7 @@ export async function signUp(
 }
 
 export async function confirmSignUp(email: string, code: string): Promise<void> {
+  requireCognito("Sign-up");
   try {
     await idp().send(
       new ConfirmSignUpCommand({ ClientId: CLIENT_ID, Username: email, ConfirmationCode: code }),
@@ -191,6 +195,7 @@ export async function confirmSignUp(email: string, code: string): Promise<void> 
 }
 
 export async function resendCode(email: string): Promise<void> {
+  requireCognito("Sign-up");
   try {
     await idp().send(new ResendConfirmationCodeCommand({ ClientId: CLIENT_ID, Username: email }));
   } catch (err) {

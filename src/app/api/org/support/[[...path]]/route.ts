@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { proxyToAmsApi } from "@/lib/server/amsApi";
+import { readJsonObject } from "@/lib/server/body";
 import { requireSubject } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
@@ -31,20 +32,12 @@ async function handle(request: Request, ctx: Context) {
   }
   let body: Record<string, unknown> | null = null;
   if (request.method !== "GET") {
-    try {
-      const parsed: unknown = await request.json();
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-        return NextResponse.json(
-          { error: "Invalid request body." },
-          { status: 400 },
-        );
-      body = parsed as Record<string, unknown>;
-    } catch {
+    body = await readJsonObject(request);
+    if (!body)
       return NextResponse.json(
         { error: "Invalid request body." },
         { status: 400 },
       );
-    }
   }
   const response = await proxyToAmsApi(
     request.method,

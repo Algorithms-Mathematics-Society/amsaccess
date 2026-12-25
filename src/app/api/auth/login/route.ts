@@ -1,21 +1,22 @@
 import { NextResponse } from "next/server";
+import { limitAccountForm } from "@/lib/server/accountLimit";
+import { readJsonObject, text } from "@/lib/server/body";
 import { signIn, AuthError } from "@/lib/server/cognito";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
 import { mintSessionValue, sessionCookieOptions, SESSION_COOKIE } from "@/lib/server/session";
 
 export async function POST(request: Request) {
-  let body: { email?: string; password?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-  }
+  const body = await readJsonObject(request);
+  if (!body) return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
 
-  const email = (body.email ?? "").trim().toLowerCase();
-  const password = body.password ?? "";
+  const email = text(body.email).trim().toLowerCase();
+  const password = text(body.password);
   if (!email || !password) {
     return NextResponse.json({ error: "Enter your email and password." }, { status: 400 });
   }
+
+  const limited = await limitAccountForm(request, "sign-in", email);
+  if (limited) return limited;
 
   let claims;
   try {

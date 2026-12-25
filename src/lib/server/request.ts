@@ -1,16 +1,12 @@
-import type { NextRequest } from "next/server";
-
-export function getClientIp(request: NextRequest) {
-  const trustedIp = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-real-ip") ?? request.ip;
-  if (trustedIp) return trustedIp;
-
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) return forwardedFor.split(",")[0]?.trim() || "unknown";
-
-  return (
-    request.ip ??
-    "unknown"
-  );
+/**
+ * The address a request came from, as the hosting platform saw it.
+ *
+ * Vercel writes `x-real-ip` itself, over anything the visitor sends. Every
+ * other address header can be made up, so none of them is read: a limit that
+ * trusts one gives a new allowance for every value somebody invents.
+ */
+export function getClientIp(request: Pick<Request, "headers">) {
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
 export function normalizeEmail(value: string) {

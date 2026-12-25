@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   ABOUT_CHECKS,
@@ -9,12 +10,17 @@ import {
   TOPICS,
 } from "./invigilation-words.ts";
 
+const contract = JSON.parse(
+  readFileSync(new URL("../../tests/app-contract/event-contract.json", import.meta.url), "utf8"),
+);
+
 /**
  * Every kind an exam app can send: the page, the native part on Windows,
- * macOS and Linux, versions 5 and 6, and the event contract. A new kind in
- * the app belongs here first; the tests below then ask for its words.
+ * macOS and Linux, versions 5 and 6. The kinds of the event contract come from
+ * the copy of the app's own file. An older kind, or one the app sends beside
+ * its contract, belongs here first; the tests below then ask for its words.
  */
-const SENT = `
+const BESIDE_THE_CONTRACT = `
   face_missing multiple_faces object_suspected presence_ok
   presence_skipped_camera_off presence_unavailable presence_monitor_unavailable
   object_monitor_unavailable media_initial_state media_toggle
@@ -41,13 +47,11 @@ const SENT = `
   face_verification_fallback face_detection_fallback face_capture_saved
   face_capture_rejected screen_share_detected screen_recorder_running
   screen_capture_capable_app_running
-  program_open program_in_front unknown_window_over_exam
-  window_hidden_from_capture program_with_false_name other_account_signed_in
-  check_unavailable check_coverage exam_app_started connection_gap
   face_not_visible
 `
   .trim()
   .split(/\s+/);
+const SENT = [...contract.kinds, ...BESIDE_THE_CONTRACT];
 
 test("every kind the app can send has words", () => {
   const without = SENT.filter(
@@ -58,6 +62,7 @@ test("every kind the app can send has words", () => {
     (kind) => !SENT.includes(kind),
   );
   assert.deepEqual(unlisted, [], "add the kind to the list above as well");
+  assert.equal(new Set(SENT).size, SENT.length, "a kind is in the contract or beside it");
 });
 
 test("no topic is left without its sentences, and none accuses", () => {
@@ -74,10 +79,11 @@ test("no topic is left without its sentences, and none accuses", () => {
     const level =
       typeof topic.level === "function" ? topic.level(facts) : topic.level;
     assert(title.length > 5, name);
-    assert(topic.honest && topic.todo, name);
+    const todo = typeof topic.todo === "function" ? topic.todo(facts) : topic.todo;
+    assert(topic.honest && todo, name);
     if (level === "first" || level === "look") assert(topic.unknown, name);
     if (level === "blind") assert(topic.reason && topic.check, name);
-    const words = [title, topic.unknown, topic.honest, topic.todo].join(" ");
+    const words = [title, topic.unknown, topic.honest, todo].join(" ");
     assert.doesNotMatch(
       words,
       /violation|suspicio|cheat|guilt|risk|offen[cs]e|_|[\u2013\u2014]/i,

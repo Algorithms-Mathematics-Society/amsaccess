@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { errorMessage } from "@/lib/server/amsApi";
+import { readJsonObject, text } from "@/lib/server/body";
+import { callForContests } from "@/lib/server/contestAccess";
 import { requireSubject } from "@/lib/server/session";
 
 export async function POST(request: Request) {
@@ -8,19 +10,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sign in to join a contest." }, { status: 401 });
   }
 
-  let body: { code?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-  }
+  const body = await readJsonObject(request);
+  if (!body) return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
 
-  const code = (body.code ?? "").trim();
+  const code = text(body.code).trim();
   if (!code) {
     return NextResponse.json({ error: "Enter a contest code." }, { status: 400 });
   }
 
-  const res = await callAmsApi("POST", "/contests/join", { code }, subject);
+  const res = await callForContests("POST", "/contests/join", { code }, subject);
   if (!res.ok) {
     return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { errorMessage } from "@/lib/server/amsApi";
+import { readSubmission } from "@/lib/server/contestAccess";
 import { requireSubject } from "@/lib/server/session";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ uid: string }> }) {
@@ -7,7 +8,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ uid: string }>
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
   const { uid } = await ctx.params;
-  const res = await callAmsApi("GET", `/submissions/${encodeURIComponent(uid)}`, null, subject);
+  const res = await readSubmission(uid, subject);
   if (!res.ok) {
     return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   }

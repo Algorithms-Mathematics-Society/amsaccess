@@ -1,4 +1,5 @@
-import { cleanName, readDetail } from "./invigilation-tail.ts";
+import { HIDDEN_TOOLS } from "./invigilation-hidden-tools.ts";
+import { cleanName, readDetail, type TailField } from "./invigilation-tail.ts";
 
 /**
  * The one place that turns what the exam app records into plain words.
@@ -76,7 +77,9 @@ export type Facts = {
   seconds: number | null;
   times: number;
   /** Fields of the first event, from newer apps only. */
-  field: (key: string) => string;
+  field: (key: TailField) => string;
+  /** The app knows the program by nothing but its name, and says so. */
+  nameOnly?: boolean;
   /** From an API that reports it; empty otherwise. */
   severity: string;
 };
@@ -87,7 +90,7 @@ type Topic = {
   /** "We do not know ..." */
   unknown: string;
   honest: string;
-  todo: string;
+  todo: string | ((f: Facts) => string);
   check?: CheckName;
   /** For a check that could not look: the end of "could not look: ...". */
   reason?: string;
@@ -110,7 +113,20 @@ type Topic = {
 
 const HEAVY = new Set(["ai_tool", "remote", "recorder"]);
 const heavy = (f: Facts) => HEAVY.has(f.field("category"));
-const hiddenTool = (f: Facts) => f.field("made_to_hide") === "yes";
+/** Apps up to 6.1.1 send only the key of such a tool, later ones say it. */
+const hiddenTool = (f: Facts) =>
+  f.field("made_to_hide") === "yes" || Object.hasOwn(HIDDEN_TOOLS, f.field("key"));
+
+/**
+ * What staff should know about a tool that is made to stay hidden, or "".
+ * That it ran is a fact; that somebody used it is not.
+ */
+export const hiddenToolNote = (f: Facts) =>
+  !hiddenTool(f)
+    ? ""
+    : f.nameOnly
+      ? "A tool of this name is made to stay unseen in interviews and exams. Only the name matches, so it may be another program."
+      : "This tool is made to stay unseen in interviews and exams. That it ran does not prove that it was used.";
 const longOrOften = (f: Facts, seconds: number) =>
   f.seconds === null || f.seconds > seconds || f.times >= 3;
 
@@ -158,7 +174,10 @@ export const TOPICS = {
     level: (f) => (hiddenTool(f) ? "look" : "note"),
     unknown: "whether it was used",
     honest: "Many programs start with the computer, or were left open from before.",
-    todo: "Nothing on its own.",
+    todo: (f) =>
+      hiddenTool(f)
+        ? "Ask the candidate what it is for. Compare the photos and the submissions of this time."
+        : "Nothing on its own.",
     check: "programs",
     paired: true,
     join: 60,

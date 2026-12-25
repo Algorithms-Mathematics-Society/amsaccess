@@ -16,7 +16,8 @@ function load(path, env, jar = new Map()) {
     require(name) {
       if (name === "crypto") return nodeRequire("node:crypto");
       if (name === "next/server") return nodeRequire("next/server");
-      if (name === "@/lib/server/env") return load("lib/server/env.ts", env);
+      if (name === "@/lib/server/env" || name === "@/lib/server/consoleToken")
+        return load(`${name.slice(2)}.ts`, env);
       if (name === "next/headers")
         return {
           cookies: async () => ({
@@ -35,15 +36,16 @@ function load(path, env, jar = new Map()) {
   );
   return context.exports;
 }
-const token = (user, key) => {
+const tokenFor = (purpose) => (user, key) => {
   const payload = Buffer.from(JSON.stringify({ user, exp: Date.now() + 3_600_000 })).toString("base64url");
-  return `${payload}.${createHmac("sha256", key).update(payload).digest("base64url")}`;
+  return `${payload}.${createHmac("sha256", key).update(`${purpose}.v1.${payload}`).digest("base64url")}`;
 };
 const BLANK = ["", " ", "\t\n"];
 
 const PORTALS = [
   {
     name: "finals desk",
+    purpose: "finals-desk",
     path: "lib/server/finalsDesk.ts",
     cookie: "ams_finals_desk",
     login: { FINALS_DESK_USER: "door", FINALS_DESK_PASSWORD: "fixture-pass" },
@@ -55,6 +57,7 @@ const PORTALS = [
   },
   {
     name: "interview admin",
+    purpose: "ams-admin",
     path: "lib/server/amsAdmin.ts",
     cookie: "ams_admin_session",
     login: { AMSADMIN_USER: "admin", AMSADMIN_PASSWORD: "fixture-pass" },
@@ -67,6 +70,7 @@ const PORTALS = [
 ];
 
 for (const portal of PORTALS) {
+  const token = tokenFor(portal.purpose);
   const accepts = (env, value) =>
     load(portal.path, env, new Map([[portal.cookie, value]]))[portal.check]();
 
@@ -110,6 +114,7 @@ for (const portal of PORTALS) {
 
 test("the page gate and the API read the interview admin cookie with the same key", async () => {
   const { NextRequest } = nodeRequire("next/server");
+  const token = tokenFor("ams-admin");
   const login = { AMSADMIN_USER: "admin", AMSADMIN_PASSWORD: "fixture-pass" };
   const opens = async (env, value) => {
     const response = await load("middleware.ts", env).middleware(

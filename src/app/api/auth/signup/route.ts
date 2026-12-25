@@ -1,16 +1,14 @@
 import { NextResponse } from "next/server";
+import { limitAccountForm } from "@/lib/server/accountLimit";
+import { readJsonObject, text } from "@/lib/server/body";
 import { signUp, AuthError } from "@/lib/server/cognito";
 
 export async function POST(request: Request) {
-  let body: { email?: string; password?: string; display_name?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-  }
+  const body = await readJsonObject(request);
+  if (!body) return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
 
-  const email = (body.email ?? "").trim().toLowerCase();
-  const password = body.password ?? "";
+  const email = text(body.email).trim().toLowerCase();
+  const password = text(body.password);
   if (!email.includes("@")) {
     return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
   }
@@ -23,8 +21,11 @@ export async function POST(request: Request) {
     );
   }
 
+  const limited = await limitAccountForm(request, "sign-up", email);
+  if (limited) return limited;
+
   try {
-    const { confirmed } = await signUp(email, password, (body.display_name ?? "").trim());
+    const { confirmed } = await signUp(email, password, text(body.display_name).trim());
     return NextResponse.json({ confirmed, email }, { status: 201 });
   } catch (err) {
     if (err instanceof AuthError) {

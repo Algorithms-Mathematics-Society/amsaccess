@@ -9,23 +9,11 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
-import ts from "typescript";
-
-const compile = (source) =>
-  ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-
-const context = { exports: {}, module: { exports: {} }, URL, console };
-context.module.exports = context.exports;
-vm.createContext(context);
-vm.runInContext(
-  compile(readFileSync(new URL("../../src/lib/problemStatement.ts", import.meta.url), "utf8")),
-  context,
-);
-const { splitProblemDescription, getAvailableProblemTabs, renderStatementHtml } = context.exports;
+import {
+  getAvailableProblemTabs,
+  renderStatementHtml,
+  splitProblemDescription,
+} from "../../src/lib/problemStatement.ts";
 
 test("headings route text into the proctor's three sections", () => {
   const md = [
@@ -68,9 +56,7 @@ test("a statement with no headings is never empty", () => {
 });
 
 test("tabs appear only for sections that have content", () => {
-  // The module runs in a vm context, so arrays it returns carry that realm's
-  // Array prototype and compare unequal to a host array. Copy before asserting.
-  const tabs = (sections) => Array.from(getAvailableProblemTabs(sections));
+  const tabs = getAvailableProblemTabs;
   assert.deepEqual(tabs({ statement: "body", examples: "", constraints: "" }), ["statement"]);
   assert.deepEqual(tabs({ statement: "body", examples: "x", constraints: "" }), [
     "statement",

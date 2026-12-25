@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { readJsonObject, text } from "@/lib/server/body";
+import { readContest } from "@/lib/server/contestAccess";
 import { freezeProblem, penaltyProblem } from "@/lib/client/contestSettings.ts";
 import { requireSubject } from "@/lib/server/session";
 
@@ -8,7 +10,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ uid: strin
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
   const { uid } = await ctx.params;
-  const res = await callAmsApi("GET", `/contests/${encodeURIComponent(uid)}`, null, subject);
+  const res = await readContest(uid, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });
   return NextResponse.json(res.data);
 }
@@ -22,24 +24,12 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ uid: stri
 
   // Forwarded as-is: the API owns which fields a reschedule may carry, and
   // listing them twice is how one of them quietly stops being sent.
-  let body: {
-    starts_at?: string;
-    ends_at?: string;
-    freeze_minutes_before_end?: number;
-    judge_instances?: number;
-    expected_candidates?: number;
-    scoring_mode?: "ams" | "icpc" | "ioi";
-    penalty_minutes?: number;
-    /** An empty list resets to the platform default set. */
-    languages?: string[];
-  };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-  }
+  const body = await readJsonObject(request);
+  if (!body) return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
 
-  if (body.starts_at && body.ends_at && new Date(body.ends_at) <= new Date(body.starts_at)) {
+  const startsAt = text(body.starts_at);
+  const endsAt = text(body.ends_at);
+  if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) {
     return NextResponse.json({ error: "The contest must end after it starts." }, { status: 400 });
   }
 

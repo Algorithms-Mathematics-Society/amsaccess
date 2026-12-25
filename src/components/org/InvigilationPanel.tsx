@@ -1,11 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOrgNotifications } from "@/lib/client/useOrgNotifications";
 import type { SessionRow } from "@/lib/client/orgNotifications";
 import { useOrgDesktopLayout } from "@/lib/client/useOrgDesktopLayout";
 import { reportOrgResponse, startOrgPolling } from "@/lib/client/orgPolling";
 import { useOrgReadTask } from "@/lib/client/useOrgReadTask";
+import { readWholeList, totalCount } from "@/lib/client/wholeList";
+import {
+  ROWS_AT_ONCE,
+  UNREAD_GATE,
+  WAIVERS_AT_ONCE,
+  type EntryGate,
+  type GateList,
+} from "@/lib/client/entryGate";
 import { entriesLabel, idleLabel } from "@/lib/client/personPanel";
 import { minutesLate } from "@/lib/invigilation-timeline";
 import { gateCheckLabel } from "@/lib/invigilation-words";
@@ -15,7 +23,7 @@ import {
   usePagedRows,
 } from "@/components/org/RowPager";
 import { ParticipantModal } from "@/components/org/ParticipantModal";
-import { IssuesInbox } from "@/components/org/IssuesInbox";
+import { GateDoubts, IssuesInbox } from "@/components/org/IssuesInbox";
 import {
   failedDetail,
   remoteNow,
@@ -59,6 +67,11 @@ const FILTERS = {
 } as const;
 type Filter = keyof typeof FILTERS;
 const FILTER_KEYS = Object.keys(FILTERS) as Filter[];
+
+const WHAT: Record<keyof EntryGate, string> = {
+  readiness: "device reports",
+  overrides: "waivers",
+};
 
 const device = (row: ReadinessRow) =>
   [row.os_name, row.app_version && `app ${row.app_version}`]
@@ -333,8 +346,10 @@ export function InvigilationPanel({
   // Opened over the contest instead of navigating away: /org/participants
   // belongs to the Students section, so Back from there abandons the contest.
   const [openParticipant, setOpenParticipant] = useState<string | null>(null);
-  const [readiness, setReadiness] = useState<ReadinessRow[]>([]);
-  const [overrides, setOverrides] = useState<Override[]>([]);
+  const [gate, setGate] = useState(UNREAD_GATE);
+  const readiness = gate.readiness.rows;
+  const overrides = gate.overrides.rows;
+  const pagedReports = usePagedRows(readiness);
   // Resolved from the live list rather than copied on click, so an open
   // dialog picks up the exit photo the moment that candidate finishes
   // instead of showing the roster as it was ten seconds ago.
@@ -378,50 +393,60 @@ export function InvigilationPanel({
     sessions.length > 0 &&
     sessions.every((row) => row.open_now === undefined);
 
+  const reports = useRef(readiness);
+  reports.current = readiness;
   const read = useCallback(
     async (signal: AbortSignal) => {
       const base = `/api/org/contests/${contestUid}/invigilation`;
-      // Render each section as it arrives; retain the previous section on failure.
-      async function view<T>(
-        name: string,
-        update: (value: T) => void,
+      // Render each list as it arrives; a failed read keeps the last good one.
+      async function view<K extends keyof EntryGate>(
+        name: K,
+        most: number,
+        known?: EntryGate[K]["rows"],
       ): Promise<boolean> {
+        type Row = EntryGate[K]["rows"][number];
+        const update = (list: Partial<GateList<Row>>) =>
+          setGate((prior) => ({
+            ...prior,
+            [name]: { ...prior[name], ...list },
+          }));
         try {
-          const value = await json<T>(
-            await fetch(`${base}?view=${name}`, { cache: "no-store", signal }),
-            signal,
+          const list = await readWholeList<Row>(
+            async (offset) => {
+              const response = await fetch(
+                `${base}?view=${name}&limit=${ROWS_AT_ONCE}${offset ? `&offset=${offset}` : ""}`,
+                { cache: "no-store", signal },
+              );
+              const rows = await json<Row[]>(response, signal);
+              if (!Array.isArray(rows)) throw new Error("Invalid list.");
+              return { rows, total: totalCount(response) };
+            },
+            { what: WHAT[name], most, known },
           );
-          if (signal.aborted || value == null) return false;
-          update(value);
+          if (signal.aborted) return false;
+          update({ ...list, loaded: true, failed: false });
           return true;
         } catch {
+          if (!signal.aborted) update({ failed: true });
           return false;
         }
       }
       const results = await Promise.all([
-        view("readiness", setReadiness),
-        view("overrides", setOverrides),
+        // Reports are only ever added, so a poll reads the new ones.
+        view("readiness", ROWS_AT_ONCE, reports.current),
+        view("overrides", WAIVERS_AT_ONCE),
       ]);
-      if (!signal.aborted) {
-        setError(
-          results.some(Boolean)
-            ? ""
-            : "Could not refresh device checks or overrides.",
-        );
-        return results.every(Boolean);
-      }
+      if (signal.aborted) return;
+      const complete = results.every(Boolean);
+      if (complete) setError("");
+      return complete;
     },
     [contestUid],
   );
   const { load, refreshAfterWrite } = useOrgReadTask(read);
-  const [readinessLoaded, setReadinessLoaded] = useState(false);
   useEffect(() => {
     if (!notificationsEnabled || !active) return;
-    return startOrgPolling(async () => {
-      const result = await load();
-      setReadinessLoaded(true);
-      return result;
-    }, POLL_MS);
+    return startOrgPolling(load, POLL_MS);
   }, [load, notificationsEnabled, active]);
   // An empty list only means "nobody" once the feed has actually answered.
   const emptyText = (nobody: string) =>
@@ -468,10 +493,6 @@ export function InvigilationPanel({
     );
   };
   const base = `/api/org/contests/${contestUid}/invigilation`;
-  const blocked = useMemo(
-    () => readiness.filter((r) => !r.passed),
-    [readiness],
-  );
   const liveOverrides = useMemo(
     () => overrides.filter((o) => !o.revoked),
     [overrides],
@@ -513,8 +534,7 @@ export function InvigilationPanel({
         contestUid={contestUid}
         enabled={notificationsEnabled}
         active={active}
-        readiness={readiness}
-        overrides={overrides}
+        gate={gate}
         renderPerson={renderPerson}
         renderEntryAction={(row) =>
           row.failed_checks.length > 0 && (
@@ -848,10 +868,14 @@ export function InvigilationPanel({
           &quot;Could not check&quot; is about the computer, not the candidate.
           Waive a check to let a candidate through when a detector misfires.
         </p>
+        {notificationsEnabled && readiness.length > 0 && (
+          <GateDoubts gate={{ ...UNREAD_GATE, readiness: gate.readiness }} />
+        )}
+        <RowPager paged={pagedReports} label="Entry-gate reports" />
 
         {!desktop && readiness.length > 0 && (
           <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white xl:hidden">
-            {readiness.map((row) => (
+            {pagedReports.shown.map((row) => (
               <li key={row.uid} className="space-y-2 px-4 py-3">
                 <div className="flex items-start justify-between gap-3">
                   <p className="min-w-0 break-words text-sm font-medium text-slate-900">
@@ -891,9 +915,11 @@ export function InvigilationPanel({
           <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-500">
             {!notificationsEnabled
               ? emptyText("")
-              : readinessLoaded
+              : gate.readiness.loaded
                 ? "No devices have reported yet."
-                : "Loading…"}
+                : gate.readiness.failed
+                  ? "Couldn’t load this yet; retrying automatically."
+                  : "Loading…"}
           </p>
         ) : desktop ? (
           <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white xl:block">
@@ -918,7 +944,7 @@ export function InvigilationPanel({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {readiness.map((row) => (
+                {pagedReports.shown.map((row) => (
                   <tr key={row.uid}>
                     <td className="px-4 py-2.5 text-slate-700">
                       {row.display_name || "—"}

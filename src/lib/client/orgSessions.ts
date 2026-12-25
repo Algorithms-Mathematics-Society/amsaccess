@@ -1,6 +1,7 @@
 import { reportOrgResponse, startOrgPolling } from "./orgPolling.ts";
 import { enteredParticipantKeys } from "./orgEntry.ts";
 import { reuseNotificationRows, type SessionRow } from "./orgNotifications.ts";
+import { readWholeList, totalCount } from "./wholeList.ts";
 
 export type SessionSnapshot = {
   rows: SessionRow[];
@@ -33,43 +34,6 @@ function byAttention(rows: SessionRow[]): SessionRow[] {
   );
 }
 
-/** Every session, in as many pages as the API needs. `order=joined` never
- *  moves, so nobody slips between two pages. */
-async function readSessions(
-  page: (offset: number) => Promise<{ rows: SessionRow[]; total: number | null }>,
-): Promise<{ rows: SessionRow[]; cut: string }> {
-  const first = await page(0);
-  let rows = first.rows;
-  if (first.total === null)
-    return {
-      rows,
-      cut:
-        rows.length === SESSION_LIST_LIMIT
-          ? `The server lists at most ${SESSION_LIST_LIMIT.toLocaleString()} sessions`
-          : "",
-    };
-  let total = first.total;
-  let most = total;
-  let shrank = false;
-  while (rows.length < total) {
-    const next = await page(rows.length);
-    // A session removed meanwhile moves the rest up by one, past the offset.
-    shrank ||= next.total === null || next.total < total;
-    total = next.total ?? total;
-    most = Math.max(most, total);
-    const seen = new Set(rows.map((row) => row.uid));
-    const added = next.rows.filter((row) => !seen.has(row.uid));
-    if (added.length === 0) break;
-    rows = rows.concat(added);
-  }
-  return {
-    rows,
-    cut:
-      rows.length < most || shrank
-        ? `Only ${rows.length.toLocaleString()} of ${most.toLocaleString()} sessions could be read just now`
-        : "",
-  };
-}
 const empty = (): SessionSnapshot => ({
   rows: [],
   entered: new Set(),
@@ -155,15 +119,15 @@ export function createOrgSessionStore(contestUid: string, dispose = () => {}) {
       if (!Array.isArray(data)) throw new Error("Invalid sessions response.");
       if (controller.signal.aborted || epoch !== generation)
         throw new Error("Session changed. Reload before continuing.");
-      const total = parseInt(response.headers.get("X-Total-Count") ?? "", 10);
-      return {
-        rows: data as SessionRow[],
-        total: Number.isNaN(total) ? null : total,
-      };
+      return { rows: data as SessionRow[], total: totalCount(response) };
     };
     const promise = (async () => {
       try {
-        const read = await readSessions(page);
+        // `order=joined` never moves, so nobody slips between two pages.
+        const read = await readWholeList(page, {
+          what: "sessions",
+          most: SESSION_LIST_LIMIT,
+        });
         const rows = reuseNotificationRows(
           snapshot.rows,
           byAttention(read.rows),

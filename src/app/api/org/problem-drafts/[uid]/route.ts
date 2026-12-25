@@ -1,6 +1,7 @@
 /** One draft: read, save, discard. */
 import { NextResponse } from "next/server";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { readJsonObject } from "@/lib/server/body";
 import { requireSubject } from "@/lib/server/session";
 
 async function proxy(method: string, path: string, body: Record<string, unknown> | null = null) {
@@ -21,12 +22,7 @@ export async function GET(_request: Request, { params }: Params) {
 
 export async function PATCH(request: Request, { params }: Params) {
   const { uid } = await params;
-  let body: Record<string, unknown> = {};
-  try {
-    body = (await request.json()) as Record<string, unknown>;
-  } catch {
-    body = {};
-  }
+  const body = (await readJsonObject(request)) ?? {};
   return proxy("PATCH", `/problem-drafts/${encodeURIComponent(uid)}`, body);
 }
 

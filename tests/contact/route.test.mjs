@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import ts from "typescript";
+import * as body from "../../src/lib/server/body.ts";
 
 function compile(path) {
   return ts.transpileModule(
@@ -49,6 +50,7 @@ function harness({
       ),
   };
   const mocks = {
+    "@/lib/server/body": body,
     "@/lib/server/http": http,
     "@/lib/server/request": validation.exports,
     "@/lib/server/logger": {

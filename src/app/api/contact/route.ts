@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { readJsonObject } from "@/lib/server/body";
 import { apiError, apiOk, apiRateLimited } from "@/lib/server/http";
 import { logger, withApiLogging } from "@/lib/server/logger";
 import { checkRequestRateLimitAsync } from "@/lib/server/rateLimit";
@@ -32,17 +33,8 @@ export async function POST(request: NextRequest) {
     ]);
     if (ipLimit.limited) return apiRateLimited(ipLimit.retryAfter);
 
-    let payload: unknown;
-    try {
-      payload = await request.json();
-    } catch {
-      return apiError("Invalid request body.", 400, "BAD_REQUEST");
-    }
-
-    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-      return apiError("Invalid request body.", 400, "BAD_REQUEST");
-    }
-    const record = payload as Record<string, unknown>;
+    const record = await readJsonObject(request);
+    if (!record) return apiError("Invalid request body.", 400, "BAD_REQUEST");
 
     // Honeypot: bots fill hidden fields that human users never see.
     // Silently succeed so the bot doesn't know it was rejected.

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { readJsonObject, text } from "@/lib/server/body";
 import { requireSubject } from "@/lib/server/session";
 
 export async function POST(request: Request, ctx: { params: Promise<{ uid: string }> }) {
@@ -8,23 +9,13 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
 
   const { uid } = await ctx.params;
 
-  let body: {
-    problem_version_uid?: string;
-    label?: string;
-    score?: number;
-    custom_time_limit_ms?: number;
-    custom_memory_limit_mb?: number;
-  };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-  }
+  const body = await readJsonObject(request);
+  if (!body) return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
 
   if (!body.problem_version_uid) {
     return NextResponse.json({ error: "Pick a problem version." }, { status: 400 });
   }
-  const label = (body.label ?? "").trim().toUpperCase();
+  const label = text(body.label).trim().toUpperCase();
   if (!label) return NextResponse.json({ error: "Give the problem a label." }, { status: 400 });
 
   const res = await callAmsApi(

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { list, readJsonObject } from "@/lib/server/body";
 import { requireSubject } from "@/lib/server/session";
 
 /** Add people already in the Access directory to this contest, by uid. */
@@ -9,15 +10,11 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
 
   const { uid } = await ctx.params;
 
-  let body: { student_uids?: string[]; emails?: string[]; issue_passphrases?: boolean };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-  }
+  const body = await readJsonObject(request);
+  if (!body) return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
 
-  const student_uids = (body.student_uids ?? []).filter(Boolean);
-  const emails = (body.emails ?? []).filter(Boolean);
+  const student_uids = list(body.student_uids);
+  const emails = list(body.emails);
   if (student_uids.length === 0 && emails.length === 0) {
     return NextResponse.json({ error: "Select at least one person." }, { status: 400 });
   }

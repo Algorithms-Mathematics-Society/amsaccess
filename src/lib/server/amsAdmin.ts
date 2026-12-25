@@ -1,5 +1,5 @@
-import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
+import { isConsoleToken, mintConsoleToken, safeEqual } from "@/lib/server/consoleToken";
 import { firstSetting } from "@/lib/server/env";
 
 const COOKIE_NAME = "ams_admin_session";
@@ -29,41 +29,13 @@ function adminConfig(): AdminConfig | null {
   };
 }
 
-function safeEqual(left: string, right: string) {
-  const leftBuffer = Buffer.from(left);
-  const rightBuffer = Buffer.from(right);
-  if (leftBuffer.length !== rightBuffer.length) return false;
-  return timingSafeEqual(leftBuffer, rightBuffer);
-}
-
-function sign(value: string, secret: string) {
-  return createHmac("sha256", secret).update(value).digest("base64url");
-}
-
-function createSessionToken(config: AdminConfig) {
-  const payload = Buffer.from(JSON.stringify({ user: config.user, exp: Date.now() + SESSION_TTL_MS })).toString("base64url");
-  return `${payload}.${sign(payload, config.secret)}`;
-}
-
-function verifySessionToken(token: string, config: AdminConfig) {
-  const [payload, signature] = token.split(".");
-  if (!payload || !signature || !safeEqual(signature, sign(payload, config.secret))) return false;
-
-  try {
-    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { user?: unknown; exp?: unknown };
-    return parsed.user === config.user && typeof parsed.exp === "number" && parsed.exp > Date.now();
-  } catch {
-    return false;
-  }
-}
-
 export async function isAmsAdminAuthenticated() {
   const config = adminConfig();
   if (!config) return false;
 
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value ?? "";
-  return token !== "" && verifySessionToken(token, config);
+  return token !== "" && isConsoleToken("ams-admin", token, config);
 }
 
 export async function setAmsAdminSession() {
@@ -71,7 +43,7 @@ export async function setAmsAdminSession() {
   if (!config) throw new Error("AMS admin credentials are not configured.");
 
   const store = await cookies();
-  store.set(COOKIE_NAME, createSessionToken(config), {
+  store.set(COOKIE_NAME, mintConsoleToken("ams-admin", config, SESSION_TTL_MS), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",

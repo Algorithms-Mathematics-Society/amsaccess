@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { readJsonObject } from "@/lib/server/body";
 import { requireSubject } from "@/lib/server/session";
 
 export async function POST(
@@ -11,7 +12,7 @@ export async function POST(
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
   const { uid } = await ctx.params;
-  const body = (await request.json()) as { source_contest_uid?: string };
+  const body = await readJsonObject(request);
   if (!body?.source_contest_uid) {
     return NextResponse.json(
       { error: "Choose a contest to copy from." },

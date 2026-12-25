@@ -110,7 +110,7 @@ export function MarketingFooter() {
         </div>
 
         <div className={styles.bottom}>
-          <p>© {new Date().getFullYear()} AMS Access</p>
+          <p>© {process.env.SITE_BUILD_YEAR} AMS Access</p>
           <nav className={styles.legalLinks} aria-label="Legal">
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>

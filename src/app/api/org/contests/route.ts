@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { readJsonObject } from "@/lib/server/body";
+import { callForContests } from "@/lib/server/contestAccess";
 import { TITLE_NEEDS_LATIN } from "@/lib/client/contestSettings.ts";
 import { requireSubject } from "@/lib/server/session";
 
@@ -10,7 +12,7 @@ export async function GET(request: Request) {
   // Archived contests are off the list by default, and fetched only when the
   // page explicitly asks — otherwise filing one would achieve nothing.
   const archived = new URL(request.url).searchParams.get("archived") === "1";
-  const res = await callAmsApi(
+  const res = await callForContests(
     "GET",
     archived ? "/contests?include_archived=true" : "/contests",
     null,
@@ -24,12 +26,8 @@ export async function POST(request: Request) {
   const subject = await requireSubject();
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-  }
+  const body = await readJsonObject(request);
+  if (!body) return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
 
   const title = String(body.title ?? "").trim();
   if (!title) return NextResponse.json({ error: "Give the contest a title." }, { status: 400 });

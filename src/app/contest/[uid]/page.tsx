@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import ContestRoom from "@/components/contest/ContestRoom";
-import { callAmsApi } from "@/lib/server/amsApi";
+import { readContest } from "@/lib/server/contestAccess";
 import { requireSubject } from "@/lib/server/session";
 import type { Contest } from "@/lib/contestTypes";
 
@@ -15,7 +15,7 @@ export default async function ContestPage({
   if (!subject) redirect("/contest/join");
 
   const { uid } = await params;
-  const res = await callAmsApi<Contest>("GET", `/contests/${encodeURIComponent(uid)}`, null, subject);
+  const res = await readContest(uid, subject);
   if (res.status === 404) notFound();
   if (!res.ok) {
     // A contest you haven't joined is indistinguishable from one that doesn't
@@ -23,5 +23,5 @@ export default async function ContestPage({
     redirect("/contest/join");
   }
 
-  return <ContestRoom initial={res.data} />;
+  return <ContestRoom initial={res.data as Contest} />;
 }

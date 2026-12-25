@@ -62,6 +62,12 @@ const immutableAssetHeaders = [
 const noIndex = [{ key: "X-Robots-Tag", value: "noindex" }];
 const privateRoutes = ["org", "admin", "amsadmin", "access-admin-only", "firms", "finals", "contest"];
 
+// Every API path but the public ones (contact, health, releases, waitlist).
+const privateAnswers = [
+  ...["auth", "contest", "finals", "firms", "hidden-version"].map((area) => `/api/${area}/:path*`),
+  "/api/org/((?!problems/[^/]+/versions/[^/]+/assets/).*)"
+];
+
 const publicRoutes = [
   "/",
   "/pricing",
@@ -71,6 +77,10 @@ const publicRoutes = [
 ];
 
 const nextConfig = {
+  // Written into the page and into its script by the same build. A year read
+  // from the clock differs between the two after New Year, and React then
+  // throws the finished page away and draws it again.
+  env: { SITE_BUILD_YEAR: String(new Date().getFullYear()) },
   // Send titles and descriptions in the head to every visitor. By default Next
   // streams them later on dynamic pages, where simple crawlers do not look.
   htmlLimitedBots: /.*/,
@@ -120,6 +130,13 @@ const nextConfig = {
           }
         ]
       },
+      // Answers about people, contests and accounts are for one signed-in
+      // person and are never kept: laptops in an exam room are shared. The one
+      // exception is a statement image, which is named by its content.
+      ...privateAnswers.map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "private, no-store" }]
+      })),
       // The finals desk scans tickets, so it is the one page that may open a
       // camera. After the catch-all on purpose: later rules replace earlier
       // ones for the same header. Both sources are listed because the desk is

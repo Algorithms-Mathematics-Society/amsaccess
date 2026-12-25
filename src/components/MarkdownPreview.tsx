@@ -1,47 +1,11 @@
 import { extractMath } from "@/lib/katex-render";
+import { el, inlineMarkup, isOwnPath, isSafeImageUrl, toHtml, type Markup } from "@/lib/markup";
 
 type MarkdownPreviewProps = {
   value: string;
   /** The authoring surfaces are dark; the org console is not. */
   tone?: "dark" | "light";
 };
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-function escapeAttribute(value: string) {
-  return escapeHtml(value).replace(/`/g, "&#096;");
-}
-
-function isSafeImageUrl(value: string) {
-  if (!value || /[\s"'<>]/.test(value)) return false;
-  if (value.startsWith("/")) return true;
-  if (value.startsWith("data:image/")) return true;
-
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:";
-  } catch {
-    return false;
-  }
-}
-
-function inlineMarkdown(value: string) {
-  return value
-    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_match, alt: string, url: string) => {
-      if (!isSafeImageUrl(url)) return "";
-      return `<img src="${escapeAttribute(url)}" alt="${escapeAttribute(alt)}" class="my-3 max-h-72 rounded border border-white/10" />`;
-    })
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/\*([^*]+)\*/g, "<em>$1</em>")
-    .replace(/`([^`]+)`/g, '<code class="rounded bg-white/10 px-1 py-0.5">$1</code>');
-}
 
 /** A GFM table divider, the `|---|---|` under the header row. */
 function isTableDivider(line: string) {
@@ -55,77 +19,73 @@ function tableCells(line: string) {
   return t.split("|").map((cell) => cell.trim());
 }
 
-function renderMarkdown(value: string) {
-  const lines = escapeHtml(value || "Nothing to preview yet.").split("\n");
-  const html: string[] = [];
-  let inCode = false;
-  let listOpen = false;
+function renderMarkdown(value: string): string {
+  // Pull math out before the markdown pass, so `$` and the braces of a formula
+  // are never read as markdown. It comes back where text stands, and nowhere
+  // else.
+  const { masked, split, source } = extractMath(value || "Nothing to preview yet.");
+  const lines = masked.split("\n");
+  const page: Markup[] = [];
+  let code: string | null = null;
+  let list: Markup[] | null = null;
+
+  const inline = (text: string) =>
+    inlineMarkup(text, {
+      code: "rounded bg-white/10 px-1 py-0.5",
+      image: "my-3 max-h-72 rounded border border-white/10",
+      imageSource: (url) => (isOwnPath(url) || isSafeImageUrl(url) ? url : null),
+      text: split,
+      plain: source,
+    });
+  const closeList = () => {
+    if (list) page.push(el("ul", { class: "my-3 list-disc space-y-1 pl-5" }, ...list));
+    list = null;
+  };
+  const closeCode = () => {
+    if (code !== null)
+      page.push(
+        el(
+          "pre",
+          { class: "my-3 overflow-auto rounded border border-white/10 bg-black/40 p-3" },
+          el("code", {}, source(code)),
+        ),
+      );
+    code = null;
+  };
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     if (line.trim().startsWith("```")) {
-      if (listOpen) {
-        html.push("</ul>");
-        listOpen = false;
-      }
-      html.push(inCode ? "</code></pre>" : '<pre class="my-3 overflow-auto rounded border border-white/10 bg-black/40 p-3"><code>');
-      inCode = !inCode;
+      closeList();
+      if (code === null) code = "\n";
+      else closeCode();
       continue;
     }
 
-    if (inCode) {
-      html.push(`${line}\n`);
+    if (code !== null) {
+      code += `${line}\n\n`;
       continue;
     }
 
     if (!line.trim()) {
-      if (listOpen) {
-        html.push("</ul>");
-        listOpen = false;
-      }
+      closeList();
       continue;
     }
 
-    if (line.startsWith("### ")) {
-      if (listOpen) {
-        html.push("</ul>");
-        listOpen = false;
-      }
-      html.push(`<h3>${inlineMarkdown(line.slice(4))}</h3>`);
-      continue;
-    }
-
-    if (line.startsWith("## ")) {
-      if (listOpen) {
-        html.push("</ul>");
-        listOpen = false;
-      }
-      html.push(`<h2>${inlineMarkdown(line.slice(3))}</h2>`);
-      continue;
-    }
-
-    if (line.startsWith("# ")) {
-      if (listOpen) {
-        html.push("</ul>");
-        listOpen = false;
-      }
-      html.push(`<h1>${inlineMarkdown(line.slice(2))}</h1>`);
+    const heading = /^(#{1,3}) ([^\n]*)$/.exec(line);
+    if (heading) {
+      closeList();
+      page.push(el(`h${heading[1].length}`, {}, ...inline(heading[2])));
       continue;
     }
 
     if (line.startsWith("- ")) {
-      if (!listOpen) {
-        html.push('<ul class="my-3 list-disc space-y-1 pl-5">');
-        listOpen = true;
-      }
-      html.push(`<li>${inlineMarkdown(line.slice(2))}</li>`);
+      list ??= [];
+      list.push(el("li", {}, ...inline(line.slice(2))));
       continue;
     }
 
-    if (listOpen) {
-      html.push("</ul>");
-      listOpen = false;
-    }
+    closeList();
 
     // A table is the one block here that needs the line below it: a row is
     // only a row because a divider follows. Statements lean on these for
@@ -135,43 +95,38 @@ function renderMarkdown(value: string) {
       i + 1 < lines.length &&
       isTableDivider(lines[i + 1])
     ) {
-      const head = tableCells(line);
-      const body: string[][] = [];
+      const row = (cells: string[], tag: "th" | "td") =>
+        el("tr", {}, ...cells.map((cell) => el(tag, {}, ...inline(cell))));
+      const body: Markup[] = [];
       let j = i + 2;
       while (j < lines.length && lines[j].includes("|") && lines[j].trim()) {
-        body.push(tableCells(lines[j]));
+        body.push(row(tableCells(lines[j]), "td"));
         j += 1;
       }
-      html.push('<table class="my-3 w-full text-left">');
-      html.push("<thead><tr>");
-      for (const cell of head) html.push(`<th>${inlineMarkdown(cell)}</th>`);
-      html.push("</tr></thead><tbody>");
-      for (const row of body) {
-        html.push("<tr>");
-        for (const cell of row) html.push(`<td>${inlineMarkdown(cell)}</td>`);
-        html.push("</tr>");
-      }
-      html.push("</tbody></table>");
+      page.push(
+        el(
+          "table",
+          { class: "my-3 w-full text-left" },
+          el("thead", {}, row(tableCells(line), "th")),
+          el("tbody", {}, ...body),
+        ),
+      );
       i = j - 1;
       continue;
     }
 
-    html.push(`<p>${inlineMarkdown(line)}</p>`);
+    page.push(el("p", {}, ...inline(line)));
   }
 
-  if (listOpen) html.push("</ul>");
-  if (inCode) html.push("</code></pre>");
-
-  return html.join("\n");
+  closeList();
+  closeCode();
+  return toHtml(page);
 }
 
 export function MarkdownPreview({
   value,
   tone = "dark",
 }: MarkdownPreviewProps) {
-  // Pull math out before the markdown pass (so `$` survives escaping), then
-  // re-inject the rendered KaTeX into the final HTML.
-  const { masked, reinject } = extractMath(value || "");
   return (
     <div
       className={
@@ -179,7 +134,7 @@ export function MarkdownPreview({
           ? "markdown-preview markdown-preview-light text-sm leading-relaxed text-slate-700"
           : "markdown-preview rounded border border-white/10 bg-black/25 p-4 text-sm leading-relaxed text-white/75"
       }
-      dangerouslySetInnerHTML={{ __html: reinject(renderMarkdown(masked)) }}
+      dangerouslySetInnerHTML={{ __html: renderMarkdown(value) }}
     />
   );
 }

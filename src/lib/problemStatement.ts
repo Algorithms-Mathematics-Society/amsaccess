@@ -13,6 +13,8 @@
  * to preview one statement would be a worse trade than rendering twice.
  */
 
+import { el, inlineMarkup, isSafeImageUrl, toHtml, type Markup } from "./markup.ts";
+
 export type ProblemSectionKey = "statement" | "examples" | "constraints";
 
 /** The projection the API serves, which is the candidate-facing subset. */
@@ -105,62 +107,24 @@ export const TAB_LABELS: Record<ProblemSectionKey, string> = {
   constraints: "Constraints",
 };
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-function escapeAttribute(value: string) {
-  return escapeHtml(value).replace(/`/g, "&#096;");
-}
-
 /**
- * Statement images are served per asset, not inlined.
+ * Maps a statement-relative image path to a URL this app can serve.
  *
- * A relative path in the markdown refers to an asset in the pack. It is
- * shown only when the caller passes a resolver that maps it to the staff
- * asset route; otherwise it is dropped rather than rendered as a broken
- * image. Absolute http(s) and data: images are kept.
+ * Statement images are served per asset, not inlined. A relative path in the
+ * markdown refers to an asset in the pack. It is shown only when the caller
+ * passes a resolver that maps it to the staff asset route; otherwise it is
+ * dropped rather than rendered as a broken image. Absolute http(s) and data:
+ * images are kept.
  */
-function isSafeImageUrl(value: string) {
-  if (!value || /[\s"'<>]/.test(value)) return false;
-  if (value.startsWith("data:image/")) return true;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:";
-  } catch {
-    return false;
-  }
-}
-
-/** Maps a statement-relative image path to a URL this app can serve. */
 export type ImageResolver = (path: string) => string | null;
 
-function inline(value: string, resolveImage?: ImageResolver) {
-  return value
-    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_m, alt: string, url: string) => {
-      const src = isSafeImageUrl(url) ? url : resolveImage?.(url) ?? null;
-      return src
-        ? `<img src="${escapeAttribute(src)}" alt="${escapeAttribute(alt)}" class="my-3 max-h-80 rounded-lg border border-slate-200" />`
-        : "";
-    })
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, text: string, url: string) => {
-      // Only http(s): a javascript: or data: href in a statement has no
-      // legitimate use and this markup is injected as HTML.
-      if (!/^https?:\/\//.test(url) || /[\s"'<>]/.test(url)) return escapeHtml(text);
-      return `<a href="${escapeAttribute(url)}" target="_blank" rel="noreferrer" class="text-sky-700 underline">${text}</a>`;
-    })
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
-    .replace(
-      /`([^`]+)`/g,
-      '<code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] text-slate-800">$1</code>',
-    );
-}
+const inline = (value: string, resolveImage?: ImageResolver) =>
+  inlineMarkup(value, {
+    code: "rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] text-slate-800",
+    image: "my-3 max-h-80 rounded-lg border border-slate-200",
+    link: "text-sky-700 underline",
+    imageSource: (url) => (isSafeImageUrl(url) ? url : resolveImage?.(url) ?? null),
+  });
 
 /** Split table cells without treating escaped or inline-code pipes as borders. */
 function tableCells(line: string): string[] {
@@ -194,35 +158,47 @@ function tableCells(line: string): string[] {
 /**
  * Markdown to HTML, light theme, with copyable sample blocks.
  *
- * Escapes first and renders from the escaped text, so no statement content
+ * Builds a tree and writes it once (see lib/markup), so no statement content
  * reaches the DOM as markup. Fenced blocks get a copy button, mirroring the
  * proctor's `enhanceSampleBlocks` -- reading a sample you cannot copy is the
  * difference between checking a statement and transcribing it.
  */
 export function renderStatementHtml(md: string, resolveImage?: ImageResolver): string {
-  const lines = escapeHtml(unixLines(md || "")).split("\n");
-  const html: string[] = [];
+  const lines = unixLines(md || "").split("\n");
+  const page: Markup[] = [];
   let inCode = false;
   let code: string[] = [];
-  let listOpen = false;
+  let list: Markup[] | null = null;
   let blockIndex = 0;
 
   const closeList = () => {
-    if (listOpen) {
-      html.push("</ul>");
-      listOpen = false;
-    }
+    if (list) page.push(el("ul", { class: "my-2 list-disc space-y-1 pl-5 text-slate-700" }, ...list));
+    list = null;
   };
 
   const flushCode = () => {
     const body = code.join("\n");
-    const key = `sample-${blockIndex++}`;
-    html.push(
-      `<div class="group relative my-4">` +
-        `<button type="button" data-copy-key="${key}" data-copy-sample="${escapeAttribute(body)}" ` +
-        `class="absolute right-2 top-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-600 opacity-0 transition group-hover:opacity-100 hover:bg-slate-50">Copy</button>` +
-        `<pre class="overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 pr-16"><code class="font-mono text-[13px] leading-relaxed text-slate-800">${body}</code></pre>` +
-        `</div>`,
+    page.push(
+      el(
+        "div",
+        { class: "group relative my-4" },
+        el(
+          "button",
+          {
+            type: "button",
+            "data-copy-key": `sample-${blockIndex++}`,
+            "data-copy-sample": body,
+            class:
+              "absolute right-2 top-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-600 opacity-0 transition group-hover:opacity-100 hover:bg-slate-50",
+          },
+          "Copy",
+        ),
+        el(
+          "pre",
+          { class: "overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 pr-16" },
+          el("code", { class: "font-mono text-[13px] leading-relaxed text-slate-800" }, body),
+        ),
+      ),
     );
     code = [];
   };
@@ -254,17 +230,33 @@ export function renderStatementHtml(md: string, resolveImage?: ImageResolver): s
           : cell.endsWith(":") ? "text-right" : "text-left",
       );
       const row = (cells: string[], tag: "th" | "td") =>
-        `<tr>${header.map((_, column) =>
-          `<${tag}${tag === "th" ? ' scope="col"' : ""} class="border border-slate-200 px-3 py-2 align-top ${alignments[column]}${tag === "th" ? " bg-slate-50 font-semibold text-slate-900" : " text-slate-700"}">${inline(cells[column] ?? "", resolveImage)}</${tag}>`,
-        ).join("")}</tr>`;
-      html.push('<div class="my-4 max-w-full overflow-x-auto" role="region" aria-label="Statement table" tabindex="0"><table class="w-full border-collapse text-sm leading-relaxed">');
-      html.push(`<thead>${row(header, "th")}</thead><tbody>`);
+        el("tr", {}, ...header.map((_, column) =>
+          el(
+            tag,
+            {
+              scope: tag === "th" ? "col" : undefined,
+              class: `border border-slate-200 px-3 py-2 align-top ${alignments[column]}${tag === "th" ? " bg-slate-50 font-semibold text-slate-900" : " text-slate-700"}`,
+            },
+            ...inline(cells[column] ?? "", resolveImage),
+          )));
+      const body: Markup[] = [];
       index++;
       while (index + 1 < lines.length && lines[index + 1].trim() && lines[index + 1].includes("|") &&
              !/^\s*(```|#{1,4}\s)/.test(lines[index + 1])) {
-        html.push(row(tableCells(lines[++index]), "td"));
+        body.push(row(tableCells(lines[++index]), "td"));
       }
-      html.push("</tbody></table></div>");
+      page.push(
+        el(
+          "div",
+          { class: "my-4 max-w-full overflow-x-auto", role: "region", "aria-label": "Statement table", tabindex: "0" },
+          el(
+            "table",
+            { class: "w-full border-collapse text-sm leading-relaxed" },
+            el("thead", {}, row(header, "th")),
+            el("tbody", {}, ...body),
+          ),
+        ),
+      );
       continue;
     }
 
@@ -278,26 +270,23 @@ export function renderStatementHtml(md: string, resolveImage?: ImageResolver): s
           : level === 2
             ? "mt-5 mb-2 text-base font-semibold"
             : "mt-4 mb-1.5 text-sm font-semibold";
-      html.push(`<h${level} class="${size} text-slate-900">${inline(heading[2], resolveImage)}</h${level}>`);
+      page.push(el(`h${level}`, { class: `${size} text-slate-900` }, ...inline(heading[2], resolveImage)));
       continue;
     }
 
     const bullet = /^\s*[-*+]\s+(.+)$/.exec(line);
     if (bullet) {
-      if (!listOpen) {
-        html.push('<ul class="my-2 list-disc space-y-1 pl-5 text-slate-700">');
-        listOpen = true;
-      }
-      html.push(`<li>${inline(bullet[1], resolveImage)}</li>`);
+      list ??= [];
+      list.push(el("li", {}, ...inline(bullet[1], resolveImage)));
       continue;
     }
 
     closeList();
-    html.push(`<p class="my-2 leading-relaxed text-slate-700">${inline(line, resolveImage)}</p>`);
+    page.push(el("p", { class: "my-2 leading-relaxed text-slate-700" }, ...inline(line, resolveImage)));
   }
 
   // An unterminated fence still renders its contents rather than dropping them.
   if (inCode && code.length) flushCode();
   closeList();
-  return html.join("");
+  return toHtml(page);
 }

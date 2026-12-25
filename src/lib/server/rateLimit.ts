@@ -1,4 +1,3 @@
-import type { NextRequest } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { getClientIp } from "@/lib/server/request";
@@ -10,6 +9,12 @@ export type RateLimitPolicy = {
 
 export const rateLimitPolicies = {
   auth: { limit: 5, windowMs: 60_000 },
+  // accountEmail, accountAddress: the public forms that ask Cognito about an
+  // account (see accountLimit.ts). The first is one email at one address, so a
+  // stranger elsewhere cannot use up somebody's tries. The second is everybody
+  // behind one address: a college can send hundreds of people through one.
+  accountEmail: { limit: 10, windowMs: 5 * 60_000 },
+  accountAddress: { limit: 600, windowMs: 5 * 60_000 },
   authHourly: { limit: 20, windowMs: 60 * 60_000 },
   contact: { limit: 6, windowMs: 10 * 60_000 },
   waitlist: { limit: 10, windowMs: 10 * 60_000 },
@@ -93,6 +98,9 @@ function inMemoryCheck(key: string, policy: RateLimitPolicy): RateLimitResult {
 // Lazy-initialized: creating the Redis client and Ratelimit instances is
 // cheap and happens at most once per process (module-level singletons).
 // ---------------------------------------------------------------------------
+/** How long a request waits for the store before this instance counts alone. */
+const STORE_TIMEOUT_MS = 1_000;
+
 let upstashRedis: Redis | null = null;
 const upstashLimiters = new Map<string, Ratelimit>();
 
@@ -105,7 +113,7 @@ function getUpstashLimiter(
   if (!url || !token) return null;
 
   if (!upstashRedis) {
-    upstashRedis = new Redis({ url, token });
+    upstashRedis = new Redis({ url, token, retry: { retries: 1, backoff: () => 50 } });
   }
 
   if (!upstashLimiters.has(policyName)) {
@@ -117,6 +125,7 @@ function getUpstashLimiter(
         limiter: Ratelimit.slidingWindow(policy.limit, `${windowSeconds} s`),
         prefix: `ams_rl:${policyName}`,
         analytics: false,
+        timeout: STORE_TIMEOUT_MS,
       }),
     );
   }
@@ -143,7 +152,7 @@ function buildKey(
 // so a Redis outage degrades gracefully rather than blocking all traffic.
 // ---------------------------------------------------------------------------
 export async function checkRequestRateLimitAsync(
-  request: NextRequest,
+  request: Pick<Request, "headers">,
   policyName: keyof typeof rateLimitPolicies,
   parts: string[] = [],
   uid?: string | null,
@@ -155,7 +164,9 @@ export async function checkRequestRateLimitAsync(
   const upstash = getUpstashLimiter(policyName, policy);
   if (upstash) {
     try {
-      const { success, reset, remaining } = await upstash.limit(key);
+      const { success, reset, remaining, reason } = await upstash.limit(key);
+      // The library lets everything through when the store does not answer.
+      if (reason === "timeout") throw new Error("no answer in time");
       const retryAfter = success
         ? Math.ceil(policy.windowMs / 1000)
         : Math.max(1, Math.ceil((reset - Date.now()) / 1000));
@@ -180,7 +191,7 @@ export function checkRateLimit(key: string, policy: RateLimitPolicy): RateLimitR
 }
 
 export function checkRequestRateLimit(
-  request: NextRequest,
+  request: Pick<Request, "headers">,
   policyName: keyof typeof rateLimitPolicies,
   parts: string[] = [],
   uid?: string | null,

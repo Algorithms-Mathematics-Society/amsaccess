@@ -1,3 +1,4 @@
+import * as body from "../../src/lib/server/body.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -98,6 +99,7 @@ test("proxy forwards person and contest only on staff inbox reads", async () => 
     require: (name) =>
       ({
         "next/server": { NextResponse: { json: Response.json } },
+        "@/lib/server/body": body,
         "@/lib/server/session": { requireSubject: async () => "staff" },
         "@/lib/server/amsApi": {
           proxyToAmsApi: async (...args) => {
