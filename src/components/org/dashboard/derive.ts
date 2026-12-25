@@ -95,6 +95,21 @@ export function startingWithinDay(contests: Contest[], now: number): Contest[] {
   });
 }
 
+/** Contests that need people on their roster: live, or opening within a week.
+ * Practice contests are left out, as in every other check here. */
+export function contestsNeedingPeople(contests: Contest[], now: number): Contest[] {
+  return contests.filter((c) => {
+    if (c.is_practice) return false;
+    if (isLive(c, now)) return true;
+    const starts = startMs(c);
+    return (
+      dashboardContestStatus(c, now) === "scheduled" &&
+      starts > now &&
+      starts - now <= SOON_MS
+    );
+  });
+}
+
 export type Stats = {
   running: number;
   next24h: number;
@@ -304,11 +319,14 @@ export function attentionItems({
   contests,
   problems,
   fleet,
+  people = {},
   now,
 }: {
   contests: Contest[] | null;
   problems: Problem[] | null;
   fleet: Fleet | null;
+  /** Roster size per contest uid, for the contests that were counted. */
+  people?: Record<string, number>;
   now: number;
 }): AttentionItem[] {
   const items: AttentionItem[] = [];
@@ -317,6 +335,20 @@ export function attentionItems({
     items.push(...judgingItems(fleet, contests, now));
 
   if (contests) {
+    for (const c of contestsNeedingPeople(contests, now)) {
+      if (people[c.uid] !== 0) continue;
+      const live = isLive(c, now);
+      items.push({
+        id: `roster-${c.uid}`,
+        severity: "warning",
+        title: live
+          ? `${c.title} is live and nobody is on its roster`
+          : `${c.title} has nobody on its roster`,
+        detail: `${live ? "" : `Starts ${relativeWhen(c.starts_at)}. `}Add people, or check that they have the invite code.`,
+        href: `/org/contests/${c.uid}#participants`,
+        action: "Add people",
+      });
+    }
     for (const c of contests) {
       if (isLive(c, now)) {
         const ends = endMs(c);

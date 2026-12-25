@@ -24,6 +24,7 @@ import { JudgingCard, ProblemsCard } from "./dashboard/RailCards";
 import { ScheduleCard, ScheduleUnavailable } from "./dashboard/ScheduleCard";
 import {
   attentionItems,
+  contestsNeedingPeople,
   contestStats,
   hasPackage,
   type AttentionItem,
@@ -31,6 +32,7 @@ import {
 } from "./dashboard/derive";
 import { useNow, useWidthRem } from "./dashboard/useClock";
 import { useRead } from "./dashboard/useRead";
+import { useRosterCounts } from "./dashboard/useRosterCounts";
 
 // Shape checks for the three reads: a body of the wrong shape becomes that
 // section's error instead of crashing the page.
@@ -130,12 +132,15 @@ function Dashboard() {
   const fleet = useRead<Fleet>("/api/org/fleet", isFleet);
   // A clock tick, not a poll: it re-renders time text and the "today" date.
   const now = useNow();
+  const rosters = useRosterCounts(
+    contestsNeedingPeople(contests.data ?? [], now).map((c) => c.uid),
+  );
 
   const loading = contests.loading || problems.loading || fleet.loading ||
-    contests.refreshing || problems.refreshing || fleet.refreshing;
+    contests.refreshing || problems.refreshing || fleet.refreshing || rosters.refreshing;
   const refresh = useCallback(() => {
-    void Promise.all([contests.reload(), problems.reload(), fleet.reload()]);
-  }, [contests, problems, fleet]);
+    void Promise.all([contests.reload(), problems.reload(), fleet.reload(), rosters.refresh()]);
+  }, [contests, problems, fleet, rosters]);
 
   // Brand new organisation: nothing to monitor yet, so show the way in.
   // Wait for every read and keep the normal dashboard if any read failed,
@@ -212,14 +217,18 @@ function Dashboard() {
                 contests={contests.data}
                 problems={problems.data}
                 fleet={fleet.data}
+                people={rosters.data?.people}
+                rostersHidden={Boolean(rosters.data?.hidden)}
                 now={now}
                 // Only the first load: a read that has answered once (with data
                 // or an error) keeps its items on screen while it reloads.
-                loading={[contests, problems, fleet].some(
-                  (r) => r.data === null && !r.error,
-                )}
+                loading={
+                  [contests, problems, fleet].some((r) => r.data === null && !r.error) ||
+                  rosters.loading
+                }
                 incomplete={Boolean(
-                  contests.error || problems.error || fleet.error,
+                  contests.error || problems.error || fleet.error ||
+                    rosters.error || rosters.data?.failed,
                 )}
               />
               <AtAGlance
@@ -285,6 +294,8 @@ function NeedsAttention({
   contests,
   problems,
   fleet,
+  people,
+  rostersHidden,
   now,
   loading,
   incomplete,
@@ -292,13 +303,16 @@ function NeedsAttention({
   contests: Contest[] | null;
   problems: Problem[] | null;
   fleet: Fleet | null;
+  people: Record<string, number> | undefined;
+  /** This account may not open the roster of a contest that needs people. */
+  rostersHidden: boolean;
   now: number;
   loading: boolean;
   incomplete: boolean;
 }) {
   const items = useMemo(
-    () => attentionItems({ contests, problems, fleet, now }),
-    [contests, problems, fleet, now],
+    () => attentionItems({ contests, problems, fleet, people, now }),
+    [contests, problems, fleet, people, now],
   );
   const [measureRef, widthRem] = useWidthRem<HTMLDivElement>();
   const stackActions = widthRem !== null && widthRem < BANNER_STACK_REM;
@@ -323,13 +337,15 @@ function NeedsAttention({
     return (
       <HStack gap={2} align="center" role="status">
         <StatusDot
-          variant={incomplete ? "neutral" : "success"}
-          label={incomplete ? "Unknown" : "All clear"}
+          variant={incomplete || rostersHidden ? "neutral" : "success"}
+          label={incomplete ? "Unknown" : rostersHidden ? "Partly checked" : "All clear"}
         />
         <Text>
           {incomplete
             ? "Some checks could not run. Refresh to try again."
-            : "All clear. Nothing needs you right now."}
+            : rostersHidden
+              ? "Nothing needs you right now. Rosters were not checked: your role cannot open them."
+              : "All clear. Nothing needs you right now."}
         </Text>
       </HStack>
     );

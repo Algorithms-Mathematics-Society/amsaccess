@@ -225,8 +225,8 @@ export const guides: Guide[] = [
         id: "installation-warning",
         title: "If your computer blocks installation",
         paragraphs: [
-          "A checksum and an operating-system publisher check answer different questions. Signing and notarization status have not been independently verified here for each installer.",
-          "If Windows, macOS, your Linux system or your organization blocks the file or reports a security concern, stop and contact your organizer or device administrator. A matching checksum is not a reason to override a warning.",
+          "One warning is expected on Windows. The Windows installers are not code-signed, so SmartScreen may show “Windows protected your PC”. Compare the SHA-256 first. If it matches, choose More info and Run anyway. If it does not match, do not run the file.",
+          "Stop at any other block or security warning: from antivirus software, from macOS or Linux, or from your organization’s device rules. Contact your organizer or device administrator. A matching checksum is not a reason to override those.",
           "Do not turn off antivirus protection, remove security restrictions or bypass device-management rules to install the app.",
         ],
         links: [{ href: "mailto:team@amshq.in", label: "Ask the AMS team about a download" }],
