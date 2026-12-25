@@ -13,7 +13,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
   }));
   return (
     <>
-      <MarketingHeader />
+      <MarketingHeader forCandidates />
       <div className={styles.docs}>
         <a href="#docs-content" className={styles.skipLink}>
           Skip to documentation

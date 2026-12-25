@@ -43,6 +43,32 @@
   color: var(--color-text-secondary);
   text-wrap: pretty;
 }
+.heroActions {
+  margin-top: 32px;
+}
+.heroButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: var(--radius-element);
+  background: var(--color-background-inverted);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+.heroButton:hover {
+  background: var(--color-text-accent);
+}
+.hero > .proof {
+  margin-top: 24px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
 .hero > .exampleNote {
   margin-top: 18px;
   font-size: 13px;
@@ -155,6 +181,9 @@ ol.details {
 .more {
   margin-top: 36px !important;
   font-size: 15px;
+}
+.more a + a {
+  margin-left: 28px;
 }
 .more a {
   color: var(--color-text-accent);

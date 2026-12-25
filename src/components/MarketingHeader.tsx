@@ -82,7 +82,8 @@ function currentPage(pathname: string, href: string) {
   );
 }
 
-export function MarketingHeader() {
+/** `forCandidates` keeps Download as the main button, on the guides. */
+export function MarketingHeader({ forCandidates = false }: { forCandidates?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState<MenuName | null>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -311,14 +312,35 @@ export function MarketingHeader() {
           >
             Organizer sign in
           </Link>
-          <Link
-            href={ACCESS_DOWNLOAD_URL}
-            className={styles.appLink}
-            onClick={close}
-          >
-            <span>Download Access</span>
-            <ArrowUpRight size={14} strokeWidth={1.6} aria-hidden="true" />
-          </Link>
+          {forCandidates ? (
+            <Link
+              href={ACCESS_DOWNLOAD_URL}
+              className={styles.appLink}
+              onClick={close}
+            >
+              <span>Download Access</span>
+              <ArrowUpRight size={14} strokeWidth={1.6} aria-hidden="true" />
+            </Link>
+          ) : (
+            <>
+              <Link
+                href={ACCESS_DOWNLOAD_URL}
+                className={`${styles.navLink} ${styles.signInLink}`}
+                onClick={close}
+              >
+                Download
+              </Link>
+              <Link
+                href="/contact"
+                className={styles.appLink}
+                aria-current={pathname === "/contact" ? "page" : undefined}
+                data-count="plan"
+                onClick={close}
+              >
+                Plan a round
+              </Link>
+            </>
+          )}
           <button
             ref={(node) => {
               triggers.current.mobile = node;

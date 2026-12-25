@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import "@/styles/access-theme.css";
 import "@/styles/org-theme-bridge.css";
 import {
+  BarChart3,
   CalendarDays,
   FileCode2,
   LayoutDashboard,
@@ -26,7 +27,11 @@ const NAV = [
   { href: "/org/participants", label: "Students", icon: Users },
   { href: "/org/support", label: "Support", icon: MessageSquare },
   { href: "/org/mails", label: "Mails", icon: Mail },
+  { href: "/org/visits", label: "Site visits", icon: BarChart3 },
 ] as const;
+
+/** Refused to everybody else by the page itself. */
+const OWNER_ADMIN_ONLY: readonly string[] = ["/org/visits"];
 
 /** Sections an intern has no business in, so the nav does not offer them.
  *
@@ -54,10 +59,11 @@ export function OrgShell({ children }: { children: React.ReactNode }) {
   // The layout seeds this before rendering role-specific navigation.
   const { role } = useOrgRole();
 
-  const nav =
-    !role || role === "intern"
-      ? NAV.filter((i) => !INTERN_HIDDEN.includes(i.href))
-      : NAV;
+  const nav = NAV.filter(
+    ({ href }) =>
+      !((!role || role === "intern") && INTERN_HIDDEN.includes(href)) &&
+      !(role !== "owner" && role !== "admin" && OWNER_ADMIN_ONLY.includes(href)),
+  );
   const headerRef = useRef<HTMLElement>(null);
   const mobileNavRef = useRef<HTMLElement>(null);
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "@/styles/access-theme.css";
+import { VisitCounter } from "@/components/VisitCounter";
 import { SITE_URL } from "@/lib/product-links";
 
 // Public pages supply their own complete title; avoid appending the app shell brand twice.
@@ -34,6 +35,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
       data-access-marketing
       data-access-theme
     >
+      <VisitCounter />
       {children}
     </div>
   );

@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { AMS_WEBSITE_URL } from "@/lib/product-links";
+import { ASCENT_PROOF } from "@/lib/proof";
 import { AMS_TEAM_EMAIL, AMS_PARTNERS_EMAIL } from "@/lib/ams-contact";
 import styles from "./page.module.css";
 
@@ -107,7 +108,7 @@ export default function AboutPage() {
               <p>
                 Derive focuses on quantitative reasoning. Ascent focuses on
                 systems engineering. Access supports assessment delivery
-                and review.
+                and review. {ASCENT_PROOF}
               </p>
             </div>
             <div className={styles.programs}>
@@ -201,6 +202,13 @@ export default function AboutPage() {
             <div className={styles.sectionHeading}>
               <p className={styles.eyebrow}>Talk with AMS</p>
               <h2 id="connect-title">Tell us what you have in mind.</h2>
+              <p>
+                Planning a contest, a hiring round or an exam? We reply within 48
+                hours.
+              </p>
+              <Link href="/contact" className={styles.button} data-count="plan">
+                Plan a round
+              </Link>
             </div>
             <div className={styles.contacts}>
               <article>

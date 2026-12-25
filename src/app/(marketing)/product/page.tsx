@@ -236,9 +236,14 @@ export default function ProductPage() {
             console. Candidates work in a desktop app that checks their device
             before they enter.
           </p>
+          <div className={styles.heroActions}>
+            <Link className={styles.heroButton} href="/contact" data-count="plan">
+              Plan a round
+            </Link>
+          </div>
           <p className={styles.exampleNote}>
-            Screens show Access 6.0 with example data. Select any screen to
-            enlarge it.
+            Screens show Access with example data. Select any screen to enlarge
+            it.
           </p>
         </section>
 
@@ -291,6 +296,9 @@ export default function ProductPage() {
               {stage.link && (
                 <p className={styles.more}>
                   <Link href={stage.link.href}>{stage.link.label}</Link>
+                  {stage.id === "review" && (
+                    <Link href="/contact" data-count="plan">Plan a round</Link>
+                  )}
                 </p>
               )}
             </div>
@@ -335,8 +343,8 @@ export default function ProductPage() {
               about a problem format, a device or a review requirement.
             </p>
             <div className={styles.actions}>
-              <Link className={styles.button} href="/contact">
-                Plan a round with us
+              <Link className={styles.button} href="/contact" data-count="plan">
+                Plan a round
               </Link>
               <a href={ORGANIZER_SIGN_IN_URL}>Organizer sign in</a>
             </div>

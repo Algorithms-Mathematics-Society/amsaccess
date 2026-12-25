@@ -1,65 +1,70 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import {
   ArrowRight,
   ArrowUpRight,
   Check,
   Loader2,
-  MessageSquare,
-  ShieldCheck,
-  Users,
 } from "lucide-react";
 import { AMS_TEAM_EMAIL } from "@/lib/ams-contact";
+import { count } from "@/lib/client/count";
 import styles from "./Contact.module.css";
 
 const topics = [
   {
     value: "Sales",
-    label: "Plan an assessment",
-    detail: "New teams & assessments",
-    icon: Users,
-    title: "Tell us about your assessment.",
-    intro:
-      "Describe the round you want to run and any questions about pricing, setup, or review.",
-    hint: "What kind of assessment are you planning? Include your timeline or any questions, if you know them.",
-    email: AMS_TEAM_EMAIL,
+    label: "Plan a round",
+    title: "Tell us about your round.",
+    hint: "Include the date, the format or any question, if you have them.",
   },
   {
     value: "Support",
-    label: "Get product help",
-    detail: "App setup & product questions",
-    icon: MessageSquare,
+    label: "Product help",
     title: "Describe the problem.",
-    intro:
-      "Include what you were trying to do, what happened, and any error message you saw.",
     hint: "What were you trying to do, and what happened instead? You can include your device and any visible error message.",
-    email: AMS_TEAM_EMAIL,
   },
   {
     value: "Security",
     label: "Security & privacy",
-    detail: "Questions & concerns",
-    icon: ShieldCheck,
     title: "Send your question or concern.",
-    intro:
-      "Ask about permissions, data handling, or a security concern. Include a brief description without private information.",
     hint: "What would you like to understand or report? Leave out passwords, access tokens, and private assessment material.",
-    email: AMS_TEAM_EMAIL,
   },
 ] as const;
+/** What a visitor plans. A button elsewhere can choose one: /contact?for=exam */
+const plans = [
+  { value: "contest", label: "Contest" },
+  { value: "hiring", label: "Hiring round" },
+  { value: "exam", label: "Exam" },
+  { value: "unsure", label: "Not sure yet" },
+] as const;
+type Plan = (typeof plans)[number]["value"];
 type Topic = (typeof topics)[number]["value"];
 
-export function ContactForm() {
+export function ContactForm({ intro }: { intro: ReactNode }) {
   const [category, setCategory] = useState<Topic>("Sales");
+  const [plan, setPlan] = useState<Plan | "">("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
   const [sentEmail, setSentEmail] = useState("");
   const busy = useRef(false);
+  const started = useRef(false);
   const feedback = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const topic = topics.find((item) => item.value === category)!;
+
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("for");
+    const known = plans.find(({ value }) => value === asked);
+    if (known) setPlan(known.value);
+  }, []);
 
   useEffect(() => {
     if (status === "sent" || error) feedback.current?.focus();
@@ -79,6 +84,8 @@ export function ContactForm() {
       );
       return;
     }
+    const planned =
+      category === "Sales" ? plans.find(({ value }) => value === plan) : null;
     busy.current = true;
     setError("");
     setStatus("sending");
@@ -92,7 +99,7 @@ export function ContactForm() {
         body: JSON.stringify({
           name,
           email,
-          message,
+          message: planned ? `Planning: ${planned.label}\n\n${message}` : message,
           category,
           organization: String(data.get("organization") || "").trim(),
           expectedRoundVolume:
@@ -116,7 +123,10 @@ export function ContactForm() {
         throw new Error("Unconfirmed submission");
       setSentEmail(email);
       form.reset();
+      setPlan("");
+      started.current = false;
       setStatus("sent");
+      count("form_sent");
     } catch {
       setError(
         "We couldn’t confirm your message was sent. Your details are still here. Check your connection, try again, or email us directly.",
@@ -133,80 +143,30 @@ export function ContactForm() {
       <form
         ref={formRef}
         onSubmit={submit}
+        onInput={() => {
+          if (started.current) return;
+          started.current = true;
+          count("form_started");
+        }}
         className={styles.contactForm}
         aria-label="Contact Access"
         aria-busy={status === "sending"}
       >
-        <fieldset
-          className={styles.topics}
-          disabled={status === "sending" || status === "sent"}
-        >
-          <legend>How can we help?</legend>
-          <div className={styles.topicGrid}>
-            {topics.map(({ value, label, detail, icon: Icon }) => (
-              <label className={styles.topic} key={value}>
-                <input
-                  type="radio"
-                  name="category"
-                  value={value}
-                  checked={category === value}
-                  onChange={() => {
-                    setCategory(value);
-                    setError("");
-                  }}
-                />
-                <span className={styles.topicContent}>
-                  <span className={styles.topicTop}>
-                    <Icon size={19} strokeWidth={1.5} aria-hidden="true" />
-                    <span className={styles.radioMark} />
-                  </span>
-                  <strong>{label}</strong>
-                  <span>{detail}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
         <div className={styles.conversation}>
-          <aside
-            className={styles.context}
-            aria-labelledby="contact-context-title"
-          >
-            <p className={styles.eyebrow}>Your enquiry</p>
-            <h2 id="contact-context-title">{topic.title}</h2>
-            <p>{topic.intro}</p>
-            {category === "Support" && (
-              <div className={styles.contextNote}>
-                In a live assessment? Contact your organizer for round-specific
-                help. This form is not a live support channel.
-              </div>
-            )}
-            {category === "Security" && (
-              <Link className={styles.inlineLink} href="/security">
-                Explore security & privacy{" "}
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </Link>
-            )}
+          <aside className={styles.context}>
+            {intro}
             <div className={styles.nextSteps}>
-              <h3>What happens next</h3>
+              <h2>What happens next</h2>
               <ol>
                 <li>
                   <span>01</span>
-                  <p>Your message is sent to the Access team.</p>
+                  <p>Your message goes to the Access team.</p>
                 </li>
                 <li>
                   <span>02</span>
-                  <p>Any follow-up will go to the email address you share.</p>
+                  <p>We reply by email within 48 hours.</p>
                 </li>
               </ol>
-            </div>
-            <div className={styles.direct}>
-              <p>Prefer email?</p>
-              <a href={"mailto:" + topic.email}>
-                {topic.email}
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
             </div>
           </aside>
 
@@ -224,8 +184,8 @@ export function ContactForm() {
                 <p className={styles.eyebrow}>Message sent</p>
                 <h2>Thank you for your message.</h2>
                 <p>
-                  Your enquiry is on its way to the team. Any follow-up will go
-                  to <strong>{sentEmail}</strong>.
+                  Your message is on its way to the team. We reply to{" "}
+                  <strong>{sentEmail}</strong> within 48 hours.
                 </p>
                 <p>There’s no need to send it again.</p>
                 <button
@@ -247,10 +207,34 @@ export function ContactForm() {
               </div>
             ) : (
               <>
+                <Choices
+                  legend="How can we help?"
+                  name="category"
+                  options={topics}
+                  chosen={category}
+                  disabled={status === "sending"}
+                  onChoose={(value) => {
+                    setCategory(value);
+                    setError("");
+                  }}
+                />
                 <div className={styles.formHeading}>
-                  <h2>Your message</h2>
+                  <h2>{topic.title}</h2>
                   <span>Only three required fields.</span>
                 </div>
+                {category === "Support" && (
+                  <p className={styles.contextNote}>
+                    In a live assessment? Contact your organizer for
+                    round-specific help. This form is not a live support
+                    channel.
+                  </p>
+                )}
+                {category === "Security" && (
+                  <p className={styles.contextNote}>
+                    You may find the answer on the{" "}
+                    <Link href="/security">security & privacy page</Link>.
+                  </p>
+                )}
                 <fieldset
                   className={styles.fields}
                   disabled={status === "sending"}
@@ -258,6 +242,16 @@ export function ContactForm() {
                   <legend className={styles.srOnly}>
                     Your contact details and message
                   </legend>
+                  {category === "Sales" && (
+                    <Choices
+                      legend="What are you planning?"
+                      name="plan"
+                      options={plans}
+                      chosen={plan}
+                      disabled={false}
+                      onChoose={setPlan}
+                    />
+                  )}
                   <div className={styles.fieldRow}>
                     <div className={styles.field}>
                       <label htmlFor="contact-name">Name</label>
@@ -318,7 +312,7 @@ export function ContactForm() {
                       id="contact-message"
                       name="message"
                       rows={5}
-                      maxLength={4000}
+                      maxLength={3900}
                       required
                       aria-describedby="message-hint message-safety"
                     />
@@ -347,8 +341,8 @@ export function ContactForm() {
                     tabIndex={-1}
                   >
                     <p>{error}</p>
-                    <a href={"mailto:" + topic.email}>
-                      Email {topic.email}{" "}
+                    <a href={"mailto:" + AMS_TEAM_EMAIL}>
+                      Email {AMS_TEAM_EMAIL}{" "}
                       <ArrowUpRight size={13} aria-hidden="true" />
                     </a>
                   </div>
@@ -375,7 +369,7 @@ export function ContactForm() {
                     )}
                   </button>
                   <p>
-                    Your details help us handle your enquiry and reply by email.
+                    <strong>We reply within 48 hours.</strong>
                     <br />
                     <Link href="/privacy#information">
                       Read the privacy notice
@@ -393,5 +387,41 @@ export function ContactForm() {
         </div>
       </form>
     </div>
+  );
+}
+
+function Choices<Value extends string>({
+  legend,
+  name,
+  options,
+  chosen,
+  disabled,
+  onChoose,
+}: {
+  legend: string;
+  name: string;
+  options: readonly { value: Value; label: string }[];
+  chosen: Value | "";
+  disabled: boolean;
+  onChoose: (value: Value) => void;
+}) {
+  return (
+    <fieldset className={styles.choices} disabled={disabled}>
+      <legend>{legend}</legend>
+      <div>
+        {options.map(({ value, label }) => (
+          <label key={value}>
+            <input
+              type="radio"
+              name={name}
+              value={value}
+              checked={chosen === value}
+              onChange={() => onChoose(value)}
+            />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

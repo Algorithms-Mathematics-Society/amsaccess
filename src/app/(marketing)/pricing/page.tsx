@@ -30,16 +30,15 @@ export default function PricingPage() {
               with the team.
             </p>
             <div className={styles.actions}>
-              <Link href="/contact" className={styles.primary}>
-                Ask about pricing
+              <Link href="/contact" className={styles.primary} data-count="quote">
+                Get a quote
               </Link>
               <Link href="/product" className={styles.secondary}>
                 Explore the product
               </Link>
             </div>
             <p className={styles.heroNote}>
-              Pricing is discussed directly with the team. There are no published
-              rates or self-service plans on this page.
+              Your quote depends on format, candidates and dates.
             </p>
           </header>
 
@@ -48,7 +47,7 @@ export default function PricingPage() {
           <section className={styles.process} aria-labelledby="pricing-process">
             <div className={styles.sectionIntro}>
               <p className={styles.eyebrow}>How to proceed</p>
-              <h2 id="pricing-process">How to ask about pricing.</h2>
+              <h2 id="pricing-process">How to get a quote.</h2>
             </div>
             <ol className={styles.processSteps}>
               <li>
@@ -62,8 +61,8 @@ export default function PricingPage() {
               <li>
                 <h3>Clarify what you need</h3>
                 <p>
-                  Any follow-up will go to the email you provide. Use that
-                  conversation to confirm product fit, timing, and requirements.
+                  We reply by email within 48 hours. Use that conversation to
+                  confirm product fit, timing, and requirements.
                   An enquiry does not reserve an assessment or book a meeting.
                 </p>
               </li>
@@ -79,12 +78,12 @@ export default function PricingPage() {
 
           <section className={styles.confirm} aria-labelledby="confirm-title">
             <div>
-              <p className={styles.eyebrow}>Before you decide</p>
-              <h2 id="confirm-title">What your quote should make clear.</h2>
+              <p className={styles.eyebrow}>In writing, before you decide</p>
+              <h2 id="confirm-title">Every quote includes</h2>
               <p>
-                Use this checklist when reviewing an offer. Product capabilities
-                described on this website are not a statement of what a particular
-                quote includes.
+                You see what the round costs and what you get for it before you
+                agree to anything. If your team also needs data handling or
+                retention terms, ask for them in the same quote.
               </p>
               <Link href="/security" className={styles.textLink}>
                 Read about security &amp; privacy
@@ -92,29 +91,23 @@ export default function PricingPage() {
             </div>
             <ol className={styles.requirements}>
               <li>
-                <h3>Scope and price</h3>
+                <h3>Total cost</h3>
+                <p>The full price of your round, and what it covers.</p>
+              </li>
+              <li>
+                <h3>Taxes</h3>
+                <p>Any taxes that apply to your round.</p>
+              </li>
+              <li>
+                <h3>Support</h3>
                 <p>
-                  Confirm what you are buying, how usage is counted, the total
-                  cost and applicable taxes, payment terms, and any limits. Ask
-                  how extra candidates, further rounds, or a change of date
-                  would affect the quote.
+                  The help your team gets before and during the round, and how to
+                  reach us.
                 </p>
               </li>
               <li>
-                <h3>Readiness and support</h3>
-                <p>
-                  Confirm device requirements and setup responsibilities. Agree
-                  who candidates should contact during the round, through which
-                  channel, and any support commitments your team needs.
-                </p>
-              </li>
-              <li>
-                <h3>Data and review</h3>
-                <p>
-                  Confirm who can review assessment records, what is collected
-                  for your setup, and the applicable retention and deletion
-                  terms before you invite candidates.
-                </p>
+                <h3>Extra candidates</h3>
+                <p>What it costs if more people join than you planned.</p>
               </li>
             </ol>
           </section>
@@ -179,15 +172,15 @@ export default function PricingPage() {
           <section className={styles.closing} aria-labelledby="pricing-next">
             <div>
               <p className={styles.eyebrow}>Your next step</p>
-              <h2 id="pricing-next">Ask about your assessment.</h2>
+              <h2 id="pricing-next">Get a quote for your round.</h2>
               <p>
                 Send your assessment details and pricing questions to the team.
                 You can leave candidate numbers or dates open if they are not
                 decided yet.
               </p>
             </div>
-            <Link href="/contact" className={styles.primary}>
-              Ask about pricing
+            <Link href="/contact" className={styles.primary} data-count="quote">
+              Get a quote
             </Link>
           </section>
         </div>

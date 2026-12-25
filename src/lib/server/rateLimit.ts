@@ -18,6 +18,8 @@ export const rateLimitPolicies = {
   accountAddress: { limit: 600, windowMs: 5 * 60_000 },
   authHourly: { limit: 20, windowMs: 60 * 60_000 },
   contact: { limit: 6, windowMs: 10 * 60_000 },
+  // count: page visits and clicks. Many people can share one campus address.
+  count: { limit: 600, windowMs: 60_000 },
   waitlist: { limit: 10, windowMs: 10 * 60_000 },
   // publicRead: for unauthenticated endpoints (tighter than privateRead)
   publicRead: { limit: 30, windowMs: 60_000 },
