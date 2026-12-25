@@ -221,6 +221,7 @@ function limiterHarness() {
     require: (name) => {
       if (name === "@/lib/server/request")
         return { getClientIp: (request) => request.ip };
+      if (name === "@/lib/server/upstash") return { sharedStore: () => null };
       if (name === "@upstash/ratelimit") return { Ratelimit: class {} };
       if (name === "@upstash/redis") return { Redis: class {} };
       throw new Error("Unexpected dependency: " + name);
