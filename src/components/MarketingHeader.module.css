@@ -79,6 +79,7 @@
 }
 .brandMark {
   display: none;
+  height: 24px;
 }
 .brandByline {
   /* Sits on the wordmark's baseline. */
