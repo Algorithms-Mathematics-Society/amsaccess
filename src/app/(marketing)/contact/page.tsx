@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <>
-      <MarketingHeader />
+      <MarketingHeader pageHasButton />
       <main id="contact-content" tabIndex={-1} className={styles.page}>
         <div className={styles.container}>
           <ContactForm

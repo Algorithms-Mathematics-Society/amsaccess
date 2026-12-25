@@ -93,26 +93,6 @@
   color: var(--color-text-accent);
   font-weight: 500;
 }
-.navHelp {
-  padding: 22px 10px 0;
-  border-top: 1px solid var(--color-border);
-  font-size: 11px;
-}
-.navHelp p {
-  color: var(--color-text-secondary);
-  margin-bottom: 5px;
-}
-.navHelp a {
-  display: flex;
-  width: fit-content;
-  align-items: center;
-  gap: 5px;
-  min-height: 36px;
-  font-weight: 500;
-}
-.navHelp a:hover {
-  color: var(--color-text-accent);
-}
 .contentColumn {
   min-width: 0;
 }
@@ -689,22 +669,6 @@
 }
 .contents li a:hover {
   color: var(--color-text-accent);
-}
-.contentsHelp {
-  border-top: 1px solid var(--color-border);
-  margin-top: 30px;
-  padding-top: 20px;
-  font-size: 11px;
-}
-.contentsHelp > p {
-  color: var(--color-text-secondary);
-}
-.contentsHelp a {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  min-height: 38px;
-  font-weight: 500;
 }
 .guideEnd {
   margin-top: 48px;

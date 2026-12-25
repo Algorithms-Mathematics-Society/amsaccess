@@ -46,7 +46,7 @@ export default async function UseCasePage({ params }: Props) {
           questions(page.questions.map((item) => ({ question: item.title, answer: item.body }))),
         ]}
       />
-      <MarketingHeader />
+      <MarketingHeader pageHasButton />
       <main id="use-case-main">
         <section className={styles.hero} aria-labelledby="use-case-title">
           <h1 id="use-case-title">{page.title}</h1>

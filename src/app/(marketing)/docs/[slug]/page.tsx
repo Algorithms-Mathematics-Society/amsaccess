@@ -6,13 +6,12 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   ChevronDown,
   Info,
 } from "lucide-react";
 import { ProductImage } from "@/components/ProductImage";
 import { productMedia } from "../../product/product-media";
-import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
+import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import { guides, getGuide, audienceLabels } from "../guides";
 import { guideSearch } from "@/lib/guide-search";
 import { article, breadcrumbs, StructuredData } from "@/lib/structured-data";
@@ -50,9 +49,6 @@ export default async function GuidePage({
   const guide = getGuide(slug);
   if (!guide) notFound();
   const next = getGuide(guide.next)!;
-  const organizerGuide = guide.audience === "organizers" || guide.audience === "reviewers";
-  const accessHref = organizerGuide ? ORGANIZER_SIGN_IN_URL : ACCESS_DOWNLOAD_URL;
-  const accessLabel = organizerGuide ? "Organizer sign in" : "Download Access";
   const contents = (
     <ol>
       {guide.sections.map((section) => (
@@ -188,9 +184,6 @@ export default async function GuidePage({
             <Link href="/contact">
               General enquiries <ArrowRight size={14} aria-hidden="true" />
             </Link>
-            <a href={accessHref}>
-              {accessLabel} <ArrowUpRight size={14} aria-hidden="true" />
-            </a>
           </div>
         </div>
       </article>
@@ -199,12 +192,6 @@ export default async function GuidePage({
           <p>On this page</p>
           {contents}
         </nav>
-        <div className={styles.contentsHelp}>
-          <p>{organizerGuide ? "Your web workspace" : "Candidate desktop app"}</p>
-          <a href={accessHref}>
-            {accessLabel} <ArrowUpRight size={13} aria-hidden="true" />
-          </a>
-        </div>
       </aside>
     </div>
   );

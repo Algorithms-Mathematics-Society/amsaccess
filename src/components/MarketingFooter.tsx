@@ -1,7 +1,7 @@
 import Link from "next/link";
 import "@/styles/access-theme.css";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
-import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
+import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import { AccessLogo } from "./AccessLogo";
 import styles from "./MarketingFooter.module.css";
 
@@ -79,19 +79,6 @@ export function MarketingFooter() {
           <nav className={styles.appGroup} aria-labelledby="footer-app-title">
             <h2 id="footer-app-title">App access</h2>
             <ul>
-              <li>
-                <a href={ORGANIZER_SIGN_IN_URL} className={styles.appLink}>
-                  <span>
-                    <strong>Organizer sign in</strong>
-                    <span>Manage assessments and review results.</span>
-                  </span>
-                  <ArrowUpRight
-                    size={15}
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                  />
-                </a>
-              </li>
               <li>
                 <a href={ACCESS_DOWNLOAD_URL} className={styles.appLink}>
                   <span>

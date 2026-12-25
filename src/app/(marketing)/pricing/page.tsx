@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function PricingPage() {
   return (
     <>
-      <MarketingHeader />
+      <MarketingHeader pageHasButton />
       <main id="pricing-content" tabIndex={-1} className={styles.page}>
         <div className={styles.container}>
           <header className={styles.hero}>

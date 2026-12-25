@@ -65,7 +65,7 @@ export const guides: Guide[] = [
         id: "where-to-go",
         title: "Know which place to use",
         paragraphs: [
-          "This website explains Access and provides public guidance. Candidates download the desktop app at app.amsaccess.com. Existing organizers use Organizer sign in on this website.",
+          "This website explains Access and provides public guidance. Candidates download the desktop app at app.amsaccess.com. Existing organizers work in their team’s web workspace.",
           "Candidates complete assessments in the desktop app. Follow your invitation and organizer’s instructions for your account, assessment window, and required setup.",
         ],
       },
@@ -268,7 +268,7 @@ export const guides: Guide[] = [
           },
           {
             "title": "Open the installed desktop app",
-            "body": "Complete installation before assessment day. Follow your organizer’s account instructions and use the login details issued for your round. The organizer sign-in on this website is for teams running assessments."
+            "body": "Complete installation before assessment day. Follow your organizer’s account instructions and use the login details issued for your round."
           },
           {
             "title": "Find the right contest",
@@ -671,7 +671,7 @@ export const guides: Guide[] = [
     "description": "Create a contest, attach questions, prepare the roster and check access before publishing.",
     "audience": "organizers",
     "intro": "Build the round in the same order candidates will experience it: clear instructions, working access, then the assessment itself.",
-    "before": "Use Organizer sign in for your organization’s workspace. For a first round, contact the team to confirm setup, formats and responsibilities before inviting candidates.",
+    "before": "Open your organization’s web workspace. For a first round, contact the team to confirm setup, formats and responsibilities before inviting candidates.",
     "sections": [
       {
         "id": "define-round",
