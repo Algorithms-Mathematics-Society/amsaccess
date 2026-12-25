@@ -15,6 +15,13 @@ export const metadata: Metadata = {
 
 // Reviewed against the desktop repository's CHANGELOG.md for that exact version.
 const highlights: Record<string, string[]> = {
+  "v6.2.0": [
+    "A Run that passes no longer says “Accepted”. It says that the samples or your own tests passed, and that a run is not a submission.",
+    "The Submit button says what happened. “Submit again” means that nobody knows yet whether your code arrived; pressing it again does not count twice.",
+    "“Submitted” means that your code arrived, and stays until you change the code. “Submit Failed” is only shown when the submission failed.",
+    "The new Access logo, in the app and as its icon.",
+    "Install this version by hand, as before. The app does not announce it by itself.",
+  ],
   "v6.1.2": [
     "When the exam server cannot be reached, you can go on writing. A line above the editor says that your code is kept on this computer, and when to submit.",
     "When the server refuses one saved draft, the other problems are still saved.",
