@@ -15,6 +15,15 @@ export const metadata: Metadata = {
 
 // Reviewed against the desktop repository's CHANGELOG.md for that exact version.
 const highlights: Record<string, string[]> = {
+  "v6.1.2": [
+    "When the exam server cannot be reached, you can go on writing. A line above the editor says that your code is kept on this computer, and when to submit.",
+    "When the server refuses one saved draft, the other problems are still saved.",
+    "A camera that another program was using is tried again by itself, and a camera that stops sending pictures is called that.",
+    "Photos that are due while you have no connection are kept until the app closes, up to six of them, and sent when the connection is back.",
+    "When staff let you continue past a check, it works while you wait at that step. You do not have to start again.",
+    "The picture of the face check is no longer written to your disk, and pictures that older versions left there are removed.",
+    "Install this version by hand, as before. The app does not announce it by itself.",
+  ],
   "v6.1.1": [
     "If another program gets in front of the exam, the exam comes back by itself on Windows, on a Mac, and on Linux with GNOME.",
     "Linux: the app no longer closes when the camera starts. With some cameras 6.1.0 could, so please install this version.",
