@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import * as body from "../../src/lib/server/body.ts";
 import * as settings from "../../src/lib/client/contestSettings.ts";
 import * as bench from "../../src/lib/benchStandings.ts";
 import * as teamSetup from "../../src/lib/teamSetup.ts";
@@ -31,10 +32,16 @@ function load(path, modules, globals = {}) {
   return context.exports;
 }
 const server = load("lib/server/amsApi.ts", {});
+/** The real access rule, for a member of staff. */
+const forStaff = load("lib/server/contestAccess.ts", {
+  "@/lib/server/amsApi": { callAmsApi: async () => ({ ok: true, status: 200, data: { role: "owner" } }) },
+});
 function route(path, calls = [], data = { uid: "c" }) {
   return load(path, {
     "@/lib/server/session": { requireSubject: async () => "staff" },
     "@/lib/server/amsApi": { ...server, callAmsApi: async (...args) => (calls.push(args), { ok: true, status: 200, data }) },
+    "@/lib/server/body": body,
+    "@/lib/server/contestAccess": forStaff,
     "@/lib/client/contestSettings.ts": settings,
     "@/lib/benchStandings.ts": bench,
     "@/lib/teamSetup": { UUID: /./ },
@@ -125,6 +132,8 @@ test("the scoreboard passes a page on, and ranks a benchmarking round whole", as
   const { GET } = load(`${BASE}[uid]/scoreboard/route.ts`, {
     "@/lib/server/session": { requireSubject: async () => "staff" },
     "@/lib/benchStandings.ts": bench,
+    "@/lib/server/body": body,
+    "@/lib/server/contestAccess": forStaff,
     "@/lib/server/amsApi": {
       ...server,
       callAmsApi: async (_method, path) => {
@@ -148,6 +157,7 @@ test("the session list passes paging on and hands the total back when there is o
     fetch: async (url) => (seen.push(new URL(url)), new Response("[]", { headers })),
   });
   const { GET } = load(`${BASE}[uid]/invigilation/route.ts`, {
+    "@/lib/server/body": body,
     "@/lib/server/session": { requireSubject: async () => "staff" },
     "@/lib/server/amsApi": live,
   });

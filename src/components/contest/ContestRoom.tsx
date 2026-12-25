@@ -222,6 +222,15 @@ export default function ContestRoom({ initial }: { initial: Contest }) {
           </div>
         )}
 
+        {/* What people without a staff role get of a contest that is not a
+            practice one: see lib/server/contestAccess. */}
+        {!contest.is_practice && contest.problems.length === 0 && (
+          <p className="mb-6 rounded-lg border border-ams-border bg-ams-surface p-8 text-center text-ams-muted">
+            There are no problems to show here. A contest that is not a practice run is
+            taken in the AMS Access app.
+          </p>
+        )}
+
         <div className="flex flex-wrap gap-2">
           {contest.problems.map((p) => (
             <button

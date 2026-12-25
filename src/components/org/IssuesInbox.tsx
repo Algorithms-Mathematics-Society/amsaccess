@@ -7,6 +7,7 @@ import { useWaitingOnStaff } from "./LiveStatusStrip";
 import { useConfirm } from "./ConfirmDialog";
 import { startOrgSupportPolling } from "@/lib/client/orgPolling";
 import type { SupportSummary } from "@/lib/client/support";
+import { gateDoubts, type EntryGate } from "@/lib/client/entryGate";
 import {
   groupAppReports,
   helpMayBeMissing,
@@ -16,7 +17,6 @@ import {
   readAppReports,
   type InboxItem,
   type InboxKind,
-  type Override,
   type ReadinessRow,
 } from "@/lib/client/issuesInbox";
 
@@ -33,6 +33,18 @@ const NO_TICKETS: SupportSummary[] = [];
 const chip = (on: boolean) =>
   `rounded-lg px-3 py-1.5 text-xs font-medium ${on ? "bg-slate-900 text-white" : "border border-slate-300 text-slate-700 hover:border-slate-900"}`;
 
+/** What the entry gate's lists cannot tell right now. */
+export function GateDoubts({ gate }: { gate: EntryGate }) {
+  return gateDoubts(gate).map((doubt) => (
+    <p
+      key={doubt}
+      className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+    >
+      {doubt}
+    </p>
+  ));
+}
+
 /**
  * Everything waiting on staff for this contest, in one list: re-entry
  * requests, help requests, entry-gate blocks and this contest's support
@@ -43,19 +55,19 @@ export function IssuesInbox({
   contestUid,
   enabled,
   active,
-  readiness,
-  overrides,
+  gate,
   renderEntryAction,
   renderPerson,
 }: {
   contestUid: string;
   enabled: boolean;
   active: boolean;
-  readiness: ReadinessRow[];
-  overrides: Override[];
+  gate: EntryGate;
   renderEntryAction: (row: ReadinessRow) => React.ReactNode;
   renderPerson: (displayName: string, loginId: string) => React.ReactNode;
 }) {
+  const readiness = gate.readiness.rows;
+  const overrides = gate.overrides.rows;
   const { feed, waiting, openHelp } = useWaitingOnStaff(contestUid, enabled);
   const [status, setStatus] = useState<"open" | "resolved">("open");
   const [kind, setKind] = useState<InboxKind | "all">("all");
@@ -215,9 +227,10 @@ export function IssuesInbox({
 
   const empty = !enabled
     ? "Not shown for your role. Ask an admin for contest staff access."
-    : feed.errors.length > 0 || ticketError
+    : feed.errors.length > 0 || ticketError || gateDoubts(gate).length > 0
       ? "Could not confirm whether anything is waiting. Retrying automatically."
-      : feed.loading || (active && tickets?.status !== status)
+      : feed.loading ||
+          (active && (tickets?.status !== status || !gate.readiness.loaded))
         ? "Loading…"
         : status === "open"
           ? kind === "all"
@@ -284,7 +297,11 @@ export function IssuesInbox({
               className={chip(kind === value)}
             >
               {KIND_LABELS[value]}{" "}
-              <span className="tabular-nums">{counts[value]}</span>
+              <span className="tabular-nums">
+                {value === "entry" && !gate.readiness.loaded
+                  ? "?"
+                  : counts[value]}
+              </span>
             </button>
           ))}
         </div>
@@ -302,6 +319,7 @@ export function IssuesInbox({
           Support tickets could not be loaded: {ticketError}
         </p>
       )}
+      {enabled && <GateDoubts gate={gate} />}
       {mayMiss && (
         <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           An older request for help may be missing here. The server sends only

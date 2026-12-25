@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readSitting } from "./invigilation-incidents.ts";
-import { readPhotoTime, readVisits } from "./invigilation-photos.ts";
+import { readPhotoTime, readVisits, stripParts } from "./invigilation-photos.ts";
 
 const START = Date.parse("2026-12-20T04:00:00Z");
 const iso = (seconds) => new Date(START + seconds * 1000).toISOString();
@@ -124,4 +124,23 @@ test("the same report twice changes nothing, whatever the order", () => {
   assert.deepEqual(readVisits(once, []), [{ from: START, to: START + 900_000, closed: true }]);
   assert.equal(readVisits([...once, ...once], []).filter(({ from, to }) => to > from).length, 1);
   assert.deepEqual(readVisits([], [{ run: "a", at: 1 }]), []);
+});
+
+test("every hole of the record stands in the strip, also before the first and after the last photo", () => {
+  // Photos from minute 20 to 60 and from 80 to 100 of a two hour exam.
+  const photos = shots(...every(1200, 3600), ...every(4800, 6000));
+  const { gaps } = read([], photos);
+  assert.deepEqual(gaps, [[0, 1200, 20], [3600, 4800, 20], [6000, 7200, 20]]);
+  const holes = gaps.map(([, to]) => ({ to: START + to * 1000 }));
+  const kinds = (list) =>
+    stripParts(photos, list).map(({ photo, hole }) =>
+      photo ? (Date.parse(photo.captured_at) - START) / 1000 : hole,
+    );
+  assert.deepEqual(kinds(holes), [
+    holes[0], ...every(1200, 3600), holes[1], ...every(4800, 6000), holes[2],
+  ]);
+  // Still running: the last hole has no end yet.
+  const open = { to: null };
+  assert.deepEqual(kinds([open]).at(-1), open);
+  assert.deepEqual(kinds([]), [...every(1200, 3600), ...every(4800, 6000)]);
 });

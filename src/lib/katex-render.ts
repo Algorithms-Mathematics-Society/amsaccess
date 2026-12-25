@@ -30,12 +30,19 @@ const CODE_TOKEN = (n: number) => `@@KCODE${n}@@`;
 // the host's HTML-escaping and markdown passes unchanged. Use it as:
 //   const { masked, reinject } = extractMath(raw);
 //   return reinject(existingRenderer(masked));
+// A renderer that builds a tree (lib/markup) uses `split` for its text and
+// `source` for code and attributes instead, so that a formula can only ever
+// stand where text stands.
 export function extractMath(raw: string): {
   masked: string;
   reinject: (html: string) => string;
+  /** Text that may hold tokens, as plain text and finished formulas. */
+  split: (text: string) => (string | { html: string })[];
+  /** The text as it was written, for places that cannot hold a formula. */
+  source: (text: string) => string;
 } {
   const code: string[] = [];
-  const math: string[] = [];
+  const math: { html: string; source: string }[] = [];
 
   // 1. Mask code so its `$` can't be read as math.
   let s = raw.replace(/```[\s\S]*?```/g, (m) => {
@@ -53,13 +60,13 @@ export function extractMath(raw: string): {
   s = s.replace(/\$\$([\s\S]+?)\$\$/g, (m, tex: string) => {
     const html = renderMathHtml(tex, true);
     if (!html) return m;
-    math.push(html);
+    math.push({ html, source: m });
     return MATH_TOKEN(math.length - 1);
   });
   s = s.replace(/\$((?:[^$\\]|\\.)+?)\$/g, (m, tex: string) => {
     const html = renderMathHtml(tex, false);
     if (!html) return m;
-    math.push(html);
+    math.push({ html, source: m });
     return MATH_TOKEN(math.length - 1);
   });
 
@@ -67,7 +74,18 @@ export function extractMath(raw: string): {
   s = s.replace(/@@KCODE(\d+)@@/g, (_m, n: string) => code[Number(n)] ?? "");
 
   const reinject = (html: string) =>
-    html.replace(/@@KMATH(\d+)@@/g, (_m, n: string) => math[Number(n)] ?? "");
+    html.replace(/@@KMATH(\d+)@@/g, (_m, n: string) => math[Number(n)]?.html ?? "");
+  const split = (text: string) =>
+    text
+      .split(/(@@KMATH\d+@@)/)
+      .filter(Boolean)
+      .map((part) => {
+        const token = /^@@KMATH(\d+)@@$/.exec(part);
+        const found = token && math[Number(token[1])];
+        return found ? { html: found.html } : part;
+      });
+  const source = (text: string) =>
+    text.replace(/@@KMATH(\d+)@@/g, (token, n: string) => math[Number(n)]?.source ?? token);
 
-  return { masked: s, reinject };
+  return { masked: s, reinject, split, source };
 }

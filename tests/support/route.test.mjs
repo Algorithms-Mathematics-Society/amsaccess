@@ -1,3 +1,4 @@
+import * as body from "../../src/lib/server/body.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -25,6 +26,7 @@ function harness(subject = "staff-subject") {
     "next/server": {
       NextResponse: { json: (data, options) => Response.json(data, options) },
     },
+    "@/lib/server/body": body,
     "@/lib/server/session": { requireSubject: async () => subject },
     "@/lib/server/amsApi": {
       proxyToAmsApi: async (...args) => {

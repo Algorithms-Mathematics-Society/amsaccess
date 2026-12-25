@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { readJsonObject } from "@/lib/server/body";
 import { requireSubject } from "@/lib/server/session";
 
 /** Every announcement for this contest, and how far each one reached. */
@@ -20,12 +21,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
 
   const { uid } = await ctx.params;
 
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-  }
+  const body = await readJsonObject(request);
+  if (!body) return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
 
   const res = await callAmsApi("POST", `/contests/${encodeURIComponent(uid)}/announcements`, body, subject);
   if (!res.ok) return NextResponse.json({ error: errorMessage(res.data) }, { status: res.status });

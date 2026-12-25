@@ -1,3 +1,4 @@
+import { csvCell } from "./csv.ts";
 import type { Student } from "./orgTypes";
 
 export type DirectoryAction = "add" | "mail" | "delete";
@@ -25,16 +26,10 @@ export function studentsCsv(students: Student[]): string {
     "graduation_year",
     "external_ref",
   ] as const;
-  const cell = (value: unknown) => {
-    let text = String(value ?? "");
-    if (/^[\s\u0000-\u001f]*[=+@-]/.test(text) || /^[\t\r\n]/.test(text))
-      text = "'" + text;
-    return `"${text.replaceAll('"', '""')}"`;
-  };
   return [
-    keys.map(cell).join(","),
+    keys.map(csvCell).join(","),
     ...students.map((student) =>
-      keys.map((key) => cell(student[key])).join(","),
+      keys.map((key) => csvCell(student[key])).join(","),
     ),
   ].join("\r\n");
 }

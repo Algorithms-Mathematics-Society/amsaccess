@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useApiQuery } from "@/lib/client/useApiQuery";
 import { readSitting } from "@/lib/invigilation-incidents";
+import { stripParts } from "@/lib/invigilation-photos";
 import { elapsedLabel } from "@/lib/invigilation-timeline";
 import { PictureViewer } from "./PictureViewer";
 import { SittingRecord } from "./SittingRecord";
@@ -199,26 +200,24 @@ function Sitting({
         </p>
       ) : (
         <div className="flex items-start gap-3 overflow-x-auto pb-2">
-          {row.photos.map((photo, index) => {
-            const at = Date.parse(photo.captured_at);
-            const before = index > 0 ? Date.parse(row.photos[index - 1].captured_at) : at;
-            return (
-              <div key={photo.uid} className="flex items-start gap-3">
-                {holes
-                  .filter(({ to }) => to !== null && to > before && to <= at)
-                  .map((hole) => (
-                    <Hole key={hole.from} minutes={hole.minutes} away={hole.away} />
-                  ))}
-                <Frame
-                  contestUid={row.contest_uid}
-                  sessionUid={row.session_uid ?? ""}
-                  photo={photo}
-                  firstAt={first}
-                  onOpen={() => onOpen(photo.uid)}
-                />
-              </div>
-            );
-          })}
+          {stripParts(row.photos, holes).map(({ photo, hole }) =>
+            photo ? (
+              <Frame
+                key={photo.uid}
+                contestUid={row.contest_uid}
+                sessionUid={row.session_uid ?? ""}
+                photo={photo}
+                firstAt={first}
+                onOpen={() => onOpen(photo.uid)}
+              />
+            ) : (
+              <Hole
+                key={`${hole.away ?? "gap"}-${hole.from}`}
+                minutes={hole.minutes}
+                away={hole.away}
+              />
+            ),
+          )}
         </div>
       )}
     </div>
@@ -288,6 +287,14 @@ export function InvigilationTimeline({ studentUid }: { studentUid: string }) {
 
   return (
     <div className="space-y-5">
+      {error && (
+        <p
+          role="alert"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          Could not refresh this record, so it may be out of date: {error}
+        </p>
+      )}
       {rows.map((row) => (
         <Sitting
           key={row.contest_uid}

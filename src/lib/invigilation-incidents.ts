@@ -11,11 +11,13 @@ import {
   readCoverage,
   readDetail,
   tailNumber,
+  type TailField,
   type TailFields,
 } from "./invigilation-tail.ts";
 import {
   ABOUT_CHECKS,
   CHECK_LABEL,
+  hiddenToolNote,
   isAppReport,
   isCheck,
   KINDS,
@@ -370,7 +372,7 @@ function toRow(episodes: Episode[]): IncidentRow {
     : null;
   const times = episodes.reduce((sum, episode) => sum + episode.times, 0);
   const subject = episodes.find((episode) => episode.subject)?.subject ?? "";
-  const field = (key: string) => first.tail[key] ?? "";
+  const field = (key: TailField) => first.tail[key] ?? "";
   const severity = all.some((entry) => entry.severity === "critical")
     ? "critical"
     : all.some((entry) => entry.severity === "warning")
@@ -416,6 +418,7 @@ function toRow(episodes: Episode[]): IncidentRow {
     times,
     field,
     severity,
+    nameOnly: /^A program called "/.test(first.text),
   };
   const level =
     typeof topic.level === "function" ? topic.level(facts) : topic.level;
@@ -424,8 +427,7 @@ function toRow(episodes: Episode[]): IncidentRow {
   const base =
     typeof topic.title === "function" ? topic.title(facts) : topic.title;
   const extra = [
-    field("made_to_hide") === "yes" &&
-      "This tool is made to stay unseen in interviews and exams.",
+    hiddenToolNote(facts),
     field("ended_by") === "exam_end" || (open && level !== "blind" && level !== "note")
       ? "No end was reported."
       : "",
@@ -444,7 +446,7 @@ function toRow(episodes: Episode[]): IncidentRow {
     title: `${base}${topic.oneRow ? (times > 1 ? `, ${times} times` : "") : suffix(seconds, times)}`,
     unknown: topic.unknown,
     honest: topic.honest,
-    todo: topic.todo,
+    todo: typeof topic.todo === "function" ? topic.todo(facts) : topic.todo,
     check: topic.check ?? null,
     reason: topic.reason ?? "",
     onward: topic.paired ? open : topic.moment !== true,
@@ -642,9 +644,8 @@ function readChecks(
       starts.delete(key);
       continue;
     }
-    const reason = Object.hasOwn(REASON, tail.reason ?? "")
-      ? REASON[tail.reason]
-      : REASON.unknown;
+    const why = tail.reason ?? "";
+    const reason = Object.hasOwn(REASON, why) ? REASON[why] : REASON.unknown;
     const gap: CheckRow["gaps"][number] =
       check === "programs" && tail.reason === "cannot_tell"
         ? {

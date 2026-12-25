@@ -1,8 +1,6 @@
-// Type-only shim. Next 15 removed `NextRequest.ip`. src/lib/server/request.ts
-// still reads it and is kept byte-identical on purpose (backend frozen). At
-// runtime `ip` is now always undefined; on Vercel `x-real-ip` is read first, so
-// behavior is unchanged. Replace this shim with a one-line request.ts change
-// only with explicit approval.
+// Type-only shim, no longer needed. Next 15 removed `NextRequest.ip`, at
+// runtime it is always undefined, and nothing in src/ reads it any more. The
+// address of a visitor comes from getClientIp in src/lib/server/request.ts.
 import "next/server";
 
 declare module "next/server" {

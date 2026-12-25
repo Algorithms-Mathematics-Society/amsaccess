@@ -6,6 +6,7 @@
 
 import { NextResponse } from "next/server";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
+import { readJsonObject } from "@/lib/server/body";
 import { requireSubject } from "@/lib/server/session";
 
 export async function proxy(
@@ -24,9 +25,5 @@ export async function proxy(
 }
 
 export async function readJson(request: Request): Promise<Record<string, unknown>> {
-  try {
-    return (await request.json()) as Record<string, unknown>;
-  } catch {
-    return {};
-  }
+  return (await readJsonObject(request)) ?? {};
 }

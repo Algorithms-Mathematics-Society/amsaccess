@@ -444,23 +444,20 @@ export async function downloadFromAmsApi(
   });
 }
 
-/**
- * A binary GET (a statement image), passed through byte for byte.
- *
- * Unlike `downloadFromAmsApi` this never names a file, and only the content
- * type and caching travel with it.
- */
-export async function binaryFromAmsApi(
+/** The bytes of a file ams-api sends, or the status and words of why not. */
+async function bytesFromAmsApi(
   path: string,
   subject: string | null,
   timeoutMs = 20_000,
-): Promise<NextResponse> {
+): Promise<
+  | { ok: true; type: string; body: ArrayBuffer }
+  // `error` is null when the API itself refused.
+  | { ok: false; status: number; error: string | null }
+> {
   const secret = process.env.AMS_INTERNAL_API_SECRET ?? "";
-  if (!secret) {
-    return NextResponse.json({ error: "Server is not configured." }, { status: 503 });
-  }
+  if (!secret) return { ok: false, status: 503, error: "Server is not configured." };
   const url = amsApiUrl(path);
-  if (!url) return NextResponse.json({ error: BAD_ADDRESS }, { status: 400 });
+  if (!url) return { ok: false, status: 400, error: BAD_ADDRESS };
   const headers: Record<string, string> = {
     Authorization: `Bearer ${secret}`,
     "X-Request-ID": crypto.randomUUID(),
@@ -474,33 +471,81 @@ export async function binaryFromAmsApi(
       signal: controller.signal,
       cache: "no-store",
     });
-    if (!res.ok) {
-      return NextResponse.json({ error: "Not found." }, { status: res.status });
-    }
-    const body = await res.arrayBuffer();
-    // These bytes came out of an uploaded package and are served from the
-    // console's own origin. An image type is kept so the preview's <img>
-    // renders it; anything else is a download. An SVG is an image in an
-    // <img> and a script-running document in its own tab, so it and anything
-    // unrecognised are attachments: a subresource load ignores that, a
-    // navigation saves the file instead of opening it. The sandboxing CSP
-    // for this path is set in next.config.mjs, whose headers replace any
-    // CSP set here.
+    if (!res.ok) return { ok: false, status: res.status, error: null };
     const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-    const image = /^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(type);
-    const inline = image && type !== "image/svg+xml";
-    return new NextResponse(body, {
-      status: 200,
-      headers: {
-        "Content-Type": image ? type : "application/octet-stream",
-        ...(inline ? {} : { "Content-Disposition": "attachment" }),
-        "Cache-Control": "private, max-age=86400, immutable",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
+    return { ok: true, type, body: await res.arrayBuffer() };
   } catch {
-    return NextResponse.json({ error: "Cannot reach the API." }, { status: 502 });
+    return { ok: false, status: 502, error: "Cannot reach the API." };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * A binary GET (a statement image), passed through byte for byte.
+ *
+ * Unlike `downloadFromAmsApi` this never names a file, and only the content
+ * type and caching travel with it.
+ */
+export async function binaryFromAmsApi(
+  path: string,
+  subject: string | null,
+): Promise<NextResponse> {
+  const file = await bytesFromAmsApi(path, subject);
+  if (!file.ok)
+    return NextResponse.json({ error: file.error ?? "Not found." }, { status: file.status });
+  // These bytes came out of an uploaded package and are served from the
+  // console's own origin. An image type is kept so the preview's <img>
+  // renders it; anything else is a download. An SVG is an image in an
+  // <img> and a script-running document in its own tab, so it and anything
+  // unrecognised are attachments: a subresource load ignores that, a
+  // navigation saves the file instead of opening it. The sandboxing CSP
+  // for this path is set in next.config.mjs, whose headers replace any
+  // CSP set here.
+  const image = /^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(file.type);
+  const inline = image && file.type !== "image/svg+xml";
+  return new NextResponse(file.body, {
+    status: 200,
+    headers: {
+      "Content-Type": image ? file.type : "application/octet-stream",
+      ...(inline ? {} : { "Content-Disposition": "attachment" }),
+      "Cache-Control": "private, max-age=86400, immutable",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+/**
+ * A photograph of a person: the student photo, the photos of a sitting, the
+ * picture of a flag.
+ *
+ * Proxied rather than redirected to object storage on purpose. These are
+ * identifiable people, nearly all of them students, and a presigned address
+ * can be forwarded and outlives the account it came from. Behind this site,
+ * access ends when the staff session does, so nothing is kept in the browser
+ * either: the laptop in an exam room is shared.
+ *
+ * No picture is the ordinary case, and `missing` says it. Anything that is
+ * not a photo format is refused instead of being served from this origin.
+ */
+export async function photoFromAmsApi(
+  path: string,
+  subject: string,
+  { missing, failed }: { missing: string; failed: string },
+): Promise<NextResponse> {
+  const file = await bytesFromAmsApi(path, subject);
+  if (!file.ok && file.error)
+    return NextResponse.json({ error: file.error }, { status: file.status });
+  if (!file.ok && file.status === 404)
+    return NextResponse.json({ error: missing }, { status: 404 });
+  if (!file.ok || !/^image\/(jpeg|png|webp)$/.test(file.type))
+    return NextResponse.json({ error: failed }, { status: 502 });
+  return new NextResponse(file.body, {
+    status: 200,
+    headers: {
+      "Content-Type": file.type,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }

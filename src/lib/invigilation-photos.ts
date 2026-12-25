@@ -159,3 +159,30 @@ export function readPhotoTime(
       .filter((time) => time.minutes > 0),
   };
 }
+
+/**
+ * The photos with the holes between them, in the order of the strip. A hole
+ * stands where it ended; one that ended after the last photo, or is still
+ * open, stands at the end. Both lists are in order of time.
+ */
+export function stripParts<
+  P extends { captured_at: string },
+  H extends { to: number | null },
+>(
+  photos: readonly P[],
+  holes: readonly H[],
+): ({ photo: P; hole?: undefined } | { hole: H; photo?: undefined })[] {
+  const parts: ReturnType<typeof stripParts<P, H>> = [];
+  let next = 0;
+  for (const photo of photos) {
+    const at = Date.parse(photo.captured_at);
+    for (; next < holes.length; next++) {
+      const hole = holes[next];
+      if (hole.to === null || hole.to > at) break;
+      parts.push({ hole });
+    }
+    parts.push({ photo });
+  }
+  for (const hole of holes.slice(next)) parts.push({ hole });
+  return parts;
+}

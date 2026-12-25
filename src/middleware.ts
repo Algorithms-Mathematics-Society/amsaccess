@@ -33,7 +33,7 @@ function noStore(response: NextResponse) {
 
 // Verifies the HMAC-SHA256 signed ams_admin_session cookie using Web Crypto
 // (the only crypto API available in the Edge runtime). Replicates the signing
-// logic from src/lib/server/amsAdmin.ts, which uses Node.js crypto and cannot
+// logic from src/lib/server/consoleToken.ts, which uses Node.js crypto and cannot
 // run in middleware. crypto.subtle.verify is constant-time by spec.
 async function verifyAmsAdminToken(token: string): Promise<boolean> {
   const user = process.env.AMSADMIN_USER ?? "";
@@ -72,7 +72,7 @@ async function verifyAmsAdminToken(token: string): Promise<boolean> {
       false,
       ["verify"],
     );
-    const valid = await crypto.subtle.verify("HMAC", key, sigBuffer, new TextEncoder().encode(payload));
+    const valid = await crypto.subtle.verify("HMAC", key, sigBuffer, new TextEncoder().encode(`ams-admin.v1.${payload}`));
     if (!valid) return false;
   } catch {
     return false;

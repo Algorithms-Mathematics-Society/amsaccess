@@ -276,19 +276,19 @@ try {
   // Sessions can render before the independent readiness effect starts.
   await until(() =>
     calls.some(
-      (c) => c.path.endsWith("/invigilation") && c.query === "?view=readiness",
+      (c) => c.path.endsWith("/invigilation") && c.query.startsWith("?view=readiness&"),
     ),
   );
   assert(
     calls.some(
-      (c) => c.path.endsWith("/invigilation") && c.query === "?view=readiness",
+      (c) => c.path.endsWith("/invigilation") && c.query.startsWith("?view=readiness&"),
     ),
   );
   const reads = () =>
     calls.filter((c) => c.path.endsWith("/invigilation")).length;
   const readinessReads = () =>
     calls.filter(
-      (c) => c.path.endsWith("/invigilation") && c.query === "?view=readiness",
+      (c) => c.path.endsWith("/invigilation") && c.query.startsWith("?view=readiness&"),
     ).length;
   const initial = readinessReads();
   await focus();

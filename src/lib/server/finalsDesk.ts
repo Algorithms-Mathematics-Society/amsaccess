@@ -1,5 +1,5 @@
-import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
+import { isConsoleToken, mintConsoleToken, safeEqual } from "@/lib/server/consoleToken";
 import { firstSetting } from "@/lib/server/env";
 
 /**
@@ -41,51 +41,19 @@ export function isFinalsDeskConfigured() {
   return deskConfig() !== null;
 }
 
-function safeEqual(left: string, right: string) {
-  const a = Buffer.from(left);
-  const b = Buffer.from(right);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
-}
-
-function sign(value: string, secret: string) {
-  return createHmac("sha256", secret).update(value).digest("base64url");
-}
-
-function createToken(config: DeskConfig) {
-  const payload = Buffer.from(
-    JSON.stringify({ user: config.user, exp: Date.now() + SESSION_TTL_MS }),
-  ).toString("base64url");
-  return `${payload}.${sign(payload, config.secret)}`;
-}
-
-function verifyToken(token: string, config: DeskConfig) {
-  const [payload, signature] = token.split(".");
-  if (!payload || !signature || !safeEqual(signature, sign(payload, config.secret))) return false;
-  try {
-    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
-      user?: unknown;
-      exp?: unknown;
-    };
-    return parsed.user === config.user && typeof parsed.exp === "number" && parsed.exp > Date.now();
-  } catch {
-    return false;
-  }
-}
-
 export async function isFinalsDeskAuthenticated() {
   const config = deskConfig();
   if (!config) return false;
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value ?? "";
-  return token !== "" && verifyToken(token, config);
+  return token !== "" && isConsoleToken("finals-desk", token, config);
 }
 
 export async function setFinalsDeskSession() {
   const config = deskConfig();
   if (!config) throw new Error("Finals desk credentials are not configured.");
   const store = await cookies();
-  store.set(COOKIE_NAME, createToken(config), {
+  store.set(COOKIE_NAME, mintConsoleToken("finals-desk", config, SESSION_TTL_MS), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",

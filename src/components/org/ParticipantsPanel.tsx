@@ -14,6 +14,7 @@ import {
 import { useContestRead } from "@/lib/client/useContestRead";
 import { useUnsavedCredentials } from "@/lib/client/useUnsavedCredentials";
 import { useOrgSessions } from "@/lib/client/useOrgSessions";
+import { credentialsCsv, type IssuedCredential } from "@/lib/credentialsCsv";
 import { RowPager, usePagedRows } from "./RowPager";
 import { SessionFreshness } from "./SessionFreshness";
 import { participantEntered } from "@/lib/client/orgEntry";
@@ -92,28 +93,11 @@ type CredentialPlan = {
 
 type QueuedBatch = { uid: string; total: number; label: string };
 
-type IssuedCredential = {
-  login_id: string;
-  password: string;
-  display_name: string;
-  user_uid: string;
-};
-
 async function json<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({}));
   if (!res.ok)
     throw new Error((data as { error?: string }).error ?? "Request failed.");
   return data as T;
-}
-
-function toCsv(rows: IssuedCredential[]): string {
-  const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
-  return [
-    "login_id,password,display_name",
-    ...rows.map((r) =>
-      [r.login_id, r.password, r.display_name].map(escape).join(","),
-    ),
-  ].join("\n");
 }
 
 function download(filename: string, contents: string): void {
@@ -1083,14 +1067,14 @@ function IssuedCredentials({
     const stamp = new Date().toISOString().slice(0, 10);
     download(
       `credentials-${contestTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${stamp}.csv`,
-      toCsv(rows),
+      credentialsCsv(rows),
     );
     onSaved();
   }
 
   async function copyAll() {
     try {
-      await navigator.clipboard.writeText(toCsv(rows));
+      await navigator.clipboard.writeText(credentialsCsv(rows));
       setCopied(true);
       onSaved();
       setTimeout(() => setCopied(false), 2000);

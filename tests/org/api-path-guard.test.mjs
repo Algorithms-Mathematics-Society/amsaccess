@@ -6,6 +6,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import ts from "typescript";
+import * as body from "../../src/lib/server/body.ts";
 
 // Every call to ams-api carries this site's own credential, so the address
 // must be the one the route wrote. A route parameter is one name in that
@@ -37,15 +38,20 @@ function load(path, modules = {}, globals = {}) {
   vm.runInNewContext(outputText, context);
   return context.exports;
 }
-function client() {
+function client({ role } = {}) {
   const sent = [];
   const api = load("lib/server/amsApi.ts", {}, {
     fetch: async (url) => {
+      // Who is asking is a fixed address, read beside the call under test.
+      if (role && url === "https://api.invalid/auth/me") return Response.json({ role });
       sent.push(url);
-      return Response.json({ ok: true });
+      return url.includes("/photo")
+        ? new Response("jpeg", { headers: { "content-type": "image/jpeg" } })
+        : Response.json({ ok: true });
     },
   });
-  return { api, sent };
+  const access = load("lib/server/contestAccess.ts", { "@/lib/server/amsApi": api });
+  return { api, access, sent };
 }
 
 const REFUSED = {
@@ -109,11 +115,13 @@ test("a route hands its parameter over as one name", async () => {
     ["app/api/org/students/[uid]/route.ts", "PATCH", "/students/", ""],
     ["app/api/org/students/[uid]/photo/route.ts", "GET", "/students/", "/photo"],
   ]) {
-    const { api, sent } = client();
+    const { api, access, sent } = client({ role: "owner" });
     const handler = load(path, {
       "@/lib/server/amsApi": api,
+      "@/lib/server/body": body,
+      "@/lib/server/contestAccess": access,
       "@/lib/server/session": { requireSubject: async () => "staff" },
-    }, { fetch: async (url) => (sent.push(url), Response.json({})) })[method];
+    })[method];
     const call = (uid) =>
       handler(
         new Request("http://x/", { method, ...(method === "GET" ? {} : { body: "{}" }) }),
@@ -132,9 +140,10 @@ test("a route hands its parameter over as one name", async () => {
 });
 
 test("a query value cannot add a second parameter", async () => {
-  const { api, sent } = client();
+  const { api, access, sent } = client({ role: "owner" });
   const { GET } = load("app/api/contest/submissions/route.ts", {
     "@/lib/server/amsApi": api,
+    "@/lib/server/contestAccess": access,
     "@/lib/server/session": { requireSubject: async () => "staff" },
   });
   await GET(new Request("http://x/?contest_uid=a%26user_uid%3Db"));

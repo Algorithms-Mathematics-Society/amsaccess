@@ -1,3 +1,5 @@
+import { csvCell } from "./csv.ts";
+
 export const STUDENT_IMPORT_FIELDS = [
   ["display_name", "Name (required)"],
   ["email", "Email"],
@@ -122,12 +124,10 @@ export function studentImportResult(
 export function importErrorsCsv(
   errors: StudentImportResult["row_errors"],
 ): string {
-  const cell = (value: string) =>
-    `"${(/^\s*[=+\-@]/.test(value) ? `'${value}` : value).replace(/"/g, '""')}"`;
   return [
     "line,field,error",
     ...errors.map((row) =>
-      [String(row.line), row.field, row.message].map(cell).join(","),
+      [String(row.line), row.field, row.message].map(csvCell).join(","),
     ),
   ].join("\n");
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAmsApi, errorMessage, forwardedQuery, streamedJson } from "@/lib/server/amsApi";
+import { readJsonObject } from "@/lib/server/body";
 import { requireSubject } from "@/lib/server/session";
 
 const VIEWS = new Set([
@@ -69,12 +70,8 @@ export async function POST(
   const action = params.get("action");
   const target = params.get("uid") ?? "";
 
-  let body: Record<string, unknown> = {};
-  try {
-    body = (await request.json()) as Record<string, unknown>;
-  } catch {
-    // revoke and resolve carry no body.
-  }
+  // Revoke and resolve carry no body.
+  const body = (await readJsonObject(request)) ?? {};
 
   let path: string;
   if (action === "grant-override") {

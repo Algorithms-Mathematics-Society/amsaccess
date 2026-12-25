@@ -8,7 +8,36 @@
  * checked, and a line that does not parse is simply text.
  */
 
-export type TailFields = Readonly<Record<string, string>>;
+/**
+ * The fields this site reads, by the names of the app's contract. A field that
+ * is not in tests/app-contract/event-contract.json was never sent: the test
+ * there asks for the reason.
+ */
+export const FIELDS_READ = [
+  "id",
+  "run",
+  "episode",
+  "state",
+  "at",
+  "seconds",
+  "times",
+  "program",
+  "key",
+  "made_to_hide",
+  "category",
+  "place",
+  "phase",
+  "action",
+  "ended_by",
+  "hidden_from_capture",
+  "check",
+  "reason",
+  "checks",
+  "final",
+  "previous",
+] as const;
+export type TailField = (typeof FIELDS_READ)[number];
+export type TailFields = Readonly<Partial<Record<TailField, string>>>;
 
 const TAIL = / \[ams1 ([^\[\]]*)\]$/;
 const FIELD = /^([a-z][a-z0-9_]{0,31})=(.*)$/;
