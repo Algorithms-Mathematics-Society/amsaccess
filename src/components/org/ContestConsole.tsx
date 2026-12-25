@@ -38,6 +38,13 @@ import {
   CONTEST_STATUS_POLL_MS,
   contestStatusRefreshDelay,
 } from "@/lib/client/contestStatus";
+import {
+  NO_EDITS,
+  plannedWindow,
+  toLocalInput,
+  windowEffect,
+  type WindowEdits,
+} from "@/lib/client/contestWindow";
 import { useOrgRole } from "@/lib/client/useOrgRole";
 import {
   followRejudges,
@@ -1170,19 +1177,66 @@ function Reschedule({
   onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [starts, setStarts] = useState(toLocalInput(contest.starts_at));
-  const [ends, setEnds] = useState(toLocalInput(contest.ends_at));
-  const [judges, setJudges] = useState(
-    contest.judge_instances ? String(contest.judge_instances) : "",
-  );
-  const [expected, setExpected] = useState(
-    contest.expected_candidates ? String(contest.expected_candidates) : "",
-  );
+  // Only what somebody typed. Everything else is read from the contest as it
+  // is now, which "Start now", End or a colleague may have changed.
+  const [times, setTimes] = useState<WindowEdits>(NO_EDITS);
+  const [judgesTyped, setJudges] = useState<string | null>(null);
+  const [expectedTyped, setExpected] = useState<string | null>(null);
+  const starts = times.starts ?? toLocalInput(contest.starts_at);
+  const ends = times.ends ?? toLocalInput(contest.ends_at);
+  const judges = judgesTyped ?? (contest.judge_instances ? String(contest.judge_instances) : "");
+  const expected =
+    expectedTyped ?? (contest.expected_candidates ? String(contest.expected_candidates) : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dialog, confirm] = useConfirm();
 
-  const invalid = new Date(ends) <= new Date(starts);
+  const planned = plannedWindow(contest, times);
+  const invalid = planned === null;
+
+  function start() {
+    setTimes(NO_EDITS);
+    setJudges(null);
+    setExpected(null);
+    setError("");
+    setOpen(true);
+  }
+
+  /** Times that candidates already see are not moved without a question. */
+  async function saveForm() {
+    if (!planned) return;
+    const moved = planned.startsMoved || planned.endsMoved;
+    // A draft is seen by nobody, and a practice contest has no window.
+    if (moved && contest.status !== "draft" && !contest.is_practice) {
+      const live = contest.status === "running";
+      const effect = windowEffect(live, planned, Date.now());
+      const ok = await confirm({
+        title: live ? "Change the times of a live contest?" : "Change the contest times?",
+        body: (
+          <>
+            {planned.startsMoved && (
+              <p>
+                Start: {formatWhen(contest.starts_at)} becomes{" "}
+                <strong>{formatWhen(planned.starts_at)}</strong>
+              </p>
+            )}
+            {planned.endsMoved && (
+              <p>
+                End: {formatWhen(contest.ends_at)} becomes{" "}
+                <strong>{formatWhen(planned.ends_at)}</strong>
+              </p>
+            )}
+            {live && <p>This applies to people already sitting.</p>}
+            {effect && <p className="font-medium text-red-700">{effect}</p>}
+          </>
+        ),
+        confirmLabel: "Change the times",
+        danger: live || effect !== "",
+      });
+      if (!ok) return;
+    }
+    await save(planned.starts_at, planned.ends_at);
+  }
 
   async function save(startISO: string, endISO: string) {
     setBusy(true);
@@ -1216,7 +1270,7 @@ function Reschedule({
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={start}
         className="inline-flex min-h-[24px] items-center gap-1.5 rounded px-2 py-0.5 text-xs text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 [@media(pointer:coarse)]:min-h-[44px]"
       >
         <CalendarClock className="h-3.5 w-3.5" />
@@ -1233,7 +1287,7 @@ function Reschedule({
           <input
             type="datetime-local"
             value={starts}
-            onChange={(e) => setStarts(e.target.value)}
+            onChange={(e) => setTimes({ ...times, starts: e.target.value })}
             className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-xs"
           />
         </label>
@@ -1242,7 +1296,7 @@ function Reschedule({
           <input
             type="datetime-local"
             value={ends}
-            onChange={(e) => setEnds(e.target.value)}
+            onChange={(e) => setTimes({ ...times, ends: e.target.value })}
             className={`mt-0.5 w-full rounded border px-2 py-1 text-xs ${
               invalid ? "border-red-400" : "border-slate-300"
             }`}
@@ -1279,9 +1333,7 @@ function Reschedule({
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <button
           type="button"
-          onClick={() =>
-            save(new Date(starts).toISOString(), new Date(ends).toISOString())
-          }
+          onClick={() => void saveForm()}
           disabled={busy || invalid}
           className="min-h-[24px] rounded bg-slate-900 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-40 [@media(pointer:coarse)]:min-h-[44px]"
         >
@@ -1332,13 +1384,6 @@ function Reschedule({
   );
 }
 
-/** `datetime-local` wants local wall-clock, not an ISO instant. */
-function toLocalInput(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 /** Draft → live.
  *
  * A contest is created as a draft on purpose: problems are added before
@@ -1383,7 +1428,14 @@ function PublishButton({
             The invite code starts working and the contest appears in
             candidates’ apps.
           </p>
-          <p>It does not start the contest; it opens at its scheduled start.</p>
+          {contest.is_practice ? (
+            <p>
+              A practice contest is untimed: it opens as soon as you publish it,
+              whatever start time is set.
+            </p>
+          ) : (
+            <p>It does not start the contest; it opens at its scheduled start.</p>
+          )}
           <ProblemReadinessList problems={contest.problems} />
         </>
       ),

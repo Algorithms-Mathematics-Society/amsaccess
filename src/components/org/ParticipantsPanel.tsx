@@ -2811,15 +2811,15 @@ function CredentialMail({
             delivery shows per row.
           </p>
           {includeHolders && (
-            <p className="font-medium text-red-700">
-              This includes {plan?.holders} who already hold a password. Theirs
-              is replaced: slips or earlier emails stop working.
+            <p>
+              This includes {plan?.holders} who already{" "}
+              {plan?.holders === 1 ? "holds" : "hold"} a password. They get the
+              same one again: slips and earlier emails keep working.
             </p>
           )}
         </>
       ),
       confirmLabel: `Email ${count} ${count === 1 ? "person" : "people"}`,
-      danger: includeHolders,
     });
     if (!ok) return;
     setBusy("send");
