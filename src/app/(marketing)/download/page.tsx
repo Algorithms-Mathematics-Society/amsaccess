@@ -5,7 +5,6 @@ import { checkRequestRateLimitAsync } from "@/lib/server/rateLimit";
 import { ReleaseRequirements } from "@/components/ReleaseRequirements";
 import { MONITORING_GUIDE_PATH } from "@/lib/assessment-information";
 import { ArrowUpRight } from "lucide-react";
-import { ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
 import { fetchLatestRelease, fetchRecentRelease } from "@/lib/releases";
 import { DownloadChoices } from "./DownloadChoices";
 import { downloadOptions } from "./download-options";
@@ -225,11 +224,11 @@ export default async function DownloadPage({ searchParams }: {
         <aside className={styles.workspaces} aria-labelledby="workspace-title">
           <div>
             <h2 id="workspace-title">Organizing assessments?</h2>
-            <p>Use your team’s web workspace.</p>
+            <p>Tell us about your round and get a quote.</p>
           </div>
           <div>
-            <a href={ORGANIZER_SIGN_IN_URL}>
-              Organizer sign in <ArrowUpRight size={14} aria-hidden="true" />
+            <a href={WEBSITE + "/contact"} data-count="plan">
+              Plan a round <ArrowUpRight size={14} aria-hidden="true" />
             </a>
           </div>
         </aside>

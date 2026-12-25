@@ -10,7 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
-import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
+import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import { AccessLogo, AccessMark } from "./AccessLogo";
 import styles from "./MarketingHeader.module.css";
 
@@ -82,11 +82,22 @@ function currentPage(pathname: string, href: string) {
   );
 }
 
-/** `forCandidates` keeps Download as the main button, on the guides. */
-export function MarketingHeader({ forCandidates = false }: { forCandidates?: boolean }) {
+/**
+ * `forCandidates` keeps Download as the main button, on the guides.
+ * `pageHasButton`: the page opens with this button itself, so the bar starts
+ * without it and shows it once the page's own one is out of view.
+ */
+export function MarketingHeader({
+  forCandidates = false,
+  pageHasButton = false,
+}: {
+  forCandidates?: boolean;
+  pageHasButton?: boolean;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState<MenuName | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [buttonAway, setButtonAway] = useState(pageHasButton);
   const header = useRef<HTMLElement>(null);
   const triggers = useRef<Partial<Record<MenuName, HTMLButtonElement | null>>>(
     {},
@@ -149,6 +160,25 @@ export function MarketingHeader({ forCandidates = false }: { forCandidates?: boo
     window.addEventListener("scroll", updateScroll, { passive: true });
     return () => window.removeEventListener("scroll", updateScroll);
   }, []);
+  useEffect(() => {
+    const own = document.querySelectorAll(
+      'main [data-count="plan"], main [data-count="quote"]',
+    );
+    const inView = new Set<Element>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (isIntersecting) inView.add(target);
+          else inView.delete(target);
+        }
+        setButtonAway(inView.size > 0);
+      },
+      // What is under the bar counts as out of view.
+      { rootMargin: `-${header.current?.offsetHeight ?? 0}px 0px 0px 0px` },
+    );
+    own.forEach((button) => observer.observe(button));
+    return () => observer.disconnect();
+  }, [pathname]);
   useEffect(() => close(), [pathname, close]);
   useEffect(() => cancelHover, [cancelHover]);
   useEffect(() => {
@@ -304,14 +334,6 @@ export function MarketingHeader({ forCandidates = false }: { forCandidates?: boo
         </nav>
 
         <div className={styles.actions}>
-          <Link
-            href={ORGANIZER_SIGN_IN_URL}
-            className={`${styles.navLink} ${styles.signInLink}`}
-            aria-current={pathname === "/org/login" ? "page" : undefined}
-            onClick={close}
-          >
-            Organizer sign in
-          </Link>
           {forCandidates ? (
             <Link
               href={ACCESS_DOWNLOAD_URL}
@@ -325,7 +347,7 @@ export function MarketingHeader({ forCandidates = false }: { forCandidates?: boo
             <>
               <Link
                 href={ACCESS_DOWNLOAD_URL}
-                className={`${styles.navLink} ${styles.signInLink}`}
+                className={`${styles.navLink} ${styles.downloadLink}`}
                 onClick={close}
               >
                 Download
@@ -335,6 +357,7 @@ export function MarketingHeader({ forCandidates = false }: { forCandidates?: boo
                 className={styles.appLink}
                 aria-current={pathname === "/contact" ? "page" : undefined}
                 data-count="plan"
+                data-away={buttonAway}
                 onClick={close}
               >
                 Plan a round
@@ -369,14 +392,6 @@ export function MarketingHeader({ forCandidates = false }: { forCandidates?: boo
         className={styles.mobilePanel}
         hidden={open !== "mobile"}
       >
-        <Link
-          href={ORGANIZER_SIGN_IN_URL}
-          className={styles.mobileSignIn}
-          onClick={close}
-        >
-          Organizer sign in{" "}
-          <ArrowUpRight size={14} strokeWidth={1.6} aria-hidden="true" />
-        </Link>
         <div className={styles.mobileQuickLinks}>
           <Link href="/#use-cases" className={styles.navLink} onClick={close}>
             Use cases

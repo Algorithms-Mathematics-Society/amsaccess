@@ -5,7 +5,7 @@ import { MarketingFooter } from "@/components/MarketingFooter";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { ProductShot } from "@/components/ProductShot";
 import { ReleaseRequirements } from "@/components/ReleaseRequirements";
-import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
+import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import { application, breadcrumbs, StructuredData } from "@/lib/structured-data";
 import type { ProductMediaKey } from "./product-media";
 import styles from "./page.module.css";
@@ -227,7 +227,7 @@ export default function ProductPage() {
   return (
     <div className={styles.product} data-access-theme>
       <StructuredData graph={[application(), breadcrumbs([["Product", "/product"]])]} />
-      <MarketingHeader />
+      <MarketingHeader pageHasButton />
       <main id="product-main">
         <section className={styles.hero} aria-labelledby="product-title">
           <h1 id="product-title">How a round runs in Access</h1>
@@ -346,7 +346,6 @@ export default function ProductPage() {
               <Link className={styles.button} href="/contact" data-count="plan">
                 Plan a round
               </Link>
-              <a href={ORGANIZER_SIGN_IN_URL}>Organizer sign in</a>
             </div>
           </div>
         </section>

@@ -1,8 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, BookOpen } from "lucide-react";
-import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
+import { BookOpen } from "lucide-react";
 import type { Audience } from "./guides";
 import styles from "./docs.module.css";
 
@@ -64,15 +63,6 @@ export function DocsNavigation({
           </ul>
         </div>
       ))}
-      <div className={styles.navHelp}>
-        <p>Already using Access?</p>
-        <a href={ORGANIZER_SIGN_IN_URL}>
-          Organizer sign in <ArrowUpRight size={13} aria-hidden="true" />
-        </a>
-        <a href={ACCESS_DOWNLOAD_URL}>
-          Download Access <ArrowUpRight size={13} aria-hidden="true" />
-        </a>
-      </div>
     </nav>
   );
 }

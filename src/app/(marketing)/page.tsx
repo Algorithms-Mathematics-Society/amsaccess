@@ -8,7 +8,7 @@ import { LiveWorkspace } from "@/components/live/LiveWorkspace";
 import { ProductShot } from "@/components/ProductShot";
 import { ScreenTabs, type ScreenTab } from "@/components/ScreenTabs";
 import { MONITORING_GUIDE_PATH } from "@/lib/assessment-information";
-import { ACCESS_DOWNLOAD_URL, ORGANIZER_SIGN_IN_URL } from "@/lib/product-links";
+import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import { ASCENT_PROOF } from "@/lib/proof";
 import { application, questions, StructuredData, website } from "@/lib/structured-data";
 import { productMedia, type ProductMediaKey } from "./product/product-media";
@@ -289,8 +289,7 @@ const faqs = [
         <Link href="/contact">Tell us about the round</Link>: the date, the
         format and roughly how many candidates. The{" "}
         <Link href="/pricing">pricing page</Link> explains what goes into a
-        quote. If your team already has access, use{" "}
-        <a href={ORGANIZER_SIGN_IN_URL}>Organizer sign in</a>.
+        quote.
       </>
     ),
   },
@@ -314,7 +313,7 @@ export default function HomePage() {
       <a href="#main-content" className={styles.skipLink}>
         Skip to content
       </a>
-      <MarketingHeader />
+      <MarketingHeader pageHasButton />
       <main id="main-content" tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="hero-title">
           <h1 id="hero-title">Run secure coding contests, tests and exams.</h1>
