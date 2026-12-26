@@ -36,7 +36,7 @@ const browser = await chromium.launch({
   args: ["--no-sandbox"],
 });
 
-async function open(teamRead) {
+async function open(teamRead, beforeMove) {
   const context = await browser.newContext({
     viewport: { width: 1400, height: 900 },
   });
@@ -86,6 +86,7 @@ async function open(teamRead) {
     }
     if (p.endsWith(`/team-round/teams/${atlas}/members`) && method === "POST") {
       moves.push(route.request().postDataJSON());
+      await beforeMove;
       return ok({ ok: true });
     }
     if (method !== "GET") return ok({ error: "unexpected write" }, 405);
@@ -107,8 +108,10 @@ try {
   // move, with a team filter applied. The last good list stays, labelled.
   {
     let reads = 0;
-    const { page, errors, moves } = await open(() =>
-      ++reads === 1 ? { status: 200, body: teams() } : failed,
+    const move = Promise.withResolvers();
+    const { page, errors, moves } = await open(
+      () => (++reads === 1 ? { status: 200, body: teams() } : failed),
+      move.promise,
     );
     await teamHeader(page).waitFor();
     await page.getByLabel("Team", { exact: true }).selectOption(hercules);
@@ -122,6 +125,16 @@ try {
       .getByRole("dialog")
       .getByRole("button", { name: "Move them" })
       .click();
+    // The button of the running job says what runs; the mail button does not.
+    await page
+      .getByRole("button", { name: "Moving…", exact: true })
+      .waitFor({ timeout: 5000 });
+    for (const name of ["Email selected", "Revoke selected", "Moving…"])
+      assert(
+        await page.getByRole("button", { name, exact: true }).isDisabled(),
+        `${name} is locked during a bulk job`,
+      );
+    move.resolve();
     await page.getByText("Moved 1 to Atlas.").waitFor();
     assert.deepEqual(moves, [{ user_uids: [roster[0].user_uid] }]);
     assert.equal(reads, 2);
