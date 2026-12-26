@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Pencil, Plus, Trash2, UserMinus, X } from "lucide-react";
-import type { MonitorTeam } from "@/lib/teamMonitor";
+import type { MonitorMember, MonitorTeam } from "@/lib/teamMonitor";
+import { useConfirm } from "./ConfirmDialog";
 
 /**
  * Editing a drawn round, rather than reading it.
@@ -43,6 +44,8 @@ export function TeamEditor({
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [newName, setNewName] = useState("");
+  const [dialog, confirm] = useConfirm();
+  const heading = useRef<HTMLElement | null>(null);
 
   const locked = Boolean(frozenReason) || !canWrite;
 
@@ -68,6 +71,8 @@ export function TeamEditor({
         setError(
           (data as { error?: string } | null)?.error ?? "That did not work.",
         );
+        // Somebody else was faster, so the teams shown here are out of date.
+        if (response.status === 404) await onChanged();
         return false;
       }
       await onChanged();
@@ -80,8 +85,52 @@ export function TeamEditor({
     }
   }
 
+  async function takeOff(
+    team: MonitorTeam,
+    person: MonitorMember,
+    button: HTMLElement,
+  ) {
+    if (busy) return;
+    // Safari does not focus a button that is pressed with the mouse, and the
+    // dialog gives the focus back to whatever had it.
+    button.focus();
+    const ok = await confirm({
+      title: `Take ${person.display_name} off ${team.name}?`,
+      body: (
+        <>
+          <p>
+            They stay in this contest, on no team. Until someone claims a part,
+            you can add them again: select them on the Participants tab and use
+            Move to team. Their rank here can change when you do.
+          </p>
+          <p>
+            To put them on another team, use Move to team instead. That keeps
+            their rank.
+          </p>
+        </>
+      ),
+      confirmLabel: "Take off team",
+      danger: true,
+    });
+    if (!ok) return;
+    heading.current = button.closest("article")?.querySelector("h4") ?? null;
+    await call(
+      `${team.uid}:${person.user_uid}`,
+      `/teams/${team.uid}/members/${person.user_uid}`,
+      { method: "DELETE" },
+    );
+  }
+
+  // The pressed button leaves with the person: go on from the team's name.
+  useEffect(() => {
+    if (busy || !heading.current) return;
+    if (document.activeElement === document.body) heading.current.focus();
+    heading.current = null;
+  }, [busy]);
+
   return (
     <section className="space-y-3" aria-label="Team composition">
+      {dialog}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-semibold">Teams</h3>
@@ -186,7 +235,7 @@ export function TeamEditor({
                   </form>
                 ) : (
                   <div>
-                    <h4 className="font-medium text-slate-900">
+                    <h4 tabIndex={-1} className="font-medium text-slate-900">
                       {team.name} · Rank sum {rankSum}
                     </h4>
                     <p
@@ -245,15 +294,10 @@ export function TeamEditor({
                         type="button"
                         aria-label={`Remove ${m.display_name} from ${team.name}`}
                         title={`Remove ${m.display_name} from ${team.name}`}
-                        disabled={Boolean(busy)}
-                        onClick={() =>
-                          void call(
-                            `${team.uid}:${m.user_uid}`,
-                            `/teams/${team.uid}/members/${m.user_uid}`,
-                            { method: "DELETE" },
-                          )
-                        }
-                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                        // Not `disabled`: that would drop keyboard focus.
+                        aria-disabled={Boolean(busy)}
+                        onClick={(e) => void takeOff(team, m, e.currentTarget)}
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 aria-disabled:opacity-40"
                       >
                         <UserMinus className="h-3.5 w-3.5" />
                       </button>
