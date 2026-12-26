@@ -45,7 +45,8 @@ export function TeamEditor({
   const [draftName, setDraftName] = useState("");
   const [newName, setNewName] = useState("");
   const [dialog, confirm] = useConfirm();
-  const heading = useRef<HTMLElement | null>(null);
+  const section = useRef<HTMLHeadingElement>(null);
+  const card = useRef<HTMLElement | null>(null);
 
   const locked = Boolean(frozenReason) || !canWrite;
 
@@ -113,7 +114,7 @@ export function TeamEditor({
       danger: true,
     });
     if (!ok) return;
-    heading.current = button.closest("article")?.querySelector("h4") ?? null;
+    card.current = button.closest("article");
     await call(
       `${team.uid}:${person.user_uid}`,
       `/teams/${team.uid}/members/${person.user_uid}`,
@@ -121,11 +122,18 @@ export function TeamEditor({
     );
   }
 
-  // The pressed button leaves with the person: go on from the team's name.
+  // The pressed button leaves with the person: go on from the team's name, or
+  // from the field that name is edited in, or from the section when the team
+  // has gone too.
   useEffect(() => {
-    if (busy || !heading.current) return;
-    if (document.activeElement === document.body) heading.current.focus();
-    heading.current = null;
+    if (busy || !card.current) return;
+    const team = card.current;
+    card.current = null;
+    if (document.activeElement !== document.body) return;
+    const name = team.isConnected
+      ? team.querySelector<HTMLElement>("h4, input")
+      : null;
+    (name ?? section.current)?.focus();
   }, [busy]);
 
   return (
@@ -133,7 +141,9 @@ export function TeamEditor({
       {dialog}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-semibold">Teams</h3>
+          <h3 ref={section} tabIndex={-1} className="font-semibold">
+            Teams
+          </h3>
           <p className="text-sm text-slate-600">
             {teams.length} {teams.length === 1 ? "team" : "teams"} · every team
             needs {teamSize} to publish.
@@ -297,7 +307,7 @@ export function TeamEditor({
                         // Not `disabled`: that would drop keyboard focus.
                         aria-disabled={Boolean(busy)}
                         onClick={(e) => void takeOff(team, m, e.currentTarget)}
-                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 aria-disabled:opacity-40"
+                        className="grid min-h-[24px] min-w-[24px] place-items-center rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 aria-disabled:opacity-40 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px]"
                       >
                         <UserMinus className="h-3.5 w-3.5" />
                       </button>

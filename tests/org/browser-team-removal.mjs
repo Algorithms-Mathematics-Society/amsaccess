@@ -63,8 +63,8 @@ async function until(check, message) {
 }
 const focused = (locator) => locator.evaluate((node) => node === document.activeElement);
 
-async function scenario(name, run) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+async function scenario(name, run, view = { viewport: { width: 1440, height: 900 } }) {
+  const context = await browser.newContext(view);
   await context.addCookies([
     {
       name: "ams_session",
@@ -80,7 +80,7 @@ async function scenario(name, run) {
     team(1, "Hercules", [member(1, "Asha Verma"), member(2, "Bharat Iyer")]),
     team(2, "Atlas", [member(3, "Chitra Das"), member(4, "Dev Rao")]),
   ];
-  const state = { deletes: [], answer: ({ reply }) => reply({}), leave: () => teams[0].members.splice(1, 1) };
+  const state = { deletes: [], answer: ({ reply }) => reply({}), teams, leave: () => teams[0].members.splice(1, 1) };
   await page.route("**/api/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     const reply = (data, status = 200) =>
@@ -187,6 +187,68 @@ try {
     await press();
     await button.waitFor({ state: "detached" });
     assert.equal(state.deletes.length, 2);
+  });
+
+  await scenario("focus stays with a team whose name is being edited", async ({ page, state, button, dialog }) => {
+    state.answer = ({ reply }) => {
+      state.leave();
+      return reply({ uid: uid(101) });
+    };
+    await page.getByRole("button", { name: "Rename Hercules" }).click();
+    await button.click();
+    await dialog.getByRole("button", { name: "Take off team", exact: true }).click();
+    await button.waitFor({ state: "detached" });
+    await until(() => focused(page.getByLabel("Rename Hercules")), "focus goes on from the name");
+  });
+
+  await scenario("focus has a place when the team is gone", async ({ page, state, button, dialog }) => {
+    state.answer = ({ reply }) => {
+      state.teams.shift();
+      return reply({ error: "team not found" }, 404);
+    };
+    await button.click();
+    await dialog.getByRole("button", { name: "Take off team", exact: true }).click();
+    await button.waitFor({ state: "detached" });
+    await until(
+      () => focused(page.getByRole("heading", { name: "Teams", exact: true })),
+      "focus goes on from the heading of the section",
+    );
+  });
+
+  await scenario(
+    "two taps are one, and every button is big enough for a finger",
+    async ({ page, state, button, dialog }) => {
+      const size = async (locator) => {
+        const { width, height } = await locator.boundingBox();
+        return Math.min(width, height);
+      };
+      assert((await size(button)) >= 44);
+      const red = dialog.getByRole("button", { name: "Take off team", exact: true });
+      await button.evaluate((node) => node.click());
+      const { x, y, height } = await red.boundingBox();
+      assert(height >= 44);
+      assert((await size(dialog.getByRole("button", { name: "Cancel", exact: true }))) >= 44);
+      await dialog.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+      await button.evaluate(
+        (node, at) => (node.style.cssText = `position:fixed;left:${at.x}px;top:${at.y}px`),
+        { x: x + 10, y },
+      );
+      for (let i = 0; i < 2; i++) {
+        await page.touchscreen.tap(x + 30, y + 15);
+        await page.waitForTimeout(100);
+      }
+      await page.waitForTimeout(300);
+      assert.deepEqual(state.deletes, [], "the second tap does not confirm");
+      assert.equal(await dialog.count(), 1);
+    },
+    { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+  );
+
+  await scenario("a mouse finds a button of 24 px", async ({ button }) => {
+    const { width, height } = await button.boundingBox();
+    assert(width >= 24 && height >= 24, `${width} x ${height}`);
+    assert(width < 30 && height < 30);
   });
 } finally {
   await browser.close();
