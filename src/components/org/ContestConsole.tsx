@@ -15,7 +15,6 @@ import {
   Trophy,
   RefreshCw,
   Download,
-  Trash2,
   Megaphone,
   Pencil,
 } from "lucide-react";
@@ -57,6 +56,7 @@ import { personUserUid } from "@/lib/client/personPanel";
 import { OrgTabPanel, OrgTabs } from "./OrgTabs";
 import { ContestNotifications } from "./ContestNotifications";
 import { useConfirm } from "./ConfirmDialog";
+import { RemoveButton } from "./RemoveButton";
 import {
   ParticipantModal,
   preloadParticipantProfile,
@@ -1553,8 +1553,9 @@ function ProblemsTab({
   onChange,
 }: {
   contest: Contest;
-  onChange: () => void;
+  onChange: () => Promise<unknown>;
 }) {
+  const count = useRef<HTMLParagraphElement>(null);
   const [adding, setAdding] = useState(false);
   // Staff read the statement far more often than they edit the row, so the
   // title opens what the room was served.
@@ -1564,7 +1565,7 @@ function ProblemsTab({
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm text-slate-500">
+        <p ref={count} tabIndex={-1} className="text-sm text-slate-500">
           {contest.problems.length} problem
           {contest.problems.length === 1 ? "" : "s"}
         </p>
@@ -1642,7 +1643,8 @@ function ProblemsTab({
                     {p.score}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <span className="inline-flex items-center gap-1">
+                    {/* Wide enough for both buttons: only a reason wraps. */}
+                    <span className="inline-flex min-w-[calc(48px+0.25rem)] flex-wrap items-center justify-end gap-1 [@media(pointer:coarse)]:min-w-[calc(88px+0.25rem)]">
                       <button
                         type="button"
                         onClick={() =>
@@ -1655,10 +1657,29 @@ function ProblemsTab({
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
-                      <RemoveProblem
-                        contestUid={contest.uid}
-                        cpUid={p.uid}
+                      <RemoveButton
+                        label={`Remove problem ${p.label}`}
+                        hint="Remove from this contest"
+                        question={{
+                          title: `Remove problem ${p.label}, ${p.title}?`,
+                          body: (
+                            <>
+                              <p>
+                                It is taken out of {contest.title}, with its
+                                label, score and limits. The problem itself
+                                stays under Problems, and you can add it again.
+                              </p>
+                              <p>
+                                If anyone has run or submitted code for it
+                                here, the server refuses and nothing changes.
+                              </p>
+                            </>
+                          ),
+                          confirmLabel: "Remove problem",
+                        }}
+                        url={`/api/org/contests/${contest.uid}/problems/${p.uid}`}
                         onDone={onChange}
+                        list={count}
                       />
                     </span>
                   </td>
@@ -2252,76 +2273,6 @@ function RejudgeButton({
       ))}
       {warning && <span className="text-xs text-amber-700">{warning}</span>}
       {dialog}
-    </span>
-  );
-}
-
-function RemoveProblem({
-  contestUid,
-  cpUid,
-  onDone,
-}: {
-  contestUid: string;
-  cpUid: string;
-  onDone: () => void;
-}) {
-  const [armed, setArmed] = useState(false);
-  const [error, setError] = useState("");
-
-  async function remove() {
-    setError("");
-    try {
-      const res = await fetch(
-        `/api/org/contests/${contestUid}/problems/${cpUid}`,
-        {
-          method: "DELETE",
-        },
-      );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok)
-        throw new Error(
-          (data as { error?: string }).error ?? "Could not remove.",
-        );
-      onDone();
-    } catch (err) {
-      // The server refuses once anyone has submitted, and the reason is the
-      // useful part — showing it beats a generic failure.
-      setError(err instanceof Error ? err.message : "Could not remove.");
-      setArmed(false);
-    }
-  }
-
-  if (error) return <span className="text-xs text-amber-700">{error}</span>;
-
-  if (!armed) {
-    return (
-      <button
-        type="button"
-        onClick={() => setArmed(true)}
-        title="Remove from this contest"
-        className="grid min-h-[24px] min-w-[24px] place-items-center rounded text-slate-500 transition hover:bg-red-50 hover:text-red-600 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px]"
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
-    );
-  }
-
-  return (
-    <span className="inline-flex gap-1">
-      <button
-        type="button"
-        onClick={remove}
-        className="min-h-[24px] rounded bg-red-600 px-2 py-0.5 text-xs font-medium text-white [@media(pointer:coarse)]:min-h-[44px]"
-      >
-        Remove
-      </button>
-      <button
-        type="button"
-        onClick={() => setArmed(false)}
-        className="min-h-[24px] rounded px-1.5 text-xs text-slate-600 [@media(pointer:coarse)]:min-h-[44px]"
-      >
-        Cancel
-      </button>
     </span>
   );
 }

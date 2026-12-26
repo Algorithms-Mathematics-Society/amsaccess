@@ -1,8 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { reportOrgResponse } from "@/lib/client/orgPolling";
 import { useConfirm } from "./ConfirmDialog";
+import { RemoveButton } from "./RemoveButton";
 import {
   mailIneligible,
   runStudentActions,
@@ -27,7 +34,6 @@ import {
   Users,
   Check,
   History,
-  Trash2,
 } from "lucide-react";
 import type { Student } from "@/lib/orgTypes";
 
@@ -139,6 +145,7 @@ export function StudentsView() {
   const [importing, setImporting] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
+  const count = useRef<HTMLParagraphElement>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(
@@ -531,6 +538,8 @@ export function StudentsView() {
       )}
 
       <p
+        ref={count}
+        tabIndex={-1}
         className="mb-3 text-sm text-slate-500"
         aria-live="polite"
         aria-busy={refreshing}
@@ -747,7 +756,8 @@ export function StudentsView() {
               onSelect={() => toggle(s)}
               open={expanded === s.uid}
               onToggle={() => setExpanded(expanded === s.uid ? null : s.uid)}
-              onChange={() => void load(filters)}
+              onChange={() => load(filters)}
+              list={count}
             />
           ))}
         </div>
@@ -804,6 +814,7 @@ function StudentCard({
   open,
   onToggle,
   onChange,
+  list,
 }: {
   student: Student;
   selected: boolean;
@@ -811,10 +822,15 @@ function StudentCard({
   onSelect: () => void;
   open: boolean;
   onToggle: () => void;
-  onChange: () => void;
+  onChange: () => Promise<void>;
+  list: RefObject<HTMLElement | null>;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white">
+    <div
+      data-row
+      tabIndex={-1}
+      className="rounded-xl border border-slate-200 bg-white"
+    >
       <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-left">
         <input
           type="checkbox"
@@ -874,7 +890,7 @@ function StudentCard({
 
       {open && (
         <>
-          <StudentDetail student={student} onChange={onChange} />
+          <StudentDetail student={student} onChange={onChange} list={list} />
           <StudentHistory studentUid={student.uid} />
         </>
       )}
@@ -898,9 +914,11 @@ const FIELDS = [
 function StudentDetail({
   student,
   onChange,
+  list,
 }: {
   student: Student;
-  onChange: () => void;
+  onChange: () => Promise<void>;
+  list: RefObject<HTMLElement | null>;
 }) {
   const [draft, setDraft] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -1037,13 +1055,43 @@ function StudentDetail({
           </button>
         )}
 
-        <span className="ml-auto inline-flex items-center gap-3 text-xs text-slate-500">
+        <span className="ml-auto inline-flex flex-wrap items-center justify-end gap-x-3 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1.5">
             <GraduationCap className="h-3.5 w-3.5" />
             {student.contests_entered} contests · {student.problems_solved}{" "}
             solved
           </span>
-          <RemoveStudent studentUid={student.uid} onDone={onChange} />
+          <RemoveButton
+            label={`Remove ${student.display_name}`}
+            hint="Remove, or disable if they have submitted"
+            question={{
+              title: `Remove ${student.display_name}?`,
+              body: (
+                <>
+                  <p>
+                    Login {student.username}
+                    {student.email && `, ${student.email}`}
+                  </p>
+                  {/* Attempts sit on a scoreboard others were ranked against,
+                      so the server keeps anyone who has made one. */}
+                  <p>
+                    If they never ran or submitted code, the account is deleted
+                    with its profile, contest entries and exam records.
+                  </p>
+                  <p>
+                    If they did, the account is disabled instead: it can no
+                    longer sign in, it stays in this list, and its submissions
+                    and results are kept.
+                  </p>
+                  <p>This cannot be undone here.</p>
+                </>
+              ),
+              confirmLabel: "Remove student",
+            }}
+            url={`/api/org/students/${student.uid}`}
+            onDone={onChange}
+            list={list}
+          />
         </span>
       </div>
 
@@ -1305,71 +1353,5 @@ function StudentHistory({ studentUid }: { studentUid: string }) {
         </table>
       </div>
     </div>
-  );
-}
-
-function RemoveStudent({
-  studentUid,
-  onDone,
-}: {
-  studentUid: string;
-  onDone: () => void;
-}) {
-  const [armed, setArmed] = useState(false);
-  const [error, setError] = useState("");
-
-  async function remove() {
-    setError("");
-    try {
-      const res = await fetch(`/api/org/students/${studentUid}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(
-          (data as { error?: string }).error ?? "Could not remove.",
-        );
-      }
-      onDone();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove.");
-      setArmed(false);
-    }
-  }
-
-  if (error) return <span className="text-xs text-amber-700">{error}</span>;
-
-  if (!armed) {
-    return (
-      <button
-        type="button"
-        onClick={() => setArmed(true)}
-        // Someone with submissions is disabled rather than deleted: their
-        // attempts sit on a scoreboard others were ranked against.
-        title="Remove, or disable if they have submitted"
-        className="grid min-h-[24px] min-w-[24px] place-items-center rounded text-slate-500 transition hover:bg-red-50 hover:text-red-600 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px]"
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
-    );
-  }
-
-  return (
-    <span className="inline-flex gap-1">
-      <button
-        type="button"
-        onClick={remove}
-        className="min-h-[24px] rounded bg-red-600 px-2 py-0.5 text-xs font-medium text-white [@media(pointer:coarse)]:min-h-[44px]"
-      >
-        Confirm
-      </button>
-      <button
-        type="button"
-        onClick={() => setArmed(false)}
-        className="min-h-[24px] rounded px-1.5 text-xs text-slate-600 [@media(pointer:coarse)]:min-h-[44px]"
-      >
-        Cancel
-      </button>
-    </span>
   );
 }

@@ -61,8 +61,8 @@ export function useConfirm(): [React.ReactNode, (options: ConfirmOptions) => Pro
             if (!blocked) close(true);
           }}
         >
-          <h2 id={titleId} className="text-base font-semibold text-slate-950">{options.title}</h2>
-          <div id={bodyId} className="mt-2 space-y-2 text-sm text-slate-700">{options.body}</div>
+          <h2 id={titleId} className="break-words text-base font-semibold text-slate-950">{options.title}</h2>
+          <div id={bodyId} className="mt-2 space-y-2 break-words text-sm text-slate-700">{options.body}</div>
           {word && (
             <div className="mt-4">
               <label htmlFor={inputId} className="block text-xs font-medium text-slate-700">
@@ -88,6 +88,11 @@ export function useConfirm(): [React.ReactNode, (options: ConfirmOptions) => Pro
             <button
               type="submit"
               disabled={blocked}
+              // The second half of a double click on the button that opened this
+              // dialog can land here. It is not an answer.
+              onClick={(event) => {
+                if (event.detail > 1) event.preventDefault();
+              }}
               className={`rounded-md px-3 py-2 text-sm font-medium text-white disabled:opacity-40 ${
                 options.danger ? "bg-red-700 hover:bg-red-800" : "bg-slate-900 hover:bg-slate-800"
               }`}
