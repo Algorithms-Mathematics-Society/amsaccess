@@ -1,6 +1,14 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
@@ -666,24 +674,59 @@ function ContestContent({ contestUid }: { contestUid: string }) {
       </div>
     );
   }
-  // The console's own shape rather than the word "Loading…": the header and
-  // tab strip are known before the contest is, so drawing them stops the
-  // page reflowing when it lands.
+  // The console's own shape rather than the word "Loading…", in the sizes of a
+  // scheduled contest: same wrappers, same line breaks, so the tabs stay where
+  // they are when it lands. A long title, a draft's notice or the live strip
+  // still move them; nothing says so before the contest is here.
   if (!contest)
     return (
-      <div className="px-4 py-5 sm:px-6 md:px-8 md:py-6" aria-busy="true">
+      <div aria-busy="true">
         <span className="sr-only">Loading contest</span>
-        <div className="h-6 w-64 animate-pulse rounded bg-slate-200" />
-        <div className="mt-2 h-3 w-40 animate-pulse rounded bg-slate-100" />
-        <div className="mt-6 flex gap-2">
-          {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-8 w-24 animate-pulse rounded-lg bg-slate-100"
-            />
-          ))}
+        <div className="border-b border-slate-200 bg-white px-4 py-5 sm:px-6 md:px-8 md:py-6">
+          <div className="mb-3 h-5 w-20 animate-pulse rounded bg-slate-100" />
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <div className="h-8 w-64 max-w-full animate-pulse rounded bg-slate-200" />
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <WindowShape />
+                {["w-[6.3rem]", "w-[6.5rem]", "w-[8.7rem]"].map((width) => (
+                  <div
+                    key={width}
+                    className={`h-[24px] animate-pulse rounded bg-slate-100 [@media(pointer:coarse)]:h-[44px] ${width}`}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {[
+                "h-11 w-[8.1rem]",
+                "h-9 w-[11.7rem]",
+                "h-[calc(4.5rem+2px)] w-[11.3rem] [@media(pointer:coarse)]:h-[calc(2.75rem+46px)] [@media(pointer:coarse)]:w-[calc(9.8rem+44px)]",
+              ].map((size) => (
+                <div
+                  key={size}
+                  className={`animate-pulse rounded-lg bg-slate-100 ${size}`}
+                />
+              ))}
+            </div>
+          </div>
         </div>
-        <div className="mt-6 h-64 animate-pulse rounded-xl bg-slate-100" />
+        <div className="border-b border-slate-200 bg-white px-4 sm:px-6 md:px-8">
+          <div
+            data-loading-tabs
+            className="flex h-[44px] items-center gap-5 overflow-hidden px-2"
+          >
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-4 w-20 shrink-0 animate-pulse rounded bg-slate-100"
+              />
+            ))}
+          </div>
+        </div>
+        <div className="px-4 pt-5 sm:px-6 md:px-8 md:pt-6">
+          <div className="h-64 animate-pulse rounded-xl bg-slate-100" />
+        </div>
       </div>
     );
 
@@ -1380,6 +1423,23 @@ function Reschedule({
       </div>
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
       {dialog}
+    </div>
+  );
+}
+
+/** As wide as the start and end of a contest, which depends on how this browser
+ * writes dates. The server cannot know that, so it is filled in here; the
+ * sample itself is never shown. */
+function WindowShape() {
+  const [sample, setSample] = useState("");
+  useLayoutEffect(() => {
+    const at = (hour: number) =>
+      formatWhen(new Date(2026, 10, 20, hour).toISOString());
+    setSample(`${at(10)} → ${at(13)} (in 6 days)`);
+  }, []);
+  return (
+    <div className="min-h-5 animate-pulse rounded bg-slate-100 text-sm">
+      <span className="invisible">{sample}</span>
     </div>
   );
 }
