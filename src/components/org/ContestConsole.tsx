@@ -1428,10 +1428,12 @@ function Reschedule({
 }
 
 /** As wide as the start and end of a contest, which depends on how this browser
- * writes dates. The server cannot know that, so it is filled in here; the
- * sample itself is never shown. */
+ * writes dates. The server cannot know that, so it sends the longer, usual
+ * one and the browser puts its own in; the sample itself is never shown. */
 function WindowShape() {
-  const [sample, setSample] = useState("");
+  const [sample, setSample] = useState(
+    "Nov 20, 2026, 10:00 AM → Nov 20, 2026, 1:00 PM (in 6 days)",
+  );
   useLayoutEffect(() => {
     const at = (hour: number) =>
       formatWhen(new Date(2026, 10, 20, hour).toISOString());
