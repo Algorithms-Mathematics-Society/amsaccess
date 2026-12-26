@@ -150,18 +150,33 @@ try {
       state.leave();
       return reply({ uid: uid(101) });
     };
+    const places = () =>
+      page.getByLabel("Team composition").evaluate((section) => {
+        const from = section.getBoundingClientRect();
+        return [section, ...section.querySelectorAll("article, li, li > span, button")].map((node) => {
+          const box = node.getBoundingClientRect();
+          return [box.x - from.x, box.y - from.y, box.width, box.height].map(Math.round).join(" ");
+        });
+      });
     await button.focus();
+    const before = await places();
     await page.keyboard.press("Enter");
     await dialog.waitFor({ timeout: 3000 });
     await page.keyboard.press("Tab");
     for (let i = 0; i < 6; i++) await page.keyboard.down("Enter");
     await page.keyboard.up("Enter");
     await until(() => state.deletes.length > 0, "the request leaves");
+    const running = page.getByRole("button", { name: "Removing Bharat Iyer from Hercules", exact: true });
+    await running.waitFor({ timeout: 3000 });
+    assert(await focused(running), "a screen reader says it");
+    assert.equal(await page.getByText("Removing…").count(), 1);
+    assert.match(await page.locator("article", { hasText: "Hercules" }).innerText(), /2 of 2\s*· Removing…/);
+    assert.deepEqual(await places(), before, "nothing moves for it");
     await page.keyboard.press("Escape");
-    await button.dblclick({ force: true });
+    await running.dblclick({ force: true });
     assert.equal(await dialog.count(), 0, "locked while the request runs");
     slow.resolve();
-    await button.waitFor({ state: "detached" });
+    await running.waitFor({ state: "detached" });
     await until(
       () => page.evaluate(() => /^Hercules/.test(document.activeElement.innerText) && document.activeElement.tagName === "H4"),
       "focus goes on from the team",

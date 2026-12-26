@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Pencil, Plus, Trash2, UserMinus, X } from "lucide-react";
+import {
+  Check,
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+  UserMinus,
+  X,
+} from "lucide-react";
 import type { MonitorMember, MonitorTeam } from "@/lib/teamMonitor";
 import { useConfirm } from "./ConfirmDialog";
 
@@ -121,6 +129,9 @@ export function TeamEditor({
       { method: "DELETE" },
     );
   }
+
+  const leaving = (team: MonitorTeam, person: MonitorMember) =>
+    busy === `${team.uid}:${person.user_uid}`;
 
   // The pressed button leaves with the person: go on from the team's name, or
   // from the field that name is edited in, or from the section when the team
@@ -252,6 +263,12 @@ export function TeamEditor({
                       className={`text-xs ${short ? "text-amber-700" : "text-slate-500"}`}
                     >
                       Team #{team.number} · {team.members.length} of {teamSize}
+                      {team.members.some((m) => leaving(team, m)) && (
+                        // Out of the flow, so nothing moves for it.
+                        <span className="absolute whitespace-pre">
+                          {" · Removing…"}
+                        </span>
+                      )}
                     </p>
                   </div>
                 )}
@@ -302,14 +319,18 @@ export function TeamEditor({
                     {!locked && (
                       <button
                         type="button"
-                        aria-label={`Remove ${m.display_name} from ${team.name}`}
-                        title={`Remove ${m.display_name} from ${team.name}`}
+                        aria-label={`${leaving(team, m) ? "Removing" : "Remove"} ${m.display_name} from ${team.name}`}
+                        title={`${leaving(team, m) ? "Removing" : "Remove"} ${m.display_name} from ${team.name}`}
                         // Not `disabled`: that would drop keyboard focus.
                         aria-disabled={Boolean(busy)}
                         onClick={(e) => void takeOff(team, m, e.currentTarget)}
                         className="grid min-h-[24px] min-w-[24px] place-items-center rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 aria-disabled:opacity-40 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px]"
                       >
-                        <UserMinus className="h-3.5 w-3.5" />
+                        {leaving(team, m) ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <UserMinus className="h-3.5 w-3.5" />
+                        )}
                       </button>
                     )}
                   </li>
