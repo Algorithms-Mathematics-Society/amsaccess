@@ -251,7 +251,8 @@ function ProblemCard({
             onDone={onChange}
             onRefused={setRefused}
             list={list}
-            className="p-2"
+            // The words below it clear the taller button beside it.
+            className="p-2 [&>span]:top-full"
             iconClassName="h-4 w-4"
           />
         </div>

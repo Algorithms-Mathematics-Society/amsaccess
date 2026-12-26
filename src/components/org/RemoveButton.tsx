@@ -24,7 +24,8 @@ export function RemoveButton({
   className = "",
   iconClassName = "h-3.5 w-3.5",
 }: {
-  /** What the button does and to whom, for a screen reader. */
+  /** What the button does and to whom, for a screen reader. It starts with
+   * "Remove" or "Delete". */
   label: string;
   hint?: string;
   question: Pick<ConfirmOptions, "title" | "body" | "confirmLabel">;
@@ -43,6 +44,9 @@ export function RemoveButton({
   const refused = onRefused ?? setReason;
   const running = useRef(false);
   const root = useRef<HTMLSpanElement>(null);
+  // "Removing problem A". The focus comes back from the dialog to the button
+  // that has this name by then, so a screen reader says it.
+  const runningLabel = label.replace(/^(\w+)e\b/, "$1ing");
 
   useLayoutEffect(() => {
     const node = root.current;
@@ -70,19 +74,28 @@ export function RemoveButton({
     running.current = true;
     setBusy(true);
     refused("");
-    const res = await fetch(url, { method: "DELETE" }).catch(() => null);
-    if (!res) {
-      refused(
-        "No answer from the server. Check your connection, then try again.",
-      );
-    } else if (!res.ok) {
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      refused(data.error ?? "The server refused this. Try again.");
+    try {
+      const res = await fetch(url, { method: "DELETE" }).catch(() => null);
+      if (!res) {
+        refused(
+          "No answer from the server. Check your connection, then try again.",
+        );
+      } else if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: unknown;
+        } | null;
+        refused(
+          typeof data?.error === "string" && data.error
+            ? data.error
+            : "The server refused this. Try again.",
+        );
+      }
+      // 404: somebody else was faster, so this row is out of date.
+      if (res?.ok || res?.status === 404) await onDone();
+    } finally {
+      running.current = false;
+      setBusy(false);
     }
-    // 404: somebody else was faster, so this row is out of date.
-    if (res?.ok || res?.status === 404) await onDone();
-    running.current = false;
-    setBusy(false);
   }
 
   return (
@@ -94,12 +107,18 @@ export function RemoveButton({
         onClick={(event) => void remove(event.currentTarget)}
         // Not `disabled`: that would drop keyboard focus while it runs.
         aria-disabled={busy}
-        aria-label={label}
-        title={hint}
-        className={`grid min-h-[24px] min-w-[24px] place-items-center rounded text-slate-500 transition hover:bg-red-50 hover:text-red-600 aria-disabled:opacity-40 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] ${className}`}
+        aria-label={busy ? runningLabel : label}
+        title={busy ? runningLabel : hint}
+        className={`relative grid min-h-[24px] min-w-[24px] place-items-center rounded text-slate-500 transition hover:bg-red-50 hover:text-red-600 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] ${className}`}
       >
         {busy ? (
-          <Loader2 className={`animate-spin ${iconClassName}`} />
+          <>
+            <Loader2 className={`animate-spin opacity-40 ${iconClassName}`} />
+            {/* In the free space below the icon, so nothing moves for it. */}
+            <span className="absolute right-0 top-[calc(100%-2px)] whitespace-nowrap text-xs leading-none text-slate-700">
+              {runningLabel.split(" ", 1)}…
+            </span>
+          </>
         ) : (
           <Trash2 className={iconClassName} />
         )}

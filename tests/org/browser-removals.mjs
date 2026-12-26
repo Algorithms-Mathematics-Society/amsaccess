@@ -124,8 +124,10 @@ const targets = [
   },
 ];
 
-async function scenario(target, run) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+async function scenario(target, run, view = { viewport: { width: 1440, height: 900 } }) {
+  const context = await browser.newContext(view);
   await context.addCookies([
     {
       name: "ams_session",
@@ -231,6 +233,15 @@ try {
         await slow.promise;
         return done();
       };
+      const bin = await trigger.elementHandle();
+      const places = () =>
+        page.locator("main button").evaluateAll((all) =>
+          all.map((b) => {
+            const { x, y, width, height } = b.getBoundingClientRect();
+            return [x, y + scrollY, width, height].map(Math.round).join(" ");
+          }),
+        );
+      const before = await places();
       await trigger.focus();
       await page.keyboard.press("Enter");
       await dialog.waitFor();
@@ -241,12 +252,16 @@ try {
       await page.keyboard.up("Enter");
       await until(() => state.deletes.length > 0, "the request leaves");
       await page.keyboard.press("Escape");
-      await trigger.dblclick({ force: true });
+      const running = target.name.startsWith("student") || target.name.startsWith("contest") ? "Removing" : "Deleting";
+      assert.equal(await bin.innerText(), `${running}…`, "the words say that it runs");
+      assert.match(await bin.getAttribute("aria-label"), new RegExp(`^${running} `), "so does the name");
+      assert.deepEqual(await places(), before, "no button moves for the words");
+      await bin.dblclick({ force: true });
       assert.equal(await dialog.count(), 0, "locked while the request runs");
-      assert.equal(await trigger.getAttribute("aria-disabled"), "true");
-      assert(await focused(trigger), "focus stays on the button while it runs");
+      assert.equal(await bin.getAttribute("aria-disabled"), "true");
+      assert(await focused(bin), "focus stays on the button while it runs");
       slow.resolve();
-      await trigger.waitFor({ state: "detached" });
+      await bin.waitForElementState("hidden");
       assert.deepEqual(state.deletes, [target.request]);
       const place = await page.evaluate(() =>
         document.activeElement === document.body ? "" : document.activeElement.innerText.trim(),
@@ -275,6 +290,17 @@ try {
       await trigger.waitFor({ state: "detached" });
       assert.equal(await page.getByText(/No answer from the server/).count(), 0);
       assert.deepEqual(state.deletes, Array(3).fill(target.request));
+    });
+
+    await scenario(target, async function survivesAnyAnswer({ page, state, trigger, dialog }) {
+      for (const answer of [null, { error: { code: 7 } }, ["no"]]) {
+        state.answer = ({ reply }) => reply(answer, 500);
+        await trigger.click();
+        await dialog.getByRole("button", { name: target.confirm, exact: true }).click();
+        await page.getByRole("alert").getByText("The server refused this. Try again.").waitFor();
+        assert.equal(await trigger.getAttribute("aria-disabled"), "false", "free again");
+      }
+      assert.equal(state.deletes.length, 3);
     });
 
     await scenario(target, async function findsItAlreadyGone({ page, state, trigger, dialog }) {
@@ -306,6 +332,69 @@ try {
     await page.waitForTimeout(300);
     assert.deepEqual(state.deletes, [], "the second click does not confirm");
     assert.equal(await dialog.count(), 1, "the question is still there");
+  });
+
+  // The place where a page brings the bin under the red button by scrolling.
+  const underRed = async (trigger, dialog, confirm) => {
+    await trigger.evaluate((node) => node.click());
+    const { x, y } = await dialog.getByRole("button", { name: confirm, exact: true }).boundingBox();
+    await dialog.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    await trigger.evaluate(
+      (node, at) => (node.style.cssText = `position:fixed;left:${at.x}px;top:${at.y}px`),
+      { x: x + 10, y },
+    );
+    return { x: x + 30, y: y + 15 };
+  };
+  for (const target of targets)
+    await scenario(
+      target,
+      async function takesTwoTapsAsOne({ page, state, trigger, dialog }) {
+        state.answer = ({ done }) => done();
+        const at = await underRed(trigger, dialog, target.confirm);
+        // More taps in one go, each at a slightly different place.
+        for (const by of [0, 6, -5, 4]) {
+          await page.touchscreen.tap(at.x + by, at.y + by);
+          await page.waitForTimeout(100);
+        }
+        await page.waitForTimeout(200);
+        assert.deepEqual(state.deletes, [], "no tap of the row confirms");
+        assert.equal(await dialog.count(), 1, "the question is still there");
+        await page.waitForTimeout(500);
+        await page.touchscreen.tap(at.x, at.y);
+        await until(() => state.deletes.length === 1, "a tap after reading counts");
+      },
+      phone,
+    );
+
+  await scenario(inContest, async function keepsTheQuestionAfterADoubleClick({ page, state, trigger, dialog }) {
+    await trigger.dblclick();
+    await page.waitForTimeout(300);
+    assert.equal(await dialog.count(), 1, "the second click is no answer beside the dialog either");
+    assert(
+      await focused(dialog.getByRole("button", { name: "Cancel", exact: true })),
+      "and the keyboard is still in the dialog",
+    );
+    await page.mouse.click(5, 5);
+    await dialog.waitFor({ state: "detached" });
+    assert.deepEqual(state.deletes, []);
+  });
+
+  await scenario(inContest, async function answersAtOnceWithoutAPointer({ page, state, trigger, dialog }) {
+    state.answer = ({ reply }) => reply({ error: inContest.refusal }, 409);
+    const red = dialog.getByRole("button", { name: inContest.confirm, exact: true });
+    await underRed(trigger, dialog, inContest.confirm);
+    const ways = [
+      () => red.evaluate((node) => node.click()),
+      () => page.keyboard.press("Tab").then(() => page.keyboard.press("Enter")),
+      () => page.keyboard.press("Tab").then(() => page.keyboard.press("Space")),
+    ];
+    for (const [i, answer] of ways.entries()) {
+      await trigger.click();
+      await answer();
+      await until(() => state.deletes.length === i + 1, `answer ${i + 1} counts`);
+      await until(async () => (await trigger.getAttribute("aria-disabled")) === "false", "free again");
+    }
   });
 
   await scenario(inContest, async function keepsTheButtonsOnOneLine({ page, state, trigger, dialog }) {
