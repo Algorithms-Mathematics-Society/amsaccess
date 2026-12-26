@@ -57,6 +57,19 @@ export const packageRequirements: Record<
       "A tested Windows-version and Linux-distribution support list, and minimum memory/storage requirements, have not been published here. Confirm these before choosing a device for a round.",
     ],
   },
+  "v6.2.2": {
+    windows: "Intel / AMD 64-bit · EXE or MSI",
+    macos: "macOS 12 or later · Apple silicon or Intel",
+    linux: "Intel / AMD 64-bit · DEB, RPM or AppImage",
+    notes: [
+      "On Ubuntu or Debian, install all system updates first. The DEB asks for WebKitGTK 2.40 or newer, which Ubuntu 22.04 gets with its updates. If it says that something is missing, run: sudo apt update && sudo apt --fix-broken install",
+      "The Windows installers are not code-signed, so SmartScreen may show “Windows protected your PC”. Check the file’s SHA-256 first, then choose More info and Run anyway.",
+      "macOS 12 is the oldest version the app installs on. Installing does not mean the computer passes the round’s checks, so run the readiness check on Home.",
+      "The Windows installer may need internet access to install Microsoft Edge WebView2. Managed computers may need administrator assistance.",
+      "Linux package availability does not establish compatibility with every distribution or desktop environment. Confirm your distribution, version and display session with your organizer.",
+      "A tested Windows-version and Linux-distribution support list, and minimum memory/storage requirements, have not been published here. Confirm these before choosing a device for a round.",
+    ],
+  },
 };
 // Audited installer identities from docs/release-integrity-v2.3.1.json.
 // Only the compact facts needed for matching are part of the public bundle.
