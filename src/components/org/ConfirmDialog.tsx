@@ -91,6 +91,12 @@ export function useConfirm(): [React.ReactNode, (options: ConfirmOptions) => Pro
     event.stopPropagation();
   }
 
+  // In a low window the browser would leave the field behind the buttons. Its
+  // scroll margin is higher than they are.
+  function showField(field: HTMLElement) {
+    field.parentElement?.scrollIntoView({ block: "nearest" });
+  }
+
   const word = options?.typeToConfirm;
   const blocked =
     Boolean(options?.blocked) ||
@@ -110,14 +116,18 @@ export function useConfirm(): [React.ReactNode, (options: ConfirmOptions) => Pro
           <h2 id={titleId} className="break-words text-base font-semibold text-slate-950">{options.title}</h2>
           <div id={bodyId} className="mt-2 space-y-2 break-words text-sm text-slate-700">{options.body}</div>
           {word && (
-            <div className="mt-4">
+            <div className="mt-4 scroll-mb-24">
               <label htmlFor={inputId} className="block text-xs font-medium text-slate-700">
                 Type <span className="font-mono">{word}</span> to confirm
               </label>
               <input
                 id={inputId}
                 value={typed}
-                onChange={(event) => setTyped(event.target.value)}
+                onFocus={(event) => showField(event.currentTarget)}
+                onChange={(event) => {
+                  setTyped(event.target.value);
+                  showField(event.currentTarget);
+                }}
                 autoComplete="off"
                 className="mt-1 w-full rounded-md border border-slate-400 px-3 py-2 font-mono text-sm"
               />

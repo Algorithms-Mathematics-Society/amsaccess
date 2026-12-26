@@ -1,6 +1,6 @@
 // Production build, mocked API only. The question of the console, on the page
 // of contests: a second press meant for the button that opened it is no answer,
-// and in a low window the whole question can be read.
+// and in a low window the whole question can be read and its word typed.
 import assert from "node:assert/strict";
 import { recordPageErrors } from "./page-errors.mjs";
 
@@ -27,7 +27,7 @@ async function until(check, message) {
 
 const long = "Winter Championship of the Universities and Technical Institutes, Regional Qualifier, Second Sitting";
 
-async function scenario(name, view, title, run) {
+async function scenario(name, view, title, run, practice = true) {
   const context = await browser.newContext(view);
   await context.addCookies([
     { name: "ams_session", value: `test.${Math.floor(Date.now() / 1000) + 3600}.test`, url: base },
@@ -56,7 +56,7 @@ async function scenario(name, view, title, run) {
           status: "running",
           starts_at: "2026-12-01T10:00:00Z",
           ends_at: "2027-12-01T13:00:00Z",
-          is_practice: true,
+          is_practice: practice,
           frozen: false,
           problems: [],
         },
@@ -68,7 +68,7 @@ async function scenario(name, view, title, run) {
     const opener = page.getByRole("button", { name: /^End now/ });
     await opener.waitFor();
     const dialog = page.getByRole("dialog");
-    const red = dialog.getByRole("button", { name: "End practice", exact: true });
+    const red = dialog.getByRole("button", { name: practice ? "End practice" : "End contest", exact: true });
     await run({ page, opener, dialog, red, writes });
     assert.deepEqual(errors, []);
     console.log(`PASS ${name}`);
@@ -141,7 +141,53 @@ try {
       }, "its last line is readable");
       await page.mouse.wheel(0, -2000);
       await until(async () => (await inside(dialog.locator("h2"))).top, "and back to the first");
+      // With the focus on Cancel, as the dialog opens.
+      for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowDown", { delay: 10 });
+      await until(async () => {
+        const [end, buttons] = [await last.boundingBox(), await red.boundingBox()];
+        return end.y + end.height <= buttons.y - 12;
+      }, "the arrow keys reach its last line too");
     });
+
+  for (const [width, height, touch] of [
+    [320, 256, false],
+    [320, 256, true],
+    [360, 320, false],
+    [480, 270, false],
+    [740, 360, false],
+  ])
+    for (const title of ["Finals", long])
+      await scenario(
+        `a word can be typed in ${width} x ${height}${touch ? " by finger" : ""}, title of ${title.length}`,
+        { viewport: { width, height }, hasTouch: touch },
+        title,
+        async ({ page, opener, dialog, red, writes }) => {
+          await opener.evaluate((node) => node.click());
+          const field = dialog.getByLabel("Type END to confirm");
+          await field.waitFor();
+          assert(await field.evaluate((node) => node === document.activeElement));
+          const seen = async () => {
+            const card = await dialog.boundingBox();
+            const label = await dialog.locator("label").boundingBox();
+            const box = await field.boundingBox();
+            return label.y >= card.y && box.y + box.height <= (await red.boundingBox()).y - 4;
+          };
+          await until(seen, "the field and its label are visible when it has the focus");
+          await page.keyboard.type("EN");
+          await page.keyboard.press("Enter");
+          await until(seen, "and while typing");
+          assert.deepEqual(writes, [], "half a word is no answer");
+          await dialog.locator("form").evaluate((node) => {
+            for (const part of [node, ...node.querySelectorAll("div")]) part.scrollTop = 0;
+          });
+          await page.keyboard.type("D");
+          await until(seen, "typing brings the field back");
+          await page.keyboard.press("Enter");
+          await dialog.waitFor({ state: "detached" });
+          assert.deepEqual(writes, ["POST /api/org/contests/c/lifecycle"]);
+        },
+        false,
+      );
 } finally {
   await browser.close();
 }
