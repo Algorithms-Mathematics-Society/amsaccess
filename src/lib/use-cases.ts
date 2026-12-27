@@ -1,6 +1,6 @@
 // Public pages for the people who run rounds. Every claim here must be true of
 // the published app; see the limits in /docs/what-access-checks-and-records.
-import type { ProductMediaKey } from "../app/(marketing)/product/product-media";
+import type { ProductLoopKey } from "../app/(marketing)/product/product-loops";
 import { ASCENT_PROOF } from "./proof.ts";
 
 type Item = { title: string; body: string };
@@ -11,12 +11,12 @@ export type UseCase = {
   metaDescription: string;
   title: string;
   answer: string;
-  media: ProductMediaKey;
+  media: ProductLoopKey;
   fitTitle: string;
   fit: Item[];
   stepsTitle: string;
   steps: Item[];
-  stepsMedia: ProductMediaKey;
+  stepsMedia: ProductLoopKey;
   limitsTitle: string;
   limits: Item[];
   questions: Item[];
@@ -38,7 +38,7 @@ export const useCases: UseCase[] = [
     title: "Run a secure coding contest",
     answer:
       "Access by AMS runs programming contests from setup to final standings. Organizers import Polygon packages and manage the round in a web console. Contestants read, code and submit in a desktop app that checks their device first and limits switching to other apps.",
-    media: "workspace",
+    media: "solo",
     fitTitle: "What a contest gets",
     fit: [
       { title: "ICPC or IOI scoring", body: "Use ICPC penalties, IOI subtasks or weighted partial credit. Staff follow a live leaderboard." },
@@ -92,7 +92,7 @@ export const useCases: UseCase[] = [
       { title: "Let them prepare", body: "Candidates see what is checked, test their device and can try a practice round you set up." },
       { title: "Review and decide", body: "Read the submissions, export the results and apply your own hiring criteria." },
     ],
-    stepsMedia: "submissions",
+    stepsMedia: "build",
     limitsTitle: "What Access leaves to you",
     limits: [
       { title: "The hiring decision", body: "Access does not rank people for a job or reject anyone automatically. It gives your team evidence to read." },
@@ -116,7 +116,7 @@ export const useCases: UseCase[] = [
     title: "Programming exams for universities",
     answer:
       "Access by AMS runs programming exams and lab tests on Windows, macOS and Linux computers. Students write and run real code in a full-screen exam app, an automatic judge scores it against your tests, and staff watch the round and export the results.",
-    media: "hardware",
+    media: "workspace",
     fitTitle: "What an exam gets",
     fit: [
       { title: "A controlled exam window", body: "The exam runs full screen. Common app-switching shortcuts are blocked on supported systems, and leaving the window is recorded with a time." },
@@ -155,7 +155,7 @@ export const useCases: UseCase[] = [
     title: "Proctored coding tests, with AI checks built in",
     answer:
       "Access runs AI models on the candidate’s computer during the test. They notice when no face is in view, when there is more than one, and when a phone appears. Each alert reaches your staff with its time and, where available, a photo. Your team decides what it means.",
-    media: "hardware",
+    media: "camera",
     fitTitle: "What is watched during the test",
     fit: [
       { title: "Faces", body: "AI checks whether someone is in front of the camera, and whether a second person has joined them." },
@@ -170,7 +170,7 @@ export const useCases: UseCase[] = [
       { title: "Review", body: "Staff see alert counts and help requests during the round, then open a candidate to see each alert, its time and the photos." },
       { title: "Decide", body: "Your team reads the event alongside the code and the attempts, then acts by your own rules." },
     ],
-    stepsMedia: "incidents",
+    stepsMedia: "alerts",
     limitsTitle: "What stays with people",
     limits: [
       { title: "The judgement", body: "An alert is a reason to look. Access never fails or accuses a candidate on its own." },
@@ -194,7 +194,7 @@ export const useCases: UseCase[] = [
     title: "A lockdown browser, built for programming exams",
     answer:
       "A lockdown browser locks the screen around a web page. Access is a secure exam app made for code: the full-screen window, editor, compilers, automatic judge and proctoring come together. Students write, run and submit programs without opening another tool.",
-    media: "workspace",
+    media: "lock",
     fitTitle: "What the exam app includes",
     fit: [
       { title: "A full-screen exam", body: "Common shortcuts for switching apps and taking screenshots are blocked on supported systems. Leaving the window is recorded." },
@@ -209,7 +209,7 @@ export const useCases: UseCase[] = [
       { title: "Work", body: "The statement, editor, results and an offline C++ reference are in one window." },
       { title: "Review", body: "Staff read the code, verdicts and alerts in a web console, then export the results." },
     ],
-    stepsMedia: "prepare",
+    stepsMedia: "workspace",
     limitsTitle: "Is it the right choice?",
     limits: [
       { title: "Choose Access for code", body: "It fits exams where students write programs and you want them tested automatically." },

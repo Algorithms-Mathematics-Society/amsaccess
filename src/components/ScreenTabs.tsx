@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { ProductMediaKey } from "@/app/(marketing)/product/product-media";
-import { ProductShot } from "./ProductShot";
+import type { ProductLoopKey } from "@/app/(marketing)/product/product-loops";
+import { ProductLoop } from "./ProductLoop";
 import styles from "./ScreenTabs.module.css";
 
-export type ScreenTab = { id: string; label: string; body: string; media: ProductMediaKey };
+export type ScreenTab = { id: string; label: string; body: string; media: ProductLoopKey };
 
 /** A vertical list of steps that swaps one large screen. Arrow keys, Home and End work. */
 export function ScreenTabs({ label, tabs }: { label: string; tabs: ScreenTab[] }) {
@@ -46,7 +46,7 @@ export function ScreenTabs({ label, tabs }: { label: string; tabs: ScreenTab[] }
         ))}
       </div>
       <div id="screen-tabs-panel" role="tabpanel" aria-labelledby={`screen-tab-${current.id}`} className={styles.panel}>
-        <ProductShot
+        <ProductLoop
           key={current.media}
           name={current.media}
           sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1280px) 62vw, 780px"

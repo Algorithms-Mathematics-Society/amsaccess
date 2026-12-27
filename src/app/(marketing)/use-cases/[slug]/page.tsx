@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { MarketingHeader } from "@/components/MarketingHeader";
-import { ProductShot } from "@/components/ProductShot";
+import { ProductLoop } from "@/components/ProductLoop";
 import { MONITORING_GUIDE_PATH } from "@/lib/assessment-information";
 import { breadcrumbs, questions, StructuredData } from "@/lib/structured-data";
 import { getUseCase, useCases } from "@/lib/use-cases";
@@ -61,7 +61,7 @@ export default async function UseCasePage({ params }: Props) {
 
         <section className={styles.lead}>
           <div className={styles.container}>
-            <ProductShot name={page.media} priority sizes={WIDE} />
+            <ProductLoop name={page.media} priority sizes={WIDE} />
           </div>
         </section>
 
@@ -79,7 +79,7 @@ export default async function UseCasePage({ params }: Props) {
             <div className={styles.heading}>
               <h2 id="steps-title">{page.stepsTitle}</h2>
             </div>
-            <ProductShot name={page.stepsMedia} sizes={WIDE} />
+            <ProductLoop name={page.stepsMedia} sizes={WIDE} />
             <ol className={styles.details} data-columns={page.steps.length}>
               {page.steps.map((step, index) => (
                 <li key={step.title}>

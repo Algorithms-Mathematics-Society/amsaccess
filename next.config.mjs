@@ -152,7 +152,7 @@ const nextConfig = {
         headers: publicCacheHeaders
       })),
       {
-        source: "/:path*\\.(svg|png|jpg|jpeg|gif|webp|ico|avif|woff|woff2)",
+        source: "/:path*\\.(svg|png|jpg|jpeg|gif|webp|ico|avif|woff|woff2|mp4)",
         headers: immutableAssetHeaders
       },
       // The icon keeps its address when it changes, so it cannot be cached for a year.
