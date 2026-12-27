@@ -1,7 +1,7 @@
 // Real renders of Access with example data. Every capture is 2880 x 1800 (16:10),
 // so any two screens can sit side by side without cropping or letterboxing.
 export type ProductMediaKey =
-  | "home" | "prepare" | "hardware" | "workspace" | "submissions" | "reference" | "help" | "finish"
+  | "theme" | "home" | "prepare" | "hardware" | "workspace" | "submissions" | "reference" | "help" | "finish"
   | "teamLobby" | "teamWorkspace" | "teamBenchmarks" | "performance"
   | "organize" | "problems" | "monitor" | "standings" | "review" | "incidents";
 
@@ -26,6 +26,8 @@ function screen(file: string, surface: string, title: string, caption: string, a
 }
 
 export const productMedia: Record<ProductMediaKey, ProductMedia> = {
+  // Drawn, not a capture: the exam window in both themes, aligned to the pixel.
+  theme: { src: "/product/loops/theme-light.png", dark: "/product/loops/theme-dark.png", width: 2880, height: 1800, surface: APP, title: "Light and dark", caption: "The same exam window, in the theme each candidate picks.", alt: "The exam window: a problem and the candidate’s camera on the left, accepted C++ code on the right." },
   home: screen("home", APP, "Candidate home", "Assigned rounds and device readiness.", "Candidate home: a live contest with Enter Contest, a scheduled team round, a calendar, and a device readiness panel with six checks passed."),
   prepare: screen("device-check", APP, "Device setup", "Setup checks, each with its own result.", "Review your setup, step 11 of 12: ten checks including display, keyboard, camera, microphone and connection, all marked Ready."),
   hardware: screen("camera-check", APP, "Camera setup", "Camera setup, before the round begins.", "Check your presence, step 8 of 12: an illustrated candidate in the camera preview, with Presence confirmed below."),

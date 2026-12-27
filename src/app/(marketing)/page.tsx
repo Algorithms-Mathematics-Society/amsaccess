@@ -5,13 +5,14 @@ import { Check, ChevronDown } from "lucide-react";
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { LiveWorkspace } from "@/components/live/LiveWorkspace";
+import { ProductLoop } from "@/components/ProductLoop";
 import { ProductShot } from "@/components/ProductShot";
 import { ScreenTabs, type ScreenTab } from "@/components/ScreenTabs";
 import { MONITORING_GUIDE_PATH } from "@/lib/assessment-information";
 import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import { ASCENT_PROOF } from "@/lib/proof";
 import { application, questions, StructuredData, website } from "@/lib/structured-data";
-import { productMedia, type ProductMediaKey } from "./product/product-media";
+import type { ProductLoopKey } from "./product/product-loops";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ const formats: {
   headline: string;
   body: string;
   points: string[];
-  media: ProductMediaKey;
+  media: ProductLoopKey;
 }[] = [
   {
     id: "solo",
@@ -39,7 +40,7 @@ const formats: {
       "ICPC penalties, IOI subtasks or weighted partial credit",
       "Interactive problems and custom checkers",
     ],
-    media: "submissions",
+    media: "solo",
   },
   {
     id: "team",
@@ -51,7 +52,7 @@ const formats: {
       "One owner for every part, with its status and verdict",
       "Submission by team approval, or at the deadline",
     ],
-    media: "teamLobby",
+    media: "team",
   },
   {
     id: "performance",
@@ -67,11 +68,11 @@ const formats: {
   },
 ];
 
-const candidateItems: { title: string; body: string; media: ProductMediaKey }[] = [
+const candidateItems: { title: string; body: string; media: ProductLoopKey }[] = [
   {
     title: "Ready before the round",
     body: "Setup checks the display, keyboard, camera, microphone and connection before the first problem appears. Each step shows its own result and what to do next.",
-    media: "prepare",
+    media: "setup",
   },
   {
     title: "References inside the exam",
@@ -114,7 +115,7 @@ const organizerTabs: ScreenTab[] = [
     id: "build",
     label: "Build the round",
     body: "Set the schedule, languages and scoring. Import candidates from a CSV, then issue and email their sign-in details.",
-    media: "organize",
+    media: "build",
   },
   {
     id: "problems",
@@ -126,7 +127,7 @@ const organizerTabs: ScreenTab[] = [
     id: "watch",
     label: "Watch it live",
     body: "See who is in, who needs help and how each problem is going. Approve a candidate’s return, or post an announcement to everyone.",
-    media: "monitor",
+    media: "live",
   },
   {
     id: "review",
@@ -298,8 +299,7 @@ const faqs = [
 /** The hero picture shows only where the working demo does not fit. It stays
  * lazy, so wide screens skip it; this fetches it early on the rest. */
 function PhoneHeroPreload() {
-  const { src, width, height } = productMedia.workspace;
-  const { props } = getImageProps({ src: src!, width, height, alt: "", sizes: "calc(100vw - 48px)", quality: 90 });
+  const { props } = getImageProps({ src: "/product/loops/workspace.png", width: 2880, height: 1800, alt: "", sizes: "calc(100vw - 48px)", quality: 90 });
   return (
     <link rel="preload" as="image" media="(max-width: 959px)" imageSrcSet={props.srcSet} imageSizes={props.sizes} fetchPriority="high" />
   );
@@ -342,15 +342,15 @@ export default function HomePage() {
             <LiveWorkspace />
           </div>
           <div className={styles.heroShot}>
-            <ProductShot
+            <ProductLoop
               name="workspace"
               caption={false}
               sizes="calc(100vw - 48px)"
             />
           </div>
           <p className={styles.exampleNote}>
-            The screens below show Access with example data. Select any screen to
-            enlarge it.
+            The pictures below are drawn to explain. The{" "}
+            <Link href="/docs">guides</Link> show the real screens.
           </p>
         </section>
 
@@ -381,7 +381,7 @@ export default function HomePage() {
                     ))}
                   </ul>
                 </div>
-                <ProductShot
+                <ProductLoop
                   name={format.media}
                   sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1280px) 58vw, 720px"
                 />
@@ -403,7 +403,7 @@ export default function HomePage() {
             </p>
           </div>
           <ProductShot
-            name="home"
+            name="theme"
             spreadOnView
             sizes="(max-width: 1208px) calc(100vw - 48px), 1160px"
           />
@@ -442,10 +442,9 @@ export default function HomePage() {
             <div className={styles.grid}>
               {candidateItems.map((item) => (
                 <article key={item.title}>
-                  <ProductShot
+                  <ProductLoop
                     name={item.media}
                     caption={false}
-                    themes={false}
                     sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1208px) 46vw, 564px"
                   />
                   <h3>{item.title}</h3>
@@ -468,8 +467,8 @@ export default function HomePage() {
             </p>
           </div>
           <div className={styles.integrity}>
-            <ProductShot
-              name="hardware"
+            <ProductLoop
+              name="camera"
               sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1280px) 56vw, 660px"
             />
             <dl>

@@ -3,11 +3,11 @@ import Link from "next/link";
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { PlatformLogo } from "@/components/PlatformLogo";
-import { ProductShot } from "@/components/ProductShot";
+import { ProductLoop } from "@/components/ProductLoop";
 import { ReleaseRequirements } from "@/components/ReleaseRequirements";
 import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import { application, breadcrumbs, StructuredData } from "@/lib/structured-data";
-import type { ProductMediaKey } from "./product-media";
+import type { ProductLoopKey } from "./product-loops";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -21,8 +21,8 @@ type Stage = {
   nav: string;
   title: string;
   intro: string;
-  media?: ProductMediaKey;
-  more?: [ProductMediaKey, ProductMediaKey];
+  media?: ProductLoopKey;
+  more?: [ProductLoopKey, ProductLoopKey];
   details: { title: string; body: string }[];
   link?: { href: string; label: string };
 };
@@ -34,7 +34,7 @@ const stages: Stage[] = [
     title: "Set up the round",
     intro:
       "Build the round as a draft in the organizer console. Problems, people and rules sit together, so your team can check each one before anything is published.",
-    more: ["organize", "problems"],
+    more: ["build", "problems"],
     details: [
       {
         title: "Schedule and scoring",
@@ -61,8 +61,8 @@ const stages: Stage[] = [
     title: "Prepare the device",
     intro:
       "Candidates install the app, sign in and go through guided setup. A missing camera or a running screen recorder shows up here, while there is still time to fix it.",
-    media: "prepare",
-    more: ["home", "hardware"],
+    media: "setup",
+    more: ["home", "help"],
     details: [
       {
         title: "Every step has a result",
@@ -90,7 +90,7 @@ const stages: Stage[] = [
     intro:
       "Statement, editor, tests and verdicts share one screen. Candidates can tell a saved draft, a test run and a scored submission apart.",
     media: "workspace",
-    more: ["submissions", "reference"],
+    more: ["solo", "reference"],
     details: [
       {
         title: "Run before you submit",
@@ -117,8 +117,7 @@ const stages: Stage[] = [
     title: "Run a team round",
     intro:
       "Teams of up to five split one problem into parts, build them side by side and submit a single result. Everyone can see who owns what. Team rounds use C++.",
-    media: "teamWorkspace",
-    more: ["teamLobby", "teamBenchmarks"],
+    more: ["team", "parts"],
     details: [
       {
         title: "Lobby and parts",
@@ -170,7 +169,8 @@ const stages: Stage[] = [
     title: "Watch the round live",
     intro:
       "Your staff see what needs attention as it happens and can deal with one candidate without interrupting the rest.",
-    more: ["monitor", "incidents"],
+    media: "camera",
+    more: ["live", "incidents"],
     details: [
       {
         title: "Incidents and photos",
@@ -242,8 +242,8 @@ export default function ProductPage() {
             </Link>
           </div>
           <p className={styles.exampleNote}>
-            Screens show Access with example data. Select any screen to enlarge
-            it.
+            The pictures are drawn to explain. The guides linked below show the
+            real screens.
           </p>
         </section>
 
@@ -283,12 +283,12 @@ export default function ProductPage() {
                 <h2 id={`${stage.id}-title`}>{stage.title}</h2>
                 <p>{stage.intro}</p>
               </div>
-              {stage.media && <ProductShot name={stage.media} sizes={WIDE} />}
+              {stage.media && <ProductLoop name={stage.media} sizes={WIDE} />}
               {stage.media && details}
               {stage.more && (
                 <div className={styles.pair}>
                   {stage.more.map((name) => (
-                    <ProductShot key={name} name={name} sizes={HALF} />
+                    <ProductLoop key={name} name={name} sizes={HALF} />
                   ))}
                 </div>
               )}
