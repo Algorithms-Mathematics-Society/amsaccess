@@ -15,7 +15,8 @@ export const metadata: Metadata = {
 
 // Reviewed against the desktop repository's CHANGELOG.md for that exact version.
 const highlights: Record<string, string[]> = {
-  "v6.2.2": [
+  "v6.2.3": [
+    "The back and forward buttons of a mouse do nothing in the app. In setup, while you wait for the start and in the exam, the screen stays as it is.",
     "Linux: on some versions of WebKitGTK, such as those of Ubuntu 22.04, the exam page could end or stand still while the face and phone checks were starting. This is now much less likely.",
     "Linux: if the page of the app ends all the same, it is loaded again. In the exam, the code saved on this computer is there again and the exam stays locked. During setup, you begin setup again.",
     "Linux: install all system updates before you install the app. The .deb asks for WebKitGTK 2.40 or newer, which Ubuntu 22.04 gets with its updates.",
@@ -23,6 +24,7 @@ const highlights: Record<string, string[]> = {
     "When a saved copy of your code may not have arrived, the code is sent again.",
     "A Wi-Fi sign-in page is no longer taken for the exam server.",
     "The hints of the problem list no longer cover the next problem.",
+    "Home says “Not allowed in most contests” when it finds a second monitor or a remote access program. Setup decides by the contest’s rules.",
     "When the camera or the face check fails, setup says so once, at the top, with the reason and what to do next.",
     "The last step of setup lists what is ready and what is left. “Must fix” stands only where there is something to fix.",
     "Home says “Must fix” for a check that setup would refuse and “Warning” for the rest.",

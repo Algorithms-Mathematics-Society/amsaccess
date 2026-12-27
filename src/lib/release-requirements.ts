@@ -57,7 +57,7 @@ export const packageRequirements: Record<
       "A tested Windows-version and Linux-distribution support list, and minimum memory/storage requirements, have not been published here. Confirm these before choosing a device for a round.",
     ],
   },
-  "v6.2.2": {
+  "v6.2.3": {
     windows: "Intel / AMD 64-bit · EXE or MSI",
     macos: "macOS 12 or later · Apple silicon or Intel",
     linux: "Intel / AMD 64-bit · DEB, RPM or AppImage",
