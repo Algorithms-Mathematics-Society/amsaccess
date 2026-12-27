@@ -545,7 +545,7 @@ export const guides: Guide[] = [
         screenshot: "teamLobby",
         steps: [
           { title: "Join the discussion", body: "The lobby shows your teammates, the parts and the time left. Voice runs inside the app. Select your microphone and check that your team can hear you." },
-          { title: "Choose a part", body: "When choosing opens, claim the part that suits you. If someone else takes it first, pick another. Staff may assign parts instead." },
+          { title: "Choose a part", body: "When choosing opens, claim the part that suits you. If someone else takes it first, pick another. Your organizer may assign parts instead." },
           { title: "Mark yourself ready", body: "Say you are ready once you have a part. Parts lock once everyone is ready, or when choosing time runs out. Anyone without a part is given a free one." },
         ],
       },
@@ -563,7 +563,7 @@ export const guides: Guide[] = [
         title: "Approve and submit",
         paragraphs: [
           "When your part is ready, approve it. The team submission goes in once everyone present has approved, or automatically at the deadline. Submitting a new version of your part withdraws your own approval, so approve again.",
-          "If a teammate never arrives, staff can mark them absent. A missing part is filled from a reference, so the rest can still be tested.",
+          "If a teammate never arrives, an organizer can mark them absent. A missing part is filled from a reference, so the rest can still be tested.",
           "An integration suite then runs on the combined program. A part can pass its own tests and still fail together with the others, so leave time to fix what it finds.",
         ],
         links: [{ href: "/docs/troubleshooting", label: "Get help with a problem during the round" }],

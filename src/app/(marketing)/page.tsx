@@ -75,13 +75,13 @@ const candidateItems: { title: string; body: string; media: ProductLoopKey }[] =
     media: "setup",
   },
   {
-    title: "References inside the exam",
-    body: "An offline C++ reference opens in the exam window, and the organizer can add a reference sheet. Nobody has to leave the app to look up a function.",
-    media: "reference",
+    title: "A retry is the same submission",
+    body: "If the connection drops after Submit, the button changes to Submit again. Pressing it is matched to the first submission, and the app tells the candidate where it stands.",
+    media: "retry",
   },
   {
     title: "Help and news inside the app",
-    body: "A help chat reaches the round’s staff from inside the app, even before sign-in. Announcements appear on screen, and each candidate confirms them.",
+    body: "A help chat reaches the organizers from inside the app, even before sign-in. Announcements appear on screen, and each candidate confirms them.",
     media: "help",
   },
   {
@@ -102,11 +102,11 @@ const integrityItems = [
   },
   {
     title: "AI face and phone checks",
-    body: "AI models on the candidate’s computer notice when no face, more than one face or a phone is in view. Photos go to the round’s staff at entry and exit, about every two minutes, and with camera alerts. There is no continuous video or audio recording.",
+    body: "AI models on the candidate’s computer notice when no face, more than one face or a phone is in view. Photos go to the organizers at entry and exit, about every two minutes, and with camera alerts. There is no continuous video or audio recording.",
   },
   {
     title: "A person reviews every event",
-    body: "An event is a prompt for someone to look. It proves nothing on its own. Staff see when it happened, with any photo, and decide what it means.",
+    body: "An event is a prompt for someone to look. It proves nothing on its own. A reviewer sees when it happened, with any photo, and decides what it means.",
   },
 ];
 
@@ -199,7 +199,7 @@ const capabilities = [
       "Full-screen window and shortcut controls",
       "Checks for recorders and remote tools",
       "AI face and phone detection on the device",
-      "Photos and timed events for staff review",
+      "Photos and timed events for human review",
       "Paste from outside the editor blocked",
     ],
   },
@@ -257,7 +257,7 @@ const faqs = [
     question: "What does the AI proctoring check?",
     answer: (
       <>
-        Whether no face is in view, whether there is more than one, and whether a phone appears. The AI runs on the candidate’s computer and alerts your staff. A person decides what an alert means.{" "}
+        Whether no face is in view, whether there is more than one, and whether a phone appears. The AI runs on the candidate’s computer and alerts the organizers. A person decides what an alert means.{" "}
         <Link href="/use-cases/proctored-coding-tests">See how AI proctoring works</Link>.
       </>
     ),
@@ -267,7 +267,7 @@ const faqs = [
     answer: (
       <>
         No, and we will not tell you it can. Access makes common shortcuts
-        harder and gives your staff a record to review. Protection also differs
+        harder and gives you a record to review. Protection also differs
         between Windows, macOS and Linux. For a high-stakes round, we recommend
         invigilators in the room as well.
       </>
@@ -349,7 +349,7 @@ export default function HomePage() {
             />
           </div>
           <p className={styles.exampleNote}>
-            The pictures below are drawn to explain. The{" "}
+            Most pictures below are drawn to explain. The{" "}
             <Link href="/docs">guides</Link> show the real screens.
           </p>
         </section>
@@ -383,6 +383,7 @@ export default function HomePage() {
                 </div>
                 <ProductLoop
                   name={format.media}
+                  caption={false}
                   sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1280px) 58vw, 720px"
                 />
               </article>
@@ -403,7 +404,7 @@ export default function HomePage() {
             </p>
           </div>
           <ProductShot
-            name="theme"
+            name="home"
             spreadOnView
             sizes="(max-width: 1208px) calc(100vw - 48px), 1160px"
           />
@@ -420,25 +421,9 @@ export default function HomePage() {
                 Candidates spend their time on the problems
               </h2>
               <p>
-                Nobody should have to wonder whether their code is saved or a submission counted. The app tells them.
+                Nobody should have to wonder whether their code is saved or a submission counted. Every edit saves on the computer at once, and a copy goes to the server in the background.
               </p>
             </div>
-            <dl className={styles.promises}>
-              <div>
-                <dt>Code is saved twice</dt>
-                <dd>
-                  Every edit saves on the computer at once. A copy also goes to the server in the background, so work can follow a candidate to a spare machine.
-                </dd>
-              </div>
-              <div>
-                <dt>A retry is the same submission</dt>
-                <dd>
-                  If the connection drops after Submit, pressing it again is
-                  matched to the first. The app tells the candidate where it
-                  stands.
-                </dd>
-              </div>
-            </dl>
             <div className={styles.grid}>
               {candidateItems.map((item) => (
                 <article key={item.title}>
@@ -463,7 +448,7 @@ export default function HomePage() {
           <div className={styles.heading}>
             <h2 id="integrity-title">What is checked, and who sees it</h2>
             <p>
-              Candidates deserve to know this before they install anything. Events and photos go to the round’s staff, and a person reviews them.
+              Candidates deserve to know this before they install anything. Events and photos go to the organizers, and a person reviews them.
             </p>
           </div>
           <div className={styles.integrity}>
@@ -496,7 +481,7 @@ export default function HomePage() {
             <div className={styles.heading}>
               <h2 id="organizers-title">Run the round from one console</h2>
               <p>
-                Your staff build the round, watch it and review it in the
+                Organizers build the round, watch it and review it in the
                 browser. Each person gets a role.
               </p>
             </div>

@@ -32,7 +32,7 @@ const productLinks = [
   },
   {
     label: "AI proctoring",
-    description: "Face and phone checks, reviewed by your staff.",
+    description: "Face and phone checks, reviewed by a person.",
     href: "/use-cases/proctored-coding-tests",
   },
   {

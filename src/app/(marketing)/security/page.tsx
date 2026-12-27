@@ -201,7 +201,7 @@ export default function SecurityPage() {
           <div>
             <dt>When media is required</dt>
             <dd>
-              Photos are sent to the round’s staff for review at entry and
+              Photos are sent to the round’s organizers for review at entry and
               exit, about every two minutes, and with camera alerts. Face scan
               setup images stay on the device. In team rounds, voice goes live to teammates; there is no continuous audio recording. We have not published a fixed retention period, so agree one with us before your round.
             </dd>

@@ -4,7 +4,7 @@ export const MONITORING_GUIDE_PATH = "/docs/what-access-checks-and-records";
 
 export const assessmentInformation = {
   versionContext: "This explanation covers the desktop assessment flow reviewed in Access 6.2.3. Your organizer’s instructions should identify the version, required checks and arrangements for your round.",
-  camera: "Face and phone checks run on your computer. Photos are sent to the assessment service for the round’s staff to review: when you enter, about every two minutes during the session, when a check finds no face, more than one face or a possible phone, and when you finish. Photos that are due while there is no connection wait in the app, up to six of them, and are sent when the connection is back; they are lost if the app closes first. Images used to set up the face scan are separate and stay on your device. There is no face matching.",
+  camera: "Face and phone checks run on your computer. Photos are sent to the assessment service for the round’s organizers to review: when you enter, about every two minutes during the session, when a check finds no face, more than one face or a possible phone, and when you finish. Photos that are due while there is no connection wait in the app, up to six of them, and are sent when the connection is back; they are lost if the app closes first. Images used to set up the face scan are separate and stay on your device. There is no face matching.",
   microphone: "The app requests microphone access during setup and when opening the live session media stream. Permission to use a microphone is not, by itself, evidence that audio is recorded or stored. In team rounds, your voice is sent live to your teammates through a relay server. The reviewed 6.2.3 flow does not include continuous audio, video or screen recording.",
   activity: "Session records can include window-focus changes, the names of known programs that were open, windows over the exam, second screens and screen sharing, connection status, device-check results, camera availability, presence-check outcomes and, from 6.2.3 on Linux, an exam page that had to be loaded again, with associated times. Events are queued on the device and sent to the assessment service.",
   cleanup: "From Access 6.1.2, the picture used to set up the face scan is kept in memory only and is not written to disk. Versions up to 6.1.1 stored it temporarily on the device; 6.1.2 attempts to remove what they left there when it starts, and a file-access problem can delay that. This cleanup does not delete separate session images or records already sent to the service.",
@@ -20,7 +20,7 @@ export const monitoringCategories = [
   {
     title: "Camera and presence",
     purpose: "Test the camera, check that one person is present, and look for a phone in view.",
-    handling: "The checks run on the device. Photos are sent for staff review at entry and exit, about every two minutes, and with camera alerts. Face scan setup images stay on the device. Access does not match faces; a person reviews the photos.",
+    handling: "The checks run on the device. Photos are sent to the organizers for review at entry and exit, about every two minutes, and with camera alerts. Face scan setup images stay on the device. Access does not match faces; a person reviews the photos.",
   },
   {
     title: "Microphone",

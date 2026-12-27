@@ -16,6 +16,8 @@ const INK: Record<Theme, string> = { dark: "#16131d", light: "#e8e2f4" };
 const DURATION = 1500;
 const MAX_PIXELS = 1740;
 const GRID = { width: 400, height: 250 };
+/** Where the sun button sits on the candidate home screen, as a share of its width and height. */
+const THEME_BUTTON = { x: 0.906, y: 0.032 };
 const other = (theme: Theme): Theme => (theme === "dark" ? "light" : "dark");
 
 /** One spread in progress. `direction` flips when the visitor changes their mind. */
@@ -41,7 +43,7 @@ export function ProductShot({ name, sizes, priority = false, caption = true, the
   caption?: boolean;
   /** Show the light and dark switch when a dark version exists. */
   themes?: boolean;
-  /** Spread to dark once, when the screen first comes fully into view. */
+  /** Spread to dark once, from the app’s own theme button, after the screen has been in view for a moment. */
   spreadOnView?: boolean;
 }) {
   const media = productMedia[name];
@@ -136,15 +138,20 @@ export function ProductShot({ name, sizes, priority = false, caption = true, the
     const element = frame.current;
     if (!spreadOnView || !dark || !element || touched.current) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let wait = 0;
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      if (touched.current) return;
-      touched.current = true;
-      spread({ x: 0.32, y: 0.42 });
-    }, { threshold: 0.7 });
+      clearTimeout(wait);
+      if (entry.intersectionRatio < 0.7) return;
+      // Long enough to see the light screen first. Scrolling past cancels it.
+      wait = window.setTimeout(() => {
+        observer.disconnect();
+        if (touched.current) return;
+        touched.current = true;
+        spread(THEME_BUTTON);
+      }, 900);
+    }, { threshold: [0, 0.7] });
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => { clearTimeout(wait); observer.disconnect(); };
   }, [dark, spread, spreadOnView]);
 
   // Loads the other picture and readies the ink while the pointer is on its way.
