@@ -38,7 +38,7 @@ export function ProductLoop({ name, sizes, priority = false, caption = true }: {
   priority?: boolean;
   caption?: boolean;
 }) {
-  const { alt, caption: words, still } = productLoops[name];
+  const { alt, caption: words, still, file = name } = productLoops[name];
   const video = useRef<HTMLVideoElement>(null);
   const [near, setNear] = useState(false);
   const [moves, setMoves] = useState(false);
@@ -78,10 +78,10 @@ export function ProductLoop({ name, sizes, priority = false, caption = true }: {
   return (
     <figure className={styles.shot} data-product-loop={name}>
       <div className={styles.frame} ref={frame}>
-        <Image src={`/product/loops/${name}.png`} alt={alt} width={2880} height={1800} sizes={sizes} quality={90} priority={priority} className={styles.image} />
+        <Image src={`/product/loops/${file}.png`} alt={alt} width={2880} height={1800} sizes={sizes} quality={90} priority={priority} className={styles.image} />
         {active && (
           <>
-            <video ref={video} src={`/product/loops/${name}.mp4`} className={styles.film} data-shown={shown} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1}
+            <video ref={video} src={`/product/loops/${file}.mp4`} className={styles.film} data-shown={shown} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1}
               onPlaying={() => setShown(true)} onEnded={(event) => next(event.currentTarget)} />
             <button type="button" className={styles.pause} aria-label={paused ? "Play this animation" : "Pause this animation"} onClick={() => setPaused(!paused)}>
               {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}

@@ -254,29 +254,6 @@
 }
 
 /* Candidates */
-.promises {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px;
-  margin-bottom: 56px !important;
-}
-.promises > div {
-  padding-top: 20px;
-  border-top: 2px solid var(--color-accent);
-}
-.promises dt {
-  font-size: 22px;
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.03em;
-}
-.promises dd {
-  max-width: 480px;
-  margin-top: 10px;
-  font-size: 16px;
-  line-height: 1.65;
-  color: var(--color-text-secondary);
-}
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -503,13 +480,9 @@
   .formatCopy h3 {
     font-size: 24px;
   }
-  .promises,
   .grid,
   .useCases {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .promises {
-    margin-bottom: 44px !important;
   }
   .grid {
     gap: 44px;

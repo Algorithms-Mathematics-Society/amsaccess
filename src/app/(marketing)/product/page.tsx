@@ -70,7 +70,7 @@ const stages: Stage[] = [
       },
       {
         title: "Rules you set",
-        body: "Choose whether an extra display blocks entry, warns or is only recorded. Staff can allow a time-limited exception for one candidate.",
+        body: "Choose whether an extra display blocks entry, warns or is only recorded. You can allow a time-limited exception for one candidate.",
       },
       {
         title: "Practice first",
@@ -78,7 +78,7 @@ const stages: Stage[] = [
       },
       {
         title: "Help during setup",
-        body: "The help chat works even before sign-in, so a stuck candidate can reach staff from the same screen.",
+        body: "The help chat works even before sign-in, so a stuck candidate can reach the organizers from the same screen.",
       },
     ],
     link: { href: "/docs/candidate-setup", label: "Read the candidate setup guide" },
@@ -90,7 +90,7 @@ const stages: Stage[] = [
     intro:
       "Statement, editor, tests and verdicts share one screen. Candidates can tell a saved draft, a test run and a scored submission apart.",
     media: "workspace",
-    more: ["solo", "reference"],
+    more: ["solo", "saved"],
     details: [
       {
         title: "Run before you submit",
@@ -121,7 +121,7 @@ const stages: Stage[] = [
     details: [
       {
         title: "Lobby and parts",
-        body: "Teammates discuss the problem, then choose their parts. Staff can assign parts instead. Parts lock once everyone is ready, or when choosing time runs out.",
+        body: "Teammates discuss the problem, then choose their parts. Organizers can assign parts instead. Parts lock once everyone is ready, or when choosing time runs out.",
       },
       {
         title: "Voice inside the app",
@@ -168,25 +168,25 @@ const stages: Stage[] = [
     nav: "Live",
     title: "Watch the round live",
     intro:
-      "Your staff see what needs attention as it happens and can deal with one candidate without interrupting the rest.",
+      "Organizers see what needs attention as it happens and can deal with one candidate without interrupting the rest.",
     media: "camera",
     more: ["live", "incidents"],
     details: [
       {
         title: "Incidents and photos",
-        body: "Events arrive with their time and any photo. Staff review and resolve them. An event alone is not proof of misconduct.",
+        body: "Events arrive with their time and any photo. A reviewer checks and resolves them. An event alone is not proof of misconduct.",
       },
       {
         title: "Returning candidates",
-        body: "If someone has to leave and come back, the request reaches staff, who approve or reject it.",
+        body: "If someone has to leave and come back, the request reaches the organizers, who approve or reject it.",
       },
       {
         title: "Help chat",
-        body: "Candidates write to staff from inside the exam and read the answer in the same window.",
+        body: "Candidates write to the organizers from inside the exam and read the answer in the same window.",
       },
       {
         title: "Announcements",
-        body: "Post a message to everyone. Candidates acknowledge it, and staff can see who has.",
+        body: "Post a message to everyone. Candidates acknowledge it, and you can see who has.",
       },
     ],
     link: { href: "/docs/what-access-checks-and-records", label: "What Access checks and records" },
@@ -205,7 +205,7 @@ const stages: Stage[] = [
       },
       {
         title: "Standings",
-        body: "Scores follow the rules you set. Freeze the board for candidates while staff keep the live view.",
+        body: "Scores follow the rules you set. Freeze the board for candidates while organizers keep the live view.",
       },
       {
         title: "Rejudge",
@@ -232,7 +232,7 @@ export default function ProductPage() {
         <section className={styles.hero} aria-labelledby="product-title">
           <h1 id="product-title">How a round runs in Access</h1>
           <p>
-            Follow one round from setup to results. Your staff work in a web
+            Follow one round from setup to results. Organizers work in a web
             console. Candidates work in a desktop app that checks their device
             before they enter.
           </p>

@@ -449,7 +449,7 @@ export function LiveWorkspace() {
                     <span id="live-dialog" className={styles.h3}>Talk to your organizer</span>
                     <p className={styles.said}>Does a compiler warning count against my score?</p>
                     <p className={styles.reply}>No. Only the verdict and the points for each subtask count.</p>
-                    <p className={styles.quiet}>In a real round, staff answer here and the candidate never leaves the exam.</p>
+                    <p className={styles.quiet}>In a real round, the organizers answer here and the candidate never leaves the exam.</p>
                   </>
                 ) : (
                   <>
