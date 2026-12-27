@@ -24,7 +24,7 @@ const highlights: Record<string, string[]> = {
     "When a saved copy of your code may not have arrived, the code is sent again.",
     "A Wi-Fi sign-in page is no longer taken for the exam server.",
     "The hints of the problem list no longer cover the next problem.",
-    "Home says “Not allowed in most contests” when it finds a second monitor or a remote access program. Setup decides by the contest’s rules.",
+    "Windows: Home says “Not allowed in most contests” when it finds a second monitor or a remote access program. Setup decides by the contest’s rules.",
     "When the camera or the face check fails, setup says so once, at the top, with the reason and what to do next.",
     "The last step of setup lists what is ready and what is left. “Must fix” stands only where there is something to fix.",
     "Home says “Must fix” for a check that setup would refuse and “Warning” for the rest.",
