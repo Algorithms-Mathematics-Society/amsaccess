@@ -14,7 +14,7 @@
 }
 .page section[id] { scroll-margin-top: 100px; }
 .container {
-  width: min(1160px, calc(100% - 80px));
+  width: min(1160px, calc(100% - 2 * var(--page-gutter)));
   margin-inline: auto;
 }
 .pageBar {
@@ -205,7 +205,6 @@
   .approach h3 { font-size: 17px; }
 }
 @media (max-width: 700px) {
-  .container { width: calc(100% - 40px); }
   .page { padding-bottom: 56px; }
   .pageBar { display: block; padding-bottom: 10px; }
   .pageBar nav { gap: 8px 20px; margin-top: 8px; font-size: 10px; }

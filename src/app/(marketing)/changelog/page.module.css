@@ -5,7 +5,7 @@
 }
 .container {
   max-width: 1208px;
-  padding: 0 24px;
+  padding: 0 var(--page-gutter);
   margin-inline: auto;
 }
 .hero {
@@ -119,9 +119,6 @@
 @media (max-width: 599px) {
   .page {
     padding: 112px 0 48px;
-  }
-  .container {
-    padding: 0 20px;
   }
   .notice {
     padding: 24px;

@@ -58,7 +58,7 @@
   width: 100%;
   max-width: 1208px;
   height: var(--nav-height);
-  padding-inline: 24px;
+  padding-inline: var(--page-gutter);
   margin-inline: auto;
 }
 .brand {
@@ -297,7 +297,7 @@
     overscroll-behavior: contain;
     border-top: 1px solid var(--color-border);
     background: var(--color-background-body);
-    padding: 12px 24px 24px;
+    padding: 12px var(--page-gutter) 24px;
     box-shadow: 0 12px 24px #00000008;
   }
   .mobileQuickLinks {
@@ -349,10 +349,6 @@
   }
 }
 @media (max-width: 380px) {
-  .bar,
-  .mobilePanel {
-    padding-inline: 20px;
-  }
   .bar {
     gap: 8px;
   }

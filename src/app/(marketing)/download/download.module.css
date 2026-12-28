@@ -39,7 +39,7 @@
 .headerInner {
   max-width: 1208px;
   margin-inline: auto;
-  padding: 0 24px;
+  padding: 0 var(--page-gutter);
   min-height: 76px;
   display: flex;
   justify-content: space-between;
@@ -72,7 +72,7 @@
   min-height: 44px;
 }
 .container {
-  width: min(1160px, calc(100% - 48px));
+  width: min(1160px, calc(100% - 2 * var(--page-gutter)));
   margin-inline: auto;
 }
 .container:focus {
@@ -465,7 +465,7 @@
 }
 @media (max-width: 1208px) {
   .footer {
-    margin-inline: 24px;
+    margin-inline: var(--page-gutter);
   }
 }
 @media (max-width: 1000px) {
@@ -579,11 +579,7 @@
   }
 }
 @media (max-width: 380px) {
-  .container {
-    width: calc(100% - 40px);
-  }
   .headerInner {
-    padding-inline: 20px;
     min-height: 68px;
   }
   .brand small {
@@ -613,7 +609,7 @@
     gap: 12px;
   }
   .footer {
-    margin-inline: 20px;
+    margin-inline: var(--page-gutter);
   }
 }
 @media (prefers-reduced-motion: reduce) {

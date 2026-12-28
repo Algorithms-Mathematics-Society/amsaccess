@@ -48,7 +48,7 @@
 .hero {
   max-width: 1208px;
   margin-inline: auto;
-  padding: 72px 24px 96px;
+  padding: 72px var(--page-gutter) 96px;
   text-align: center;
 }
 .hero h1 {
@@ -165,7 +165,7 @@
 .section {
   max-width: 1208px;
   margin-inline: auto;
-  padding: 104px 24px;
+  padding: 104px var(--page-gutter);
 }
 .band {
   border-block: 1px solid var(--color-border);
@@ -392,7 +392,7 @@
 .closing > div {
   max-width: 1208px;
   margin-inline: auto;
-  padding: 96px 24px;
+  padding: 96px var(--page-gutter);
 }
 .closing p {
   max-width: 520px;
@@ -453,7 +453,7 @@
 }
 @media (max-width: 700px) {
   .hero {
-    padding: 48px 24px 64px;
+    padding: 48px var(--page-gutter) 64px;
   }
   .heroCopy {
     margin-top: 20px !important;

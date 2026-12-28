@@ -20,7 +20,7 @@
   outline-offset: 4px;
 }
 .container {
-  width: min(1160px, calc(100% - 80px));
+  width: min(1160px, calc(100% - 2 * var(--page-gutter)));
   margin-inline: auto;
 }
 .eyebrow {
@@ -430,9 +430,6 @@
   .page {
     padding-top: 115px;
   }
-  .container {
-    width: calc(100% - 48px);
-  }
   .conversation {
     grid-template-columns: 1fr;
     gap: 28px;
@@ -455,9 +452,6 @@
 @media (max-width: 540px) {
   .page {
     padding: 104px 0 56px;
-  }
-  .container {
-    width: calc(100% - 40px);
   }
   .hero h1 {
     font-size: clamp(36px, 9vw, 44px);

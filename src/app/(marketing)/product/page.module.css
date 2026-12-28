@@ -21,7 +21,7 @@
 .hero {
   max-width: 1208px;
   margin-inline: auto;
-  padding-inline: 24px;
+  padding-inline: var(--page-gutter);
 }
 .hero {
   padding-top: 156px;
@@ -87,7 +87,8 @@
   gap: 4px;
   max-width: 1208px;
   margin-inline: auto;
-  padding: 0 12px;
+  /* The links bring 12px of their own. */
+  padding: 0 calc(var(--page-gutter) - 12px);
   overflow-x: auto;
   list-style: none;
   scrollbar-width: none;

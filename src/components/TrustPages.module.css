@@ -23,7 +23,7 @@
   scroll-margin-top: 108px;
 }
 .container {
-  width: min(1160px, calc(100% - 80px));
+  width: min(1160px, calc(100% - 2 * var(--page-gutter)));
   margin-inline: auto;
 }
 .trustBar {
@@ -712,9 +712,6 @@
     padding-top: 92px;
     padding-bottom: 60px;
   }
-  .container {
-    width: calc(100% - 48px);
-  }
   .trustBar {
     flex-direction: column;
     align-items: start;
@@ -845,9 +842,6 @@
   }
 }
 @media (max-width: 540px) {
-  .container {
-    width: calc(100% - 40px);
-  }
   .trustBar > span {
     font-size: 10px;
   }
