@@ -100,6 +100,15 @@ try {
       say(await page.evaluate(cutNames));
     }
   }
+
+  // The five labels of the live status stand on one line.
+  await open("/org/contests/a#problems", screens["/org/contests/a#problems"]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const tops = await page.locator('section[aria-label="Live contest status"] > div').first()
+    .evaluate((row) => [...row.children].map((cell) => Math.round(cell.firstElementChild.getBoundingClientRect().top)));
+  assert.equal(tops.length, 5);
+  if (new Set(tops).size > 1) wrong.push(`the labels of the live status start at ${tops.join(", ")} px`);
+
   assert.deepEqual(wrong, []);
   console.log("PASS: layout of the console at three widths");
 } finally {
