@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/server/body";
 import { isAmsAdminAuthenticated } from "@/lib/server/amsAdmin";
 import { checkRequestRateLimitAsync } from "@/lib/server/rateLimit";
 import { getEligible, normalizeEmails, setEligible } from "@/lib/server/interviewStore";
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
       { status: 429, headers: { "Retry-After": String(rl.retryAfter) } },
     );
   }
-  const body = (await request.json().catch(() => null)) as { emails?: unknown; text?: unknown } | null;
+  const body = await readJsonObject(request);
   const raw = Array.isArray(body?.emails)
     ? body.emails
     : typeof body?.text === "string"

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/server/body";
 import { isFinalsDeskAuthenticated } from "@/lib/server/finalsDesk";
 import { callPasses, deskUnauthorized, deskUnconfigured } from "@/lib/server/finalsDeskApi";
 import { checkRequestRateLimitAsync } from "@/lib/server/rateLimit";
@@ -21,11 +22,7 @@ export async function POST(request: NextRequest) {
       { status: 429, headers: { "Retry-After": String(rl.retryAfter) } },
     );
   }
-  const body = (await request.json().catch(() => null)) as {
-    display_name?: unknown;
-    email?: unknown;
-    role?: unknown;
-  } | null;
+  const body = await readJsonObject(request);
   const name = typeof body?.display_name === "string" ? body.display_name.trim() : "";
   if (!name) return NextResponse.json({ error: "A name is required." }, { status: 400 });
   const role = body?.role === "finalist" ? "finalist" : "attendee";

@@ -20,6 +20,7 @@ function consoles(cookies = {}) {
     cookies,
     modules: {
       "next/headers": {
+        headers: async () => new Headers(),
         cookies: async () => ({
           get: (name) => (jar.has(name) ? { value: jar.get(name) } : undefined),
           set: (name, value, given) => {

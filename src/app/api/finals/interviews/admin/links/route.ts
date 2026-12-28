@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/server/body";
 import { isAmsAdminAuthenticated } from "@/lib/server/amsAdmin";
 import { checkRequestRateLimitAsync } from "@/lib/server/rateLimit";
 import { getMeetLinks, isHttpUrl, setMeetLink } from "@/lib/server/interviewStore";
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
       { status: 429, headers: { "Retry-After": String(rl.retryAfter) } },
     );
   }
-  const body = (await request.json().catch(() => null)) as { lane?: unknown; url?: unknown } | null;
+  const body = await readJsonObject(request);
   if ((body?.lane !== "A" && body?.lane !== "B") || !isHttpUrl(body.url)) {
     return NextResponse.json({ error: "Lane must be A or B and the link an http(s) URL." }, { status: 400 });
   }

@@ -210,6 +210,7 @@ test("deleting a team answers without a body, as the API does", async () => {
   const { DELETE } = load(`${BASE}[uid]/team-round/[[...action]]/route.ts`, {
     "@/lib/server/teamAccess": { teamAccess: async () => "staff" },
     "@/lib/server/amsApi": { ...server, callAmsApi: async (...args) => (calls.push(args), { ok: true, status: 204, data: null }) },
+    "@/lib/server/body": body,
     "@/lib/server/boundedUpload": {},
     "@/lib/teamSetup": teamSetup,
   });

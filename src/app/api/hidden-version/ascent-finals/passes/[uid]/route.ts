@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/server/body";
 import { isFinalsDeskAuthenticated } from "@/lib/server/finalsDesk";
 import { callPasses, deskUnauthorized, deskUnconfigured } from "@/lib/server/finalsDeskApi";
 import { checkRequestRateLimitAsync } from "@/lib/server/rateLimit";
@@ -17,7 +18,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     );
   }
   const { uid } = await params;
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const body = await readJsonObject(request);
   if (!body) return NextResponse.json({ error: "Unreadable request." }, { status: 422 });
 
   // Forward only what the desk is allowed to change, so a stray field in the

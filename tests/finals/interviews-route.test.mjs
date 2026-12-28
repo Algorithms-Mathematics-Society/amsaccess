@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import * as body from "../../src/lib/server/body.ts";
 
 // The slot page signs a finalist in with the slip credential (its own
 // cookie) and keys their booking as `participant:<uid>`. The API the page's
@@ -69,6 +70,7 @@ function route({ staff = null, finalist = null, eligible = true }) {
             return { slots: [], taken: {}, mySlotId: null, myMeetLink: null };
           },
         };
+      if (name === "@/lib/server/body") return body;
       throw Error(name);
     },
   };

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/server/body";
 import { callAmsApi } from "@/lib/server/amsApi";
 import { finalsDeskSubject, isFinalsDeskAuthenticated } from "@/lib/server/finalsDesk";
 import { callPasses, deskUnauthorized, deskUnconfigured, type PassRow } from "@/lib/server/finalsDeskApi";
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const body = (await request.json().catch(() => null)) as { uids?: unknown } | null;
+  const body = await readJsonObject(request);
   const wanted = Array.isArray(body?.uids) ? body.uids.filter((u): u is string => typeof u === "string") : null;
   if (!wanted || wanted.length === 0) {
     return NextResponse.json({ error: "Choose who to mail." }, { status: 400 });

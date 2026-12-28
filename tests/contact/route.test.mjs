@@ -90,7 +90,7 @@ function harness({
   return { ...context.exports, calls, logs, timeouts };
 }
 function request(body = enquiry) {
-  return { json: async () => body };
+  return { headers: new Headers(), json: async () => body };
 }
 
 test("malformed JSON and non-object payloads are rejected without a send", async () => {
@@ -100,6 +100,7 @@ test("malformed JSON and non-object payloads are rejected without a send", async
   assert.equal(
     (
       await h.POST({
+        headers: new Headers(),
         json: async () => {
           throw Error("Invalid JSON");
         },

@@ -11,7 +11,7 @@
  */
 
 import { createHmac, timingSafeEqual } from "crypto";
-import { cookies } from "next/headers";
+import { readOwnCookie } from "@/lib/server/ownCookie";
 
 export const SESSION_COOKIE = "ams_session";
 
@@ -79,9 +79,7 @@ export function sessionCookieOptions() {
 }
 
 export async function getSession(): Promise<Session | null> {
-  const store = await cookies();
-
-  const signed = store.get(SESSION_COOKIE)?.value;
+  const signed = await readOwnCookie(SESSION_COOKIE);
   if (signed) {
     const verified = verifySessionValue(signed);
     if (verified) return { ...verified, source: "cookie" };
