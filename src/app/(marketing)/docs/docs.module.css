@@ -754,9 +754,6 @@
   }
 }
 @media (max-width: 1200px) {
-  .docs {
-    padding-inline: 28px;
-  }
   .frame {
     grid-template-columns: 190px minmax(0, 1fr);
     gap: 32px;
