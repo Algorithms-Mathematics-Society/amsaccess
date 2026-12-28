@@ -17,6 +17,7 @@ import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Text } from "@astryxdesign/core/Text";
 import { SupportAttention } from "./SupportInbox";
 import { OrgAstryxTheme } from "@/components/org/OrgAstryxTheme";
+import { PAGE_GUTTER } from "@/components/org/OrgShell";
 import type { Fleet } from "@/components/org/FleetPanel";
 import type { Contest, Problem } from "@/lib/orgTypes";
 import { ContestsCard } from "./dashboard/ContestsCard";
@@ -163,10 +164,11 @@ function Dashboard() {
         justify="between"
         align="end"
         wrap="wrap"
+        className={PAGE_GUTTER}
         style={{
           background: "var(--color-background-card)",
           borderBlockEnd: "var(--border-width) solid var(--color-border)",
-          padding: "var(--spacing-6) clamp(var(--spacing-3), 3vw, var(--spacing-8))",
+          paddingBlock: "var(--spacing-6)",
         }}
       >
         <VStack gap={1} style={{ minWidth: 0 }}>
@@ -194,7 +196,8 @@ function Dashboard() {
 
       <VStack
         gap={6}
-        style={{ padding: "var(--spacing-6) clamp(var(--spacing-3), 3vw, var(--spacing-8))", minWidth: 0 }}
+        className={PAGE_GUTTER}
+        style={{ paddingBlock: "var(--spacing-6)", minWidth: 0 }}
       >
         <SupportAttention />
         {isEmpty ? (

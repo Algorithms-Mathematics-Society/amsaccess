@@ -61,6 +61,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { MainButton } from "./MainButton";
 
 type Participant = {
   user_uid: string;
@@ -298,14 +299,13 @@ function ParticipantsContent({
                 <Users className="h-4 w-4" />
                 Add from Access
               </button>
-              <button
+              <MainButton
                 type="button"
                 onClick={() => setAdding((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
               >
                 <Plus className="h-4 w-4" />
                 Add participants
-              </button>
+              </MainButton>
             </>
           )}
         </div>
@@ -661,15 +661,14 @@ function ImportCsv({
       </label>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button
+        <MainButton
           type="button"
           onClick={() => void submit()}
           disabled={busy || toAdd.length === 0}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
         >
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           {busy ? "Adding…" : `Add ${toAdd.length || ""}`}
-        </button>
+        </MainButton>
         <button
           type="button"
           onClick={onCancel}
@@ -1103,14 +1102,13 @@ function IssuedCredentials({
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <button
+        <MainButton
           type="button"
           onClick={saveCsv}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
         >
           <Download className="h-4 w-4" />
           Download CSV
-        </button>
+        </MainButton>
         <button
           type="button"
           onClick={() => {
@@ -2709,11 +2707,11 @@ function CredentialModal({
           </div>
 
           <div className="mt-5 flex items-center justify-end gap-2">
-            <button
+            <MainButton
               ref={copyButtonRef}
               type="button"
               onClick={() => void copyCredential()}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             >
               {copied ? (
                 <Check className="h-4 w-4 text-emerald-300" />
@@ -2721,7 +2719,7 @@ function CredentialModal({
                 <Copy className="h-4 w-4" />
               )}
               {copied ? "Message copied" : "Copy message"}
-            </button>
+            </MainButton>
             <button
               type="button"
               onClick={onClose}

@@ -108,7 +108,8 @@ export function LiveStatusStrip({
       : Math.max(0, Math.round((now - feed.updatedAt) / 1000));
 
   const cell = "min-w-0 px-4 py-2.5 text-left";
-  const button = `${cell} enabled:transition enabled:hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet-600`;
+  // A button centres its words; the column keeps the labels of the row level.
+  const button = `${cell} flex flex-col justify-start enabled:transition enabled:hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet-600`;
   const label = "block text-xs text-slate-500";
   const value =
     "mt-0.5 block text-lg font-semibold tabular-nums text-slate-950";
@@ -202,7 +203,7 @@ export function LiveStatusStrip({
         </button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <p className="text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-500 sm:mt-0">
           {!notificationsEnabled ? (
             "Room and issue counts require contest staff access."
           ) : feed.errors.length > 0 ? (

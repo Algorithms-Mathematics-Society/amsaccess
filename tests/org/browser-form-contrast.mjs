@@ -61,9 +61,10 @@ try {
       ${["bg-white", "bg-slate-50", "bg-slate-100"]
         .map(
           (bg) => `<div class="${bg}">
-        <input class="border border-slate-200 ${bg}" aria-label="Input ${bg}">
+        <input class="border border-slate-200 ${bg}" placeholder="Example" aria-label="Input ${bg}">
         <select class="border border-slate-300 ${bg}" aria-label="Select ${bg}"><option>Choice</option></select>
         <textarea class="border border-slate-200 ${bg} focus:border-violet-500" aria-label="Textarea ${bg}"></textarea>
+        <p class="text-slate-400">Hint</p><p class="text-slate-500">Second</p>
         <input type="file" class="file:border file:border-slate-300 file:bg-white" aria-label="File ${bg}">
       </div>`,
         )
@@ -91,6 +92,10 @@ try {
           adjacent: getComputedStyle(el.parentElement).backgroundColor,
         };
       });
+    const words = [...fixture.querySelectorAll("p, input:not([type]):not([id])")].map((el) => ({
+      text: getComputedStyle(el, el.tagName === "P" ? null : "::placeholder").color,
+      background: getComputedStyle(el.parentElement).backgroundColor,
+    }));
     const border = (selector) =>
       getComputedStyle(fixture.querySelector(selector)).borderTopColor;
     const unchanged = [
@@ -103,13 +108,14 @@ try {
     textarea.focus();
     const focused = getComputedStyle(textarea).borderTopColor;
     fixture.remove();
-    return { colors, unchanged, focused };
+    return { colors, words, unchanged, focused };
   });
+  // "rgb(133, 133, 133)", or "color(srgb 0.5 0.5 0.5)" for a mixed colour.
   const luminance = (color) => {
     const rgb = color
       .match(/[\d.]+/g)
       .slice(0, 3)
-      .map(Number)
+      .map((v) => Number(v) * (color.startsWith("color(") ? 255 : 1))
       .map((v) => {
         const n = v / 255;
         return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
@@ -127,6 +133,12 @@ try {
       );
     }
   }
+  assert.equal(results.words.length, 9);
+  for (const { text, background } of results.words) {
+    const a = luminance(text), b = luminance(background);
+    const contrast = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    assert(contrast >= 4.5, `words ${text} on ${background}: ${contrast.toFixed(2)}:1`);
+  }
   assert.deepEqual(results.unchanged, [
     "rgb(222, 222, 222)",
     "rgb(222, 222, 222)",
@@ -135,7 +147,7 @@ try {
   ]);
   assert.equal(results.focused, "rgb(139, 92, 246)");
   console.log(
-    "PASS: form borders meet 3:1; decorative, semantic, outside and focus borders preserved",
+    "PASS: form borders meet 3:1; hints and placeholders meet 4.5:1; decorative, semantic, outside and focus borders preserved",
   );
 } finally {
   await browser.close();

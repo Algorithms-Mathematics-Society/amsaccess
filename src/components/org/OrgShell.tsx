@@ -218,6 +218,14 @@ export function OrgShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Side margin of a console page. The header and the body share it, so they start at the same edge. */
+export const PAGE_GUTTER = "px-4 sm:px-6 md:px-8";
+
+/** Everything below the header of a page. */
+export function PageBody({ children }: { children: React.ReactNode }) {
+  return <div className={`${PAGE_GUTTER} py-6`}>{children}</div>;
+}
+
 export function PageHeader({
   title,
   subtitle,
@@ -228,7 +236,7 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 bg-white px-4 py-5 sm:px-6 md:px-8 md:py-6">
+    <header className={`flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 bg-white py-5 md:py-6 ${PAGE_GUTTER}`}>
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
           {title}

@@ -7,7 +7,7 @@
 .inner {
   max-width: 1208px;
   margin-inline: auto;
-  padding: 64px 24px 22px;
+  padding: 64px var(--page-gutter) 22px;
 }
 .directory {
   display: grid;
@@ -227,9 +227,6 @@
   }
 }
 @media (max-width: 380px) {
-  .inner {
-    padding-inline: 20px;
-  }
   .directory {
     gap: 25px 24px;
   }

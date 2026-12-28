@@ -8,6 +8,7 @@ import { ProductLoop } from "@/components/ProductLoop";
 import { MONITORING_GUIDE_PATH } from "@/lib/assessment-information";
 import { breadcrumbs, questions, StructuredData } from "@/lib/structured-data";
 import { getUseCase, useCases } from "@/lib/use-cases";
+import button from "@/components/MainButton.module.css";
 import styles from "../../product/page.module.css";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -52,7 +53,7 @@ export default async function UseCasePage({ params }: Props) {
           <h1 id="use-case-title">{page.title}</h1>
           <p>{page.answer}</p>
           <div className={styles.heroActions}>
-            <Link className={styles.heroButton} href={page.action.href} data-count="plan">
+            <Link className={button.main} href={page.action.href} data-count="plan">
               {page.action.label}
             </Link>
           </div>
@@ -130,7 +131,7 @@ export default async function UseCasePage({ params }: Props) {
             <h2 id="use-case-contact-title">Tell us about your round</h2>
             <p>Send the date, the format and roughly how many candidates. A question is enough to start. We reply within 48 hours.</p>
             <div className={styles.actions}>
-              <Link className={styles.button} href={page.action.href} data-count="plan">{page.action.label}</Link>
+              <Link className={`${button.main} ${button.light}`} href={page.action.href} data-count="plan">{page.action.label}</Link>
               <Link href="/pricing">See how pricing works</Link>
             </div>
           </div>

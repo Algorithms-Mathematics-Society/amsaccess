@@ -15,9 +15,11 @@ import {
   Zap,
 } from "lucide-react";
 import { formatWhen, relativeWhen } from "@/lib/orgTypes";
+import { PAGE_GUTTER } from "./OrgShell";
 import { readFleetJson } from "@/lib/client/fleetRead";
 import { useOrgReadTask } from "@/lib/client/useOrgReadTask";
 import { canSpend, useOrgRole } from "@/lib/client/useOrgRole";
+import { MainButton } from "./MainButton";
 
 /**
  * Judging, for someone running a contest.
@@ -300,7 +302,7 @@ export function FleetPanel({ inset = false, onFleetChange, contestContext }: {
 
   return (
     <div className={contestContext ? "grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}>
-    <div className={inset ? "min-w-0 max-w-3xl space-y-4 px-8 py-6" : "min-w-0 max-w-3xl space-y-4"}>
+    <div className={inset ? `min-w-0 max-w-3xl space-y-4 py-6 ${PAGE_GUTTER}` : "min-w-0 max-w-3xl space-y-4"}>
       {error && (
         <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
@@ -354,18 +356,17 @@ export function FleetPanel({ inset = false, onFleetChange, contestContext }: {
           take them. Watching is open to all staff; spending is not. */}
       <div className="flex flex-wrap items-center gap-2">
         {!spender ? null : standingDown ? (
-          <button
+          <MainButton
             type="button"
             onClick={() => act("clear", () => fetch("/api/org/fleet", { method: "DELETE" }))}
             disabled={busy !== null}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-40"
           >
             {busy === "clear" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
             Switch judging back on
-          </button>
+          </MainButton>
         ) : (
           <>
-            <button
+            <MainButton
               type="button"
               onClick={() => {
                 // Was a hardcoded 8 against a ceiling of 4 — asking for twice
@@ -384,11 +385,10 @@ export function FleetPanel({ inset = false, onFleetChange, contestContext }: {
               }}
               disabled={busy !== null}
               title="Start judges now instead of waiting for the contest. They stop on their own after 4 hours."
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-40"
             >
               {busy === "warm" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
               Start judges now
-            </button>
+            </MainButton>
             <button
               type="button"
               onClick={() => act("probe", () => post("/api/org/fleet?action=probe"))}

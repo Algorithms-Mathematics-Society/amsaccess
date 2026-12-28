@@ -10,6 +10,7 @@ import {
   importErrorsCsv,
   type StudentImportResult,
 } from "@/lib/studentImport";
+import { MainButton } from "./MainButton";
 
 export function StudentImportPanel({
   onDone,
@@ -365,16 +366,16 @@ export function StudentImportPanel({
                   </tbody>
                 </table>
               </div>
-              <button
+              <MainButton
                 type="button"
                 disabled={
                   Boolean(busy) || report.created + report.updated === 0
                 }
                 onClick={() => void request(true)}
-                className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+                className="mt-4"
               >
                 Confirm import {report.created + report.updated} rows
-              </button>
+              </MainButton>
             </>
           )}
         </div>

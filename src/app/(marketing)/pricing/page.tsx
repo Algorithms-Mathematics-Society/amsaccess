@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { MarketingFooter } from "@/components/MarketingFooter";
+import { QuestionList } from "@/components/QuestionList";
 import { PricingBrief } from "@/components/PricingVolumeModeler";
 import { AMS_TEAM_EMAIL, AMS_PARTNERS_EMAIL } from "@/lib/ams-contact";
+import button from "@/components/MainButton.module.css";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -11,6 +13,63 @@ export const metadata: Metadata = {
   description:
     "Access is priced for each round. Send the format, date and number of candidates, and get a quote for your coding contest, hiring test or exam.",
 };
+
+const questions = [
+  {
+    question: "Can I see a price or buy a plan here?",
+    answer: (
+      <>
+        This page does not publish fixed rates or offer checkout.
+        Contact Access to ask about current pricing and availability
+        for your assessment.
+      </>
+    ),
+  },
+  {
+    question: "Do I need a final candidate count?",
+    answer: (
+      <>
+        No. Share a rough range and mention anything you are still
+        deciding. The contact form includes a “Not sure yet” option.
+      </>
+    ),
+  },
+  {
+    question: "We already work with AMS. Who should we contact?",
+    answer: (
+      <>
+        Existing partners and sponsorship enquiries can email{" "}
+        <a href={"mailto:" + AMS_PARTNERS_EMAIL}>
+          {AMS_PARTNERS_EMAIL}
+        </a>. For a new assessment or general product questions, use{" "}
+        <a href={"mailto:" + AMS_TEAM_EMAIL}>{AMS_TEAM_EMAIL}</a>.
+      </>
+    ),
+  },
+  {
+    question: "Are support levels or retention periods guaranteed here?",
+    answer: (
+      <>
+        This page does not set service guarantees or data retention
+        periods. Ask for confirmation of any commitments your
+        organization needs before proceeding.
+      </>
+    ),
+  },
+  {
+    question: "I am taking an assessment. Do I need to choose a plan?",
+    answer: (
+      <>
+        This pricing conversation is for teams organizing assessments. Follow
+        your organizer’s invitation and the{" "}
+        <Link href="/docs/candidate-setup">
+          candidate setup guide
+        </Link>{" "}
+        to prepare for your round.
+      </>
+    ),
+  },
+];
 
 export default function PricingPage() {
   return (
@@ -30,10 +89,10 @@ export default function PricingPage() {
               with the team.
             </p>
             <div className={styles.actions}>
-              <Link href="/contact" className={styles.primary} data-count="quote">
+              <Link href="/contact" className={button.main} data-count="quote">
                 Get a quote
               </Link>
-              <Link href="/product" className={styles.secondary}>
+              <Link href="/product" className={button.second}>
                 Explore the product
               </Link>
             </div>
@@ -117,56 +176,7 @@ export default function PricingPage() {
               <p className={styles.eyebrow}>Common questions</p>
               <h2 id="pricing-questions">Before you get in touch.</h2>
             </div>
-            <div>
-              <details>
-                <summary>Can I see a price or buy a plan here?</summary>
-                <p>
-                  This page does not publish fixed rates or offer checkout.
-                  Contact Access to ask about current pricing and availability
-                  for your assessment.
-                </p>
-              </details>
-              <details>
-                <summary>Do I need a final candidate count?</summary>
-                <p>
-                  No. Share a rough range and mention anything you are still
-                  deciding. The contact form includes a “Not sure yet” option.
-                </p>
-              </details>
-              <details>
-                <summary>We already work with AMS. Who should we contact?</summary>
-                <p>
-                  Existing partners and sponsorship enquiries can email{" "}
-                  <a href={"mailto:" + AMS_PARTNERS_EMAIL}>
-                    {AMS_PARTNERS_EMAIL}
-                  </a>. For a new assessment or general product questions, use{" "}
-                  <a href={"mailto:" + AMS_TEAM_EMAIL}>{AMS_TEAM_EMAIL}</a>.
-                </p>
-              </details>
-              <details>
-                <summary>
-                  Are support levels or retention periods guaranteed here?
-                </summary>
-                <p>
-                  This page does not set service guarantees or data retention
-                  periods. Ask for confirmation of any commitments your
-                  organization needs before proceeding.
-                </p>
-              </details>
-              <details>
-                <summary>
-                  I am taking an assessment. Do I need to choose a plan?
-                </summary>
-                <p>
-                  This pricing conversation is for teams organizing assessments. Follow
-                  your organizer’s invitation and the{" "}
-                  <Link href="/docs/candidate-setup">
-                    candidate setup guide
-                  </Link>{" "}
-                  to prepare for your round.
-                </p>
-              </details>
-            </div>
+            <QuestionList questions={questions} />
           </section>
 
           <section className={styles.closing} aria-labelledby="pricing-next">
@@ -179,7 +189,7 @@ export default function PricingPage() {
                 decided yet.
               </p>
             </div>
-            <Link href="/contact" className={styles.primary} data-count="quote">
+            <Link href="/contact" className={button.main} data-count="quote">
               Get a quote
             </Link>
           </section>

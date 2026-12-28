@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
+import button from "@/components/MainButton.module.css";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -115,7 +116,7 @@ export default async function ChangelogPage() {
               <p>Check the filename, processor and requirements before installing.
                 The downloads page includes file sizes and published SHA-256 checksums where available.</p>
               <div className={styles.releaseLinks}>
-                <a href={ACCESS_DOWNLOAD_URL} className={styles.primary}>View current downloads</a>
+                <a href={ACCESS_DOWNLOAD_URL} className={button.main}>View current downloads</a>
                 <Link href="/docs/verify-download">Verify a download</Link>
                 <Link href="/docs/system-requirements">System requirements</Link>
               </div>
@@ -132,7 +133,7 @@ export default async function ChangelogPage() {
             <section className={styles.notice} aria-labelledby="release-status">
               <h2 id="release-status">Release information is temporarily unavailable.</h2>
               <p>We could not confirm the current release. Try again shortly or contact the team if you need a specific version.</p>
-              <a href={ACCESS_DOWNLOAD_URL} className={styles.primary}>Check downloads</a>
+              <a href={ACCESS_DOWNLOAD_URL} className={button.main}>Check downloads</a>
             </section>
           )}
 

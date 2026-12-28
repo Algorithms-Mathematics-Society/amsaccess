@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AMS_TEAM_EMAIL } from "@/lib/ams-contact";
 import { count } from "@/lib/client/count";
+import button from "@/components/MainButton.module.css";
 import styles from "./Contact.module.css";
 
 const topics = [
@@ -190,7 +191,7 @@ export function ContactForm({ intro }: { intro: ReactNode }) {
                 <p>There’s no need to send it again.</p>
                 <button
                   type="button"
-                  className={styles.secondaryButton}
+                  className={button.second}
                   onClick={() => {
                     setStatus("idle");
                     setSentEmail("");
@@ -349,7 +350,7 @@ export function ContactForm({ intro }: { intro: ReactNode }) {
                 )}
                 <div className={styles.submitRow}>
                   <button
-                    className={styles.primaryButton}
+                    className={`${button.main} ${styles.submit}`}
                     type="submit"
                     disabled={status === "sending"}
                   >

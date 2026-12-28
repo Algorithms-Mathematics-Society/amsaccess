@@ -76,17 +76,19 @@ export function ProductLoop({ name, sizes, priority = false, caption = true }: {
   }, [active, paused]);
 
   return (
-    <figure className={styles.shot} data-product-loop={name}>
-      <div className={styles.frame} ref={frame}>
-        <Image src={`/product/loops/${file}.png`} alt={alt} width={2880} height={1800} sizes={sizes} quality={90} priority={priority} className={styles.image} />
-        {active && (
-          <>
+    <figure className={styles.shot} data-product-loop={name} data-moves={!still}>
+      <div className={styles.stage}>
+        <div className={styles.frame} ref={frame}>
+          <Image src={`/product/loops/${file}.png`} alt={alt} width={2880} height={1800} sizes={sizes} quality={90} priority={priority} className={styles.image} />
+          {active && (
             <video ref={video} src={`/product/loops/${file}.mp4`} className={styles.film} data-shown={shown} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1}
               onPlaying={() => setShown(true)} onEnded={(event) => next(event.currentTarget)} />
-            <button type="button" className={styles.pause} aria-label={paused ? "Play this animation" : "Pause this animation"} onClick={() => setPaused(!paused)}>
-              {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
-            </button>
-          </>
+          )}
+        </div>
+        {active && (
+          <button type="button" className={styles.pause} aria-label={paused ? "Play this animation" : "Pause this animation"} onClick={() => setPaused(!paused)}>
+            {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
+          </button>
         )}
       </div>
       {caption && <figcaption>{words}</figcaption>}

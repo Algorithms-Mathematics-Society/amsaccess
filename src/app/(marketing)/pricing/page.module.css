@@ -6,7 +6,7 @@
 .container {
   max-width: 1208px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 var(--page-gutter);
 }
 .hero {
   max-width: 850px;
@@ -41,35 +41,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-}
-.primary,
-.secondary {
-  display: inline-flex;
-  min-height: 44px;
-  justify-content: center;
-  align-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-element);
-  padding: 11px 18px;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background var(--duration-fast);
-}
-.primary {
-  background: var(--color-background-inverted);
-  color: #fff;
-  border-color: var(--color-background-inverted);
-}
-.primary:hover {
-  background: #303030;
-}
-.secondary {
-  background: var(--color-background-card);
-  color: var(--color-text-primary);
-}
-.secondary:hover {
-  background: var(--color-background-surface);
 }
 .heroNote {
   margin: 16px 0 0;
@@ -231,25 +202,6 @@
   gap: 64px;
   padding: 64px 0;
 }
-.faq details {
-  border-bottom: 1px solid var(--color-border);
-}
-.faq summary {
-  padding: 20px 0;
-  cursor: pointer;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.6;
-}
-.faq details:first-child summary {
-  padding-top: 0;
-}
-.faq details p {
-  color: var(--color-text-secondary);
-  font-size: 14px;
-  line-height: 1.8;
-  margin: 0 0 22px;
-}
 .faq details a {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -281,9 +233,6 @@
   .page {
     padding-top: 128px;
   }
-  .container {
-    padding: 0 24px;
-  }
   .confirm,
   .faq {
     gap: 32px;
@@ -292,9 +241,6 @@
 @media (max-width: 640px) {
   .page {
     padding: 112px 0 48px;
-  }
-  .container {
-    padding: 0 20px;
   }
   .hero {
     padding-bottom: 40px;
@@ -345,11 +291,5 @@
   }
   .closing > a {
     width: 100%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .primary,
-  .secondary {
-    transition: none;
   }
 }

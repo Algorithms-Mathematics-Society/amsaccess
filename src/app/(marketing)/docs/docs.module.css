@@ -3,7 +3,7 @@
   background: var(--color-background-body);
   font-family: var(--font-geist), "Geist Sans", sans-serif;
   line-height: 1.5;
-  padding: 120px 40px 88px;
+  padding: 120px var(--page-gutter) 88px;
 }
 .docs :is(h1, h2, h3, p, ul, ol) {
   margin: 0;
@@ -754,9 +754,6 @@
   }
 }
 @media (max-width: 1200px) {
-  .docs {
-    padding-inline: 28px;
-  }
   .frame {
     grid-template-columns: 190px minmax(0, 1fr);
     gap: 32px;
@@ -807,7 +804,7 @@
 }
 @media (max-width: 959px) {
   .docs {
-    padding: 92px 24px 64px;
+    padding: 92px var(--page-gutter) 64px;
   }
   .frame {
     display: block;
@@ -877,7 +874,6 @@
 }
 @media (max-width: 640px) {
   .docs {
-    padding-inline: 20px;
     padding-bottom: 52px;
   }
   .hubHeader h1 {

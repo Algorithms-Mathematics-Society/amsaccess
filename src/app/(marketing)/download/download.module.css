@@ -39,7 +39,7 @@
 .headerInner {
   max-width: 1208px;
   margin-inline: auto;
-  padding: 0 24px;
+  padding: 0 var(--page-gutter);
   min-height: 76px;
   display: flex;
   justify-content: space-between;
@@ -72,7 +72,7 @@
   min-height: 44px;
 }
 .container {
-  width: min(1160px, calc(100% - 48px));
+  width: min(1160px, calc(100% - 2 * var(--page-gutter)));
   margin-inline: auto;
 }
 .container:focus {
@@ -284,10 +284,9 @@
   white-space: nowrap;
   text-decoration: underline;
 }
+/* The requirements above end with a line of their own. */
 .setup {
-  border-top: 1px solid var(--color-border);
   margin-top: 64px;
-  padding-top: 34px;
 }
 .sectionHeading {
   display: flex;
@@ -465,7 +464,7 @@
 }
 @media (max-width: 1208px) {
   .footer {
-    margin-inline: 24px;
+    margin-inline: var(--page-gutter);
   }
 }
 @media (max-width: 1000px) {
@@ -579,11 +578,7 @@
   }
 }
 @media (max-width: 380px) {
-  .container {
-    width: calc(100% - 40px);
-  }
   .headerInner {
-    padding-inline: 20px;
     min-height: 68px;
   }
   .brand small {
@@ -613,7 +608,7 @@
     gap: 12px;
   }
   .footer {
-    margin-inline: 20px;
+    margin-inline: var(--page-gutter);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -673,6 +668,10 @@
   gap: 9px;
   font-size: 12px;
   min-height: 44px;
+}
+/* Alone, without a download button above it, it stands at the edge like every other link. */
+.otherVersions:only-child {
+  justify-content: flex-end;
 }
 .helperToggle {
   align-self: center;
@@ -753,6 +752,7 @@
   .recommendation { padding: 24px; margin-bottom: 32px; }
   .recommendationTop { grid-template-columns: 1fr; gap: 24px; }
   .recommendationActions { align-items: stretch; gap: 6px; }
+  .otherVersions:only-child { justify-content: flex-start; }
   .deviceFields { grid-template-columns: 1fr; gap: 20px; }
   .platform + .platform { border-left: 0; border-top: 1px solid var(--color-border); }
   .platform:first-child { border-radius: var(--radius-container) var(--radius-container) 0 0; }
