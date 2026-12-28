@@ -23,6 +23,7 @@ import {
   penaltyProblem,
   titleProblem,
 } from "@/lib/client/contestSettings.ts";
+import { MainButton } from "./MainButton";
 
 async function json<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({}));
@@ -81,14 +82,13 @@ export function ContestsView() {
             <Archive className="h-4 w-4" />
             {showArchived ? "Showing archived" : "Show archived"}
           </button>
-          <button
+          <MainButton
             type="button"
             onClick={() => setCreating((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
           >
             <Plus className="h-4 w-4" />
             New contest
-          </button>
+          </MainButton>
         </div>
       </div>
 
@@ -612,7 +612,7 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <div className="flex gap-2">
-        <button
+        <MainButton
           type="submit"
           disabled={
             busy ||
@@ -620,10 +620,9 @@ function NewContestForm({ onDone }: { onDone: () => void }) {
             invalidRange ||
             Boolean(badTitle || badFreeze || badPenalty)
           }
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
         >
           {busy ? "Creating…" : "Create contest"}
-        </button>
+        </MainButton>
         <button
           type="button"
           onClick={onDone}

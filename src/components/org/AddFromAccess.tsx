@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SkeletonTable } from "@/components/org/Skeleton";
 import { Check, Loader2, Search, UserPlus, X } from "lucide-react";
+import { MainButton } from "./MainButton";
 
 /**
  * Pick people who are already in the Access directory.
@@ -474,11 +475,10 @@ export function AddFromAccess({
             >
               Cancel
             </button>
-            <button
+            <MainButton
               type="button"
               onClick={() => void submit()}
               disabled={busy || selecting || selected.length === 0}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
             >
               {busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -486,7 +486,7 @@ export function AddFromAccess({
                 <UserPlus className="h-4 w-4" />
               )}
               {busy ? "Adding…" : `Add ${selected.length || ""}`}
-            </button>
+            </MainButton>
           </div>
         </div>
       </div>

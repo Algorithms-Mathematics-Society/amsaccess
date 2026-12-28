@@ -31,6 +31,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { Student } from "@/lib/orgTypes";
+import { MainButton } from "./MainButton";
 
 async function json<T>(res: Response): Promise<T> {
   reportOrgResponse(res.status);
@@ -436,14 +437,13 @@ export function StudentsView() {
           <Upload className="h-4 w-4" />
           Import CSV
         </button>
-        <button
+        <MainButton
           type="button"
           onClick={() => setAdding((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
         >
           <Plus className="h-4 w-4" />
           Add student
-        </button>
+        </MainButton>
       </div>
 
       {facets && (
@@ -1146,13 +1146,12 @@ function AddStudent({ onDone }: { onDone: () => void }) {
       </div>
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       <div className="mt-3 flex gap-2">
-        <button
+        <MainButton
           type="submit"
           disabled={busy || !(draft.display_name ?? "").trim()}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
         >
           {busy ? "Adding…" : "Add student"}
-        </button>
+        </MainButton>
         <button
           type="button"
           onClick={onDone}
