@@ -89,6 +89,13 @@ function cutNames() {
   return cut ? `"${cut.textContent.trim()}" has ${cut.clientWidth} px and needs ${cut.scrollWidth}` : "";
 }
 
+/** The compact canvas of a computer does not shrink words below 12 px. */
+function smallWords() {
+  const small = [...document.querySelectorAll("[data-org-theme] *")].filter((e) => e.checkVisibility() && parseFloat(getComputedStyle(e).fontSize) < 12
+    && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+  return small.length ? `${small.length} pieces of text are below 12 px, first "${small[0].textContent.trim().slice(0, 30)}"` : "";
+}
+
 /** On a phone a field, a choice and the main button are at least 44 px high. */
 function lowControls() {
   const low = [...document.querySelectorAll("#org-main :is(select, input:not([type=checkbox],[type=radio],[type=file]), button.bg-slate-900.px-4.py-2)")]
@@ -106,6 +113,7 @@ try {
       say(await page.evaluate(edges));
       say(await page.evaluate(cutNames));
       if (width === 390) say(await page.evaluate(lowControls));
+      if (width === 1440) say(await page.evaluate(smallWords));
     }
   }
 
