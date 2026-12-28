@@ -177,7 +177,8 @@ function ProblemCard({ problem, onChange }: { problem: Problem; onChange: () => 
         />
       )}
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
+        {/* With a minimum width the buttons move below a long name on a phone, instead of cutting it. */}
+        <div className="min-w-[min(12rem,100%)] flex-1">
           {latest ? (
             <button
               type="button"

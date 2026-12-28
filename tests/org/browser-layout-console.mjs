@@ -82,6 +82,13 @@ function edges() {
   return Math.abs(first - box(title).left) <= 1 ? "" : `the page starts at ${first.toFixed(1)} px, its title at ${box(title).left.toFixed(1)} px`;
 }
 
+/** A name may end in dots, but never before half of it can be read. */
+function cutNames() {
+  const cut = [...document.querySelectorAll("#org-main .truncate")]
+    .find((e) => e.checkVisibility() && e.scrollWidth > 2 * e.clientWidth);
+  return cut ? `"${cut.textContent.trim()}" has ${cut.clientWidth} px and needs ${cut.scrollWidth}` : "";
+}
+
 try {
   for (const [path, ready] of Object.entries(screens)) {
     await open(path, ready);
@@ -90,6 +97,7 @@ try {
       await page.waitForTimeout(60);
       const say = (text) => text && wrong.push(`${path} at ${width} px: ${text}`);
       say(await page.evaluate(edges));
+      say(await page.evaluate(cutNames));
     }
   }
   assert.deepEqual(wrong, []);
