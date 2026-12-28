@@ -18,6 +18,9 @@ const DESK_PERMISSIONS = "camera=(self), microphone=(), geolocation=(), payment=
 /** The one path allowed a camera. Mirrored in src/middleware.ts. */
 const DESK_PATH = "/hidden-version/ascent-finals";
 
+// `next dev` reloads changed files with `eval`. Nothing that is built uses it.
+const forReloading = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
+
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "on" },
@@ -29,7 +32,7 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      `script-src 'self' 'unsafe-inline'${forReloading}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
