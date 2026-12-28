@@ -172,6 +172,23 @@ try {
     }
   }
 
+  // An unknown address and a page that fails look like the rest of the site.
+  const lost = await page.goto(`${base}/not-a-page`, { waitUntil: "domcontentloaded" });
+  assert.equal(lost.status(), 404);
+  const light = (p) => p.evaluate(() => [getComputedStyle(document.querySelector("main")).backgroundColor, getComputedStyle(document.documentElement).colorScheme].join(" "));
+  if ((await light(page)) !== "rgb(250, 250, 250) light") wrong.push(`the 404 page is ${await light(page)}`);
+  await page.getByText("This page could not be found.").waitFor();
+  for (const part of ["banner", "contentinfo"])
+    if (!(await page.getByRole(part).count())) wrong.push(`the 404 page has no ${part}`);
+  assert.equal(await page.locator('a[href*="/org"]').count(), 0, "no sign-in link of the console on a public page");
+
+  const broken = await browser.newPage();
+  await quiet(broken);
+  await broken.addInitScript(() => { window.matchMedia = () => { throw new Error("made to fail"); }; });
+  await broken.goto(`${base}/`, { waitUntil: "domcontentloaded" });
+  await broken.getByText("Something went wrong.").waitFor();
+  if ((await light(broken)) !== "rgb(250, 250, 250) light") wrong.push(`the error page is ${await light(broken)}`);
+
   assert.deepEqual(wrong, []);
   console.log(`PASS: layout of ${paths.length + 3} public pages at five widths, ${films.size} pause buttons beside their drawing`);
 } finally {
