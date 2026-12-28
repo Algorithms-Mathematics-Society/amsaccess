@@ -14,7 +14,7 @@ const problem = {
 };
 const contest = {
   uid: "a", title: "Layout round", slug: "layout", description: "", visibility: "private", status: "running",
-  starts_at: at(-30), ends_at: at(60), is_practice: false, invite_code: "CODE", problems: [], joined: false, frozen: false,
+  starts_at: at(-30), ends_at: at(60), is_practice: false, invite_code: "CODE", problems: [], joined: false, frozen: false, verification_window_minutes: 0,
 };
 const student = {
   uid: "s1", username: "student-one", display_name: "Student One", email: "one@example.test", mailable: true,
@@ -62,7 +62,7 @@ async function open(path, ready) {
   await page.evaluate(() => document.fonts.ready);
 }
 const screens = {
-  "/org/dashboard": () => page.getByRole("heading", { name: "Dashboard" }),
+  "/org/dashboard": () => page.getByText(contest.title),
   "/org/contests": () => page.getByRole("link", { name: /Layout round/ }),
   "/org/problems": () => page.getByRole("heading", { name: problem.title }),
   "/org/participants": () => page.getByPlaceholder(/Search by name/),
@@ -74,10 +74,10 @@ const screens = {
 
 /** The body of a page starts where its title starts. */
 function edges() {
-  const main = document.querySelector("#org-main"), title = main.querySelector("h1");
+  const main = document.querySelector("#org-main"), title = main.querySelector("h1"), head = title.closest("header");
   const box = (e) => e.getBoundingClientRect();
-  const below = [...main.querySelectorAll("h2,h3,p,button,input,select,label,[role=tablist]")]
-    .filter((e) => e.checkVisibility() && box(e).width > 1 && box(e).top > box(title).bottom);
+  const below = [...main.querySelectorAll("h2,h3,p,span,button,input,select,label,[role=tablist]")]
+    .filter((e) => !head?.contains(e) && e.checkVisibility() && box(e).width > 1 && box(e).top > box(title).bottom);
   const first = Math.min(...below.map((e) => box(e).left));
   return Math.abs(first - box(title).left) <= 1 ? "" : `the page starts at ${first.toFixed(1)} px, its title at ${box(title).left.toFixed(1)} px`;
 }
@@ -122,6 +122,10 @@ try {
 
   assert.deepEqual(wrong, []);
   console.log("PASS: layout of the console at three widths");
+} catch (error) {
+  // A step that stops the check does not hide what was found before it.
+  if (wrong.length) console.error(wrong.join("\n"));
+  throw error;
 } finally {
   await browser.close();
 }

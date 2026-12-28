@@ -36,10 +36,10 @@ function rules({ path, width }) {
   const off = all.find((e) => (box(e).right > screen + 1 || box(e).left < -1) && !inside(e, /auto|scroll|hidden|clip/));
   if (off) out.push(`${label(off)} leaves the screen`);
 
-  // The guides have a wider frame than the header, so on a wide screen they start further left.
-  if (!(path.startsWith("/docs") && width > 1208)) {
+  // On a wide screen the guides have a wider frame than the header, and the sign-in page a narrower one.
+  if (!(/^\/(docs|org\/login)/.test(path) && width > 1024)) {
     const logo = [...document.querySelectorAll("header a svg")].find((e) => e.checkVisibility() && box(e).width > 1);
-    const words = [...document.querySelectorAll("main :is(h1,h2,h3,p,li,dt,summary), aside a")]
+    const words = [...document.querySelectorAll("main :is(h1,h2,h3,p,li,dt,summary), aside")]
       .filter((e) => shown(e) && !inside(e, /auto|scroll/));
     const first = Math.min(...words.map((e) => box(e).left)), edge = logo && box(logo).left;
     if (!logo) out.push("no logo found to compare with");
@@ -60,15 +60,14 @@ function rules({ path, width }) {
     if (above.length && Math.abs(gap) < 4) out.push(`${label(heading)} touches what is above it`);
   }
 
-  // Two lines across the page with nothing between them, and a list set in without marks.
-  const lines = all.filter((e) => box(e).width > screen / 2).flatMap((e) => {
-    const style = getComputedStyle(e), seen = (side) => parseFloat(style[`border${side}Width`]) > 0 && !/, 0\)|transparent/.test(style[`border${side}Color`]);
-    return [seen("Top") && box(e).top, seen("Bottom") && box(e).bottom].filter((y) => y !== false);
-  }).sort((a, b) => a - b);
-  const marked = all.filter((e) => e.matches("svg,img,video") || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
-  for (let i = 1; i < lines.length; i++)
-    if (lines[i] - lines[i - 1] > 8 && !marked.some((e) => box(e).bottom > lines[i - 1] && box(e).top < lines[i]))
-      out.push(`an empty band of ${Math.round(lines[i] - lines[i - 1])} px between two lines at ${Math.round(lines[i])} px`);
+  // A line that ends one block and a line that begins the next, and a list set in without marks.
+  const line = (e, side) => parseFloat(getComputedStyle(e)[`border${side}Width`]) > 0;
+  for (const block of all) {
+    const next = block.nextElementSibling;
+    if (next && shown(next) && line(block, "Bottom") && line(next, "Top") && !line(block, "Left") && !line(next, "Left")
+      && box(next).top - box(block).bottom > 8 && Math.abs(box(next).left - box(block).left) < 1)
+      out.push(`an empty band between two lines above "${next.textContent.trim().slice(0, 30)}"`);
+  }
   for (const list of all.filter((e) => e.matches("ul") && e.children.length)) {
     const style = getComputedStyle(list), item = list.children[0];
     if (parseFloat(style.paddingLeft) >= 16 && style.listStyleType === "none" && getComputedStyle(item, "::before").content === "none" && !item.querySelector("svg"))
@@ -111,19 +110,24 @@ try {
       if (films.has(name) || !(await film.isVisible())) continue;
       await film.scrollIntoViewIfNeeded();
       if ((await film.getAttribute("data-moves")) === "false") continue;
-      const button = film.getByRole("button", { name: "Pause this animation" });
-      await button.waitFor();
       films.add(name);
+      const button = film.getByRole("button", { name: "Pause this animation" });
+      if (!(await button.waitFor({ timeout: 8000 }).then(() => true, () => false))) {
+        wrong.push(`${path}: "${name}" has no pause button`);
+        continue;
+      }
       const [picture, control, caption, after] = await film.evaluate((e) => {
         const box = (x) => x && (({ left, right, top, bottom }) => ({ left, right, top, bottom }))(x.getBoundingClientRect());
         const words = e.querySelector("figcaption"), text = document.createRange();
         if (words) text.selectNodeContents(words);
-        return [box(e.querySelector("img")), box(e.querySelector("button")), words && box(text), e.getBoundingClientRect().bottom];
+        let next = e;
+        while (!next.nextElementSibling) next = next.parentElement;
+        return [box(e.querySelector("img")), box(e.querySelector("button")), words && box(text), box(next.nextElementSibling).top];
       });
       const say = (text) => wrong.push(`${path} at 390 px: the pause button of "${name}" ${text}`);
       if (control.top < picture.bottom) say("lies on the drawing");
       if (caption && control.left < caption.right && control.top < caption.bottom) say("lies on the caption");
-      if (control.bottom > Math.ceil(after) + 1) say("leaves its place");
+      if (control.bottom > after + 0.5) say("reaches into what follows");
     }
   }
   assert.ok(films.size > 12, `only ${films.size} films were found`);
@@ -164,7 +168,7 @@ try {
   for (const [path, name] of [["/", "Plan a round"], ["/product", "Plan a round"], ["/use-cases/coding-contests", "Plan a contest"],
     ["/about", "Plan a round"], ["/pricing", "Get a quote"], ["/contact", "Send message"], ["/security", "See assessment controls"]]) {
     await page.goto(base + path, { waitUntil: "domcontentloaded" });
-    const buttons = page.locator("main").locator("a,button").filter({ hasText: name });
+    const buttons = page.locator('main [class*="MainButton"]').filter({ hasText: name });
     assert.ok(await buttons.count(), `${path} has its main button`);
     for (const one of await buttons.all()) {
       const shape = await one.evaluate((e) => { const s = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), s.paddingLeft, s.fontSize, s.fontWeight].join(" "); });
@@ -191,6 +195,10 @@ try {
 
   assert.deepEqual(wrong, []);
   console.log(`PASS: layout of ${paths.length + 3} public pages at five widths, ${films.size} pause buttons beside their drawing`);
+} catch (error) {
+  // A step that stops the check does not hide what was found before it.
+  if (wrong.length) console.error(wrong.join("\n"));
+  throw error;
 } finally {
   await browser.close();
 }

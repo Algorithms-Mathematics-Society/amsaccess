@@ -61,7 +61,7 @@ try {
       ${["bg-white", "bg-slate-50", "bg-slate-100"]
         .map(
           (bg) => `<div class="${bg}">
-        <input class="border border-slate-200 ${bg}" aria-label="Input ${bg}">
+        <input class="border border-slate-200 ${bg}" placeholder="Example" aria-label="Input ${bg}">
         <select class="border border-slate-300 ${bg}" aria-label="Select ${bg}"><option>Choice</option></select>
         <textarea class="border border-slate-200 ${bg} focus:border-violet-500" aria-label="Textarea ${bg}"></textarea>
         <p class="text-slate-400">Hint</p><p class="text-slate-500">Second</p>
