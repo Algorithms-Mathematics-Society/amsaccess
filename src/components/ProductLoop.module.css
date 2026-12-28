@@ -2,6 +2,9 @@
   min-width: 0;
   margin: 0;
 }
+.stage {
+  position: relative;
+}
 .frame {
   position: relative;
   overflow: hidden;
@@ -27,8 +30,8 @@
 }
 .pause {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
+  right: 11px;
+  bottom: 11px;
   display: grid;
   place-items: center;
   width: 32px;
@@ -48,7 +51,7 @@
   inset: -6px;
   content: "";
 }
-.frame:hover .pause,
+.stage:hover .pause,
 .pause:focus-visible {
   opacity: 1;
 }
@@ -62,6 +65,24 @@
   font-size: 13px;
   line-height: 1.55;
   color: var(--color-text-secondary);
+}
+/* The drawing shrinks on a phone, the button cannot: it moves into the line under the picture. */
+@media (max-width: 700px) {
+  .pause {
+    top: calc(100% + 8px);
+    right: 0;
+    bottom: auto;
+    opacity: 1;
+  }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .shot[data-moves="true"] .stage:last-child {
+    margin-bottom: 40px;
+  }
+  .shot[data-moves="true"] figcaption {
+    min-height: 32px;
+    padding-right: 44px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .pause {

@@ -1,6 +1,6 @@
 // Layout of every public page, measured in the browser. Each rule is one that a
-// visitor would see broken: a page that scrolls sideways, or a page that starts at
-// another left edge than the logo above it.
+// visitor would see broken: a page that scrolls sideways, a page that starts at
+// another left edge than the logo above it, or a button that lies on a drawing.
 import assert from "node:assert/strict";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -10,6 +10,8 @@ const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH,
 });
 const wrong = [];
+
+const films = new Set();
 
 /** Nothing leaves this computer. */
 const quiet = (page) => page.route("**/*", (route) => {
@@ -60,8 +62,46 @@ try {
       for (const text of await page.evaluate(rules, { path, width })) wrong.push(`${path} at ${width} px: ${text}`);
     }
   }
+
+  // The films move here, so they have their pause button. On a phone it is beside the picture, not on it.
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+  await quiet(phone);
+  for (const path of paths.filter((p) => p === "/" || p === "/product" || p.startsWith("/use-cases/"))) {
+    await phone.goto(base + path, { waitUntil: "domcontentloaded" });
+    for (const film of await phone.locator("[data-product-loop]").all()) {
+      const name = await film.getAttribute("data-product-loop");
+      if (films.has(name) || !(await film.isVisible())) continue;
+      await film.scrollIntoViewIfNeeded();
+      if ((await film.getAttribute("data-moves")) === "false") continue;
+      const button = film.getByRole("button", { name: "Pause this animation" });
+      await button.waitFor();
+      films.add(name);
+      const [picture, control, caption, after] = await film.evaluate((e) => {
+        const box = (x) => x && (({ left, right, top, bottom }) => ({ left, right, top, bottom }))(x.getBoundingClientRect());
+        const words = e.querySelector("figcaption"), text = document.createRange();
+        if (words) text.selectNodeContents(words);
+        return [box(e.querySelector("img")), box(e.querySelector("button")), words && box(text), e.getBoundingClientRect().bottom];
+      });
+      const say = (text) => wrong.push(`${path} at 390 px: the pause button of "${name}" ${text}`);
+      if (control.top < picture.bottom) say("lies on the drawing");
+      if (caption && control.left < caption.right && control.top < caption.bottom) say("lies on the caption");
+      if (control.bottom > Math.ceil(after) + 1) say("leaves its place");
+    }
+  }
+  assert.ok(films.size > 12, `only ${films.size} films were found`);
+
+  // The button works from the keyboard and says what it will do.
+  await phone.goto(`${base}/product`, { waitUntil: "domcontentloaded" });
+  const first = phone.locator('[data-product-loop][data-moves="true"]').first();
+  await first.scrollIntoViewIfNeeded();
+  await first.getByRole("button", { name: "Pause this animation" }).focus();
+  await phone.keyboard.press("Enter");
+  await first.getByRole("button", { name: "Play this animation" }).waitFor();
+  await phone.keyboard.press("Space");
+  await first.getByRole("button", { name: "Pause this animation" }).waitFor();
+
   assert.deepEqual(wrong, []);
-  console.log(`PASS: layout of ${paths.length + 3} public pages at five widths`);
+  console.log(`PASS: layout of ${paths.length + 3} public pages at five widths, ${films.size} pause buttons beside their drawing`);
 } finally {
   await browser.close();
 }
