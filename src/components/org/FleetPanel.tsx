@@ -15,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import { formatWhen, relativeWhen } from "@/lib/orgTypes";
+import { PAGE_GUTTER } from "./OrgShell";
 import { readFleetJson } from "@/lib/client/fleetRead";
 import { useOrgReadTask } from "@/lib/client/useOrgReadTask";
 import { canSpend, useOrgRole } from "@/lib/client/useOrgRole";
@@ -300,7 +301,7 @@ export function FleetPanel({ inset = false, onFleetChange, contestContext }: {
 
   return (
     <div className={contestContext ? "grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}>
-    <div className={inset ? "min-w-0 max-w-3xl space-y-4 px-8 py-6" : "min-w-0 max-w-3xl space-y-4"}>
+    <div className={inset ? `min-w-0 max-w-3xl space-y-4 py-6 ${PAGE_GUTTER}` : "min-w-0 max-w-3xl space-y-4"}>
       {error && (
         <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}

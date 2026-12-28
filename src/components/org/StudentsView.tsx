@@ -14,6 +14,7 @@ import { StudentImportPanel } from "./StudentImportPanel";
 import { SkeletonText } from "@/components/org/Skeleton";
 import Link from "next/link";
 import { statusClass } from "@/lib/orgTypes";
+import { PageBody } from "./OrgShell";
 import {
   Download,
   Upload,
@@ -415,7 +416,7 @@ export function StudentsView() {
   }
 
   return (
-    <div className="px-8 py-6">
+    <PageBody>
       {sessionActive && dialog}
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[240px]">
@@ -752,7 +753,7 @@ export function StudentsView() {
           ))}
         </div>
       )}
-    </div>
+    </PageBody>
   );
 }
 

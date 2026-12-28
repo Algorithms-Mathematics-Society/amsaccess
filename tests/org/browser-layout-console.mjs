@@ -1,0 +1,99 @@
+// Layout of the organizer console, measured in the browser. Invented data only:
+// every API read is answered here and every write is refused.
+import assert from "node:assert/strict";
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
+const base = process.env.ORG_TEST_URL || "http://localhost:3124";
+const now = Date.now();
+const at = (minutes) => new Date(now + minutes * 60_000).toISOString();
+const root = "/api/org/contests/a";
+const problem = {
+  uid: "p1", title: "Grid paths with a long name", slug: "grid-paths-with-a-long-name", visibility: "private",
+  created_at: at(-9000), tags: [],
+  versions: [{ uid: "v1", version: 1, time_limit_ms: 1000, memory_limit_mb: 256, notes: "", has_package: true, created_at: at(-9000) }],
+};
+const contest = {
+  uid: "a", title: "Layout round", slug: "layout", description: "", visibility: "private", status: "running",
+  starts_at: at(-30), ends_at: at(60), is_practice: false, invite_code: "CODE", problems: [], joined: false, frozen: false,
+};
+const student = {
+  uid: "s1", handle: "student-one", display_name: "Student One", email: "one@example.test", college: "", branch: "",
+  graduation_year: null, contests: 1, last_active: at(-500000), created_at: at(-900000),
+};
+const fleet = {
+  workers: [], live: 0, stale: 0, running_jobs: 0, queued_jobs: 0, desired: 0, driver: "schedule", detail: "",
+  override: null, state: null, upcoming: [], queue_waiting: 0, queue_inflight: 0, queue_error: "", ceiling: 40,
+};
+const answers = {
+  "/api/auth/me": { uid: "u", role: "admin" },
+  "/api/org/contests": [contest],
+  "/api/org/problems": [problem],
+  "/api/org/fleet": fleet,
+  "/api/org/support": { items: [], has_more: false },
+  "/api/org/participants": { items: [student], students: [student], total: 1, has_more: false },
+  "/api/org/participants/facets": { total: 1, colleges: [], branches: [], graduation_years: [] },
+  [root]: contest,
+  [`${root}/submissions/summary`]: { total: 0, pending: 0, verdicts: {} },
+  [`${root}/scoreboard`]: { frozen: false, rows: [] },
+  [`${root}/analytics`]: { problems: [] },
+  [`${root}/announcements`]: { sitting: 0, announcements: [] },
+};
+
+const browser = await chromium.launch({
+  args: ["--no-sandbox"],
+  executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH,
+});
+const context = await browser.newContext({ reducedMotion: "reduce" });
+await context.addCookies([{ name: "ams_session", value: `test.${Math.floor(now / 1000) + 3600}.test`, url: base }]);
+const page = await context.newPage();
+await page.route("**/*", (route) => {
+  const url = new URL(route.request().url());
+  if (url.origin !== base) return route.abort();
+  if (!url.pathname.startsWith("/api/")) return route.continue();
+  assert.equal(route.request().method(), "GET", "a layout check never writes");
+  return route.fulfill({ json: answers[url.pathname] ?? [] });
+});
+
+const wrong = [];
+async function open(path, ready) {
+  await page.goto("about:blank");
+  await page.goto(base + path);
+  await ready().first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+const screens = {
+  "/org/dashboard": () => page.getByRole("heading", { name: "Dashboard" }),
+  "/org/contests": () => page.getByRole("link", { name: /Layout round/ }),
+  "/org/problems": () => page.getByRole("heading", { name: problem.title }),
+  "/org/participants": () => page.getByPlaceholder(/Search by name/),
+  "/org/support": () => page.getByText("No open issues."),
+  "/org/fleet": () => page.getByRole("heading", { name: "Judging" }),
+  "/org/mails": () => page.getByRole("tab", { name: "Sends" }),
+  "/org/contests/a#problems": () => page.getByRole("region", { name: "Live contest status" }),
+};
+
+/** The body of a page starts where its title starts. */
+function edges() {
+  const main = document.querySelector("#org-main"), title = main.querySelector("h1");
+  const box = (e) => e.getBoundingClientRect();
+  const below = [...main.querySelectorAll("h2,h3,p,button,input,select,label,[role=tablist]")]
+    .filter((e) => e.checkVisibility() && box(e).width > 1 && box(e).top > box(title).bottom);
+  const first = Math.min(...below.map((e) => box(e).left));
+  return Math.abs(first - box(title).left) <= 1 ? "" : `the page starts at ${first.toFixed(1)} px, its title at ${box(title).left.toFixed(1)} px`;
+}
+
+try {
+  for (const [path, ready] of Object.entries(screens)) {
+    await open(path, ready);
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(60);
+      const say = (text) => text && wrong.push(`${path} at ${width} px: ${text}`);
+      say(await page.evaluate(edges));
+    }
+  }
+  assert.deepEqual(wrong, []);
+  console.log("PASS: layout of the console at three widths");
+} finally {
+  await browser.close();
+}

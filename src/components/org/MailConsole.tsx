@@ -19,6 +19,7 @@ import {
   Send,
   Trash2,
 } from "lucide-react";
+import { PageBody } from "./OrgShell";
 import { formatWhen } from "@/lib/orgTypes";
 import type { Contest } from "@/lib/orgTypes";
 
@@ -114,7 +115,7 @@ export function MailConsole() {
   const tabs = ["sends", "templates"] as const;
 
   return (
-    <div className="px-8 py-6">
+    <PageBody>
       <OrgTabs
         id={id}
         label="Mails"
@@ -131,7 +132,7 @@ export function MailConsole() {
       <OrgTabPanel id={id} value="templates" active={tab}>
         {tab === "templates" && <Templates />}
       </OrgTabPanel>
-    </div>
+    </PageBody>
   );
 }
 

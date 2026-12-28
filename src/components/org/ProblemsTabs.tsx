@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { OrgTabPanel, OrgTabs } from "./OrgTabs";
+import { PageBody } from "./OrgShell";
 import { ProblemsView } from "./ProblemsView";
 import { ProblemSetting } from "./authoring/ProblemSetting";
 
@@ -22,7 +23,7 @@ export function ProblemsTabs() {
   const tabs = ["catalogue", "setting"] as const;
 
   return (
-    <div className="px-8 py-6">
+    <PageBody>
       <OrgTabs
         id={id}
         label="Problems"
@@ -39,6 +40,6 @@ export function ProblemsTabs() {
       <OrgTabPanel id={id} value="setting" active={tab}>
         {tab === "setting" && <ProblemSetting />}
       </OrgTabPanel>
-    </div>
+    </PageBody>
   );
 }

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { Contest } from "@/lib/orgTypes";
 import { formatWhen, relativeWhen, statusClass } from "@/lib/orgTypes";
+import { PageBody } from "./OrgShell";
 import { ContestFormatFields, DEFAULT_FORMAT, type ContestFormat } from "./ContestFormatFields";
 import {
   freezeProblem,
@@ -58,7 +59,7 @@ export function ContestsView() {
   };
 
   return (
-    <div className="px-8 py-6">
+    <PageBody>
       <div className="mb-6 flex items-center justify-between">
         <p className="text-sm text-slate-500">
           {contests === null ? (
@@ -123,7 +124,7 @@ export function ContestsView() {
           <ContestCard key={c.uid} contest={c} onChanged={load} />
         ))}
       </div>
-    </div>
+    </PageBody>
   );
 }
 

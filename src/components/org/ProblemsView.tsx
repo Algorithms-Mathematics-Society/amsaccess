@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { PackageInspection, Problem } from "@/lib/orgTypes";
 import { TopicPicker } from "./TopicPicker";
+import { PAGE_GUTTER } from "./OrgShell";
 import { ProblemPreviewModal } from "./ProblemPreviewModal";
 import { formatWhen } from "@/lib/orgTypes";
 import { CpVersionStatus } from "./CpVersionStatus";
@@ -50,7 +51,7 @@ export function ProblemsView({ embedded = false }: { embedded?: boolean } = {}) 
   return (
     // The tabs above already supply the page padding; doubling it here
     // would indent the catalogue relative to its own tab strip.
-    <div className={embedded ? "" : "px-8 py-6"}>
+    <div className={embedded ? "" : `${PAGE_GUTTER} py-6`}>
       <div className="mb-6 flex items-center justify-between">
         <p className="text-sm text-slate-500">
           {problems === null ? (
