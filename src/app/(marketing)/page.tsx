@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getImageProps } from "next/image";
 import Link from "next/link";
-import { Check, ChevronDown } from "lucide-react";
+import { Check } from "lucide-react";
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { MarketingFooter } from "@/components/MarketingFooter";
+import { QuestionList } from "@/components/QuestionList";
 import { LiveWorkspace } from "@/components/live/LiveWorkspace";
 import { ProductLoop } from "@/components/ProductLoop";
 import { ProductShot } from "@/components/ProductShot";
@@ -552,17 +553,7 @@ export default function HomePage() {
               More answers are in <Link href="/docs">the guides</Link>.
             </p>
           </div>
-          <div className={styles.faqList}>
-            {faqs.map(({ question, answer }) => (
-              <details key={question}>
-                <summary>
-                  {question}
-                  <ChevronDown size={18} aria-hidden="true" />
-                </summary>
-                <div className={styles.faqAnswer}>{answer}</div>
-              </details>
-            ))}
-          </div>
+          <QuestionList questions={faqs} />
         </section>
 
         <section

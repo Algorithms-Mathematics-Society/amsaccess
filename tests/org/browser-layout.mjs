@@ -138,6 +138,28 @@ try {
   await phone.keyboard.press("Space");
   await first.getByRole("button", { name: "Pause this animation" }).waitFor();
 
+  // Questions open from the keyboard, one after the other, and show that they can.
+  for (const path of ["/", "/pricing"]) {
+    await phone.goto(base + path, { waitUntil: "domcontentloaded" });
+    const questions = phone.locator("main details");
+    assert.ok((await questions.count()) > 3, `${path} has its questions`);
+    await questions.nth(0).locator("summary").focus();
+    for (const [index, key] of ["Enter", "Space"].entries()) {
+      const one = questions.nth(index);
+      const [mark, arrow, focused] = await one.locator("summary").evaluate((e) => [
+        getComputedStyle(e).display === "list-item",
+        e.querySelector("svg") && e.getBoundingClientRect().right - e.querySelector("svg").getBoundingClientRect().right,
+        document.activeElement === e]);
+      if (mark || arrow === null || Math.abs(arrow) > 1) wrong.push(`${path}: a question shows the triangle of the browser, not the arrow at its right end`);
+      assert.ok(focused, `question ${index + 1} of ${path} has the focus`);
+      await phone.keyboard.press(key);
+      assert.ok(await one.evaluate((e) => e.open), `${key} opens a question of ${path}`);
+      await phone.keyboard.press(key);
+      assert.ok(!(await one.evaluate((e) => e.open)), `${key} closes a question of ${path}`);
+      await phone.keyboard.press("Tab");
+    }
+  }
+
   assert.deepEqual(wrong, []);
   console.log(`PASS: layout of ${paths.length + 3} public pages at five widths, ${films.size} pause buttons beside their drawing`);
 } finally {
