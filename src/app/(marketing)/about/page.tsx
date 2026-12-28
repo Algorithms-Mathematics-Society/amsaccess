@@ -6,6 +6,7 @@ import { MarketingFooter } from "@/components/MarketingFooter";
 import { AMS_WEBSITE_URL } from "@/lib/product-links";
 import { ASCENT_PROOF } from "@/lib/proof";
 import { AMS_TEAM_EMAIL, AMS_PARTNERS_EMAIL } from "@/lib/ams-contact";
+import button from "@/components/MainButton.module.css";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -206,7 +207,7 @@ export default function AboutPage() {
                 Planning a contest, a hiring round or an exam? We reply within 48
                 hours.
               </p>
-              <Link href="/contact" className={styles.button} data-count="plan">
+              <Link href="/contact" className={`${button.main} ${styles.button}`} data-count="plan">
                 Plan a round
               </Link>
             </div>

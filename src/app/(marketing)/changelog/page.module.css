@@ -67,23 +67,6 @@
   outline-offset: 4px;
   border-radius: 3px;
 }
-.page .primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  border-radius: var(--radius-element);
-  background: var(--color-background-inverted);
-  color: #fff;
-  padding: 11px 18px;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background var(--duration-fast);
-}
-.primary:hover {
-  background: #303030;
-}
 .notice h3 {
   margin-top: 32px;
   font-weight: 500;
@@ -134,11 +117,6 @@
   }
   .links {
     gap: 4px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .primary {
-    transition: none;
   }
 }
 

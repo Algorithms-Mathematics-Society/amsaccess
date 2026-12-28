@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AMS_TEAM_EMAIL } from "@/lib/ams-contact";
 import { TrustLayout } from "@/components/TrustLayout";
+import button from "@/components/MainButton.module.css";
 import styles from "@/components/TrustPages.module.css";
 export const metadata: Metadata = {
   title: "Exam security and candidate privacy · Access by AMS",
@@ -89,7 +90,7 @@ export default function SecurityPage() {
             used during a round.
           </p>
           <div className={styles.actions}>
-            <a href="#safeguards" className={styles.primaryButton}>
+            <a href="#safeguards" className={button.main}>
               See assessment controls <ArrowDown size={15} aria-hidden="true" />
             </a>
             <Link href="/privacy" className={styles.textLink}>

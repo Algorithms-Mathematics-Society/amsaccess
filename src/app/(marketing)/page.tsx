@@ -14,6 +14,7 @@ import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import { ASCENT_PROOF } from "@/lib/proof";
 import { application, questions, StructuredData, website } from "@/lib/structured-data";
 import type { ProductLoopKey } from "./product/product-loops";
+import button from "@/components/MainButton.module.css";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -324,10 +325,10 @@ export default function HomePage() {
             and reviews every submission.
           </p>
           <div className={styles.heroActions}>
-            <Link href="/contact" className={styles.primaryButton} data-count="plan">
+            <Link href="/contact" className={button.main} data-count="plan">
               Plan a round
             </Link>
-            <a href="#formats" className={styles.secondaryButton}>
+            <a href="#formats" className={button.second}>
               See the formats
             </a>
           </div>
@@ -567,7 +568,7 @@ export default function HomePage() {
               Send the date, the format and roughly how many candidates. We reply
               within 48 hours.
             </p>
-            <Link href="/contact" className={styles.primaryButton} data-count="plan">
+            <Link href="/contact" className={`${button.main} ${button.light}`} data-count="plan">
               Plan a round
             </Link>
           </div>

@@ -46,23 +46,6 @@
 .heroActions {
   margin-top: 32px;
 }
-.heroButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 12px 22px;
-  border-radius: var(--radius-element);
-  background: var(--color-background-inverted);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background-color 150ms;
-}
-.heroButton:hover {
-  background: var(--color-text-accent);
-}
 .hero > .proof {
   margin-top: 24px;
   font-size: 15px;
@@ -230,25 +213,10 @@ ol.details {
   gap: 16px 28px;
   margin-top: 32px;
 }
-.actions > a:not(.button) {
+.actions > a:not([class]) {
   font-size: 15px;
   color: #fff;
   text-underline-offset: 4px;
-}
-.button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 12px 22px;
-  border-radius: var(--radius-element);
-  background: #fff;
-  color: #171717;
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: none;
-}
-.button:hover {
-  background: #e9e3f8;
 }
 .product .closing a:focus-visible {
   outline-color: #fff;

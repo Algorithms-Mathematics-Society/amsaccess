@@ -5,6 +5,7 @@ import { MarketingFooter } from "@/components/MarketingFooter";
 import { QuestionList } from "@/components/QuestionList";
 import { PricingBrief } from "@/components/PricingVolumeModeler";
 import { AMS_TEAM_EMAIL, AMS_PARTNERS_EMAIL } from "@/lib/ams-contact";
+import button from "@/components/MainButton.module.css";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -88,10 +89,10 @@ export default function PricingPage() {
               with the team.
             </p>
             <div className={styles.actions}>
-              <Link href="/contact" className={styles.primary} data-count="quote">
+              <Link href="/contact" className={button.main} data-count="quote">
                 Get a quote
               </Link>
-              <Link href="/product" className={styles.secondary}>
+              <Link href="/product" className={button.second}>
                 Explore the product
               </Link>
             </div>
@@ -188,7 +189,7 @@ export default function PricingPage() {
                 decided yet.
               </p>
             </div>
-            <Link href="/contact" className={styles.primary} data-count="quote">
+            <Link href="/contact" className={button.main} data-count="quote">
               Get a quote
             </Link>
           </section>

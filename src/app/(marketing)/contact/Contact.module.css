@@ -253,40 +253,6 @@
   gap: 20px;
   margin-top: 25px;
 }
-.primaryButton,
-.secondaryButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  border-radius: var(--radius-element);
-  font-size: 12px;
-  font-weight: 500;
-  min-height: 46px;
-  padding: 12px 17px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.primaryButton {
-  border: 1px solid var(--color-background-inverted);
-  background: var(--color-background-inverted);
-  color: white;
-}
-.primaryButton:hover {
-  background: #333;
-}
-.primaryButton:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
-.secondaryButton {
-  border: 1px solid var(--color-border);
-  background: white;
-  color: var(--color-text-primary);
-}
-.secondaryButton:hover {
-  background: var(--color-background-surface);
-}
 .submitRow p {
   font-size: 10px;
   color: var(--color-text-secondary);
@@ -477,7 +443,7 @@
   .submitRow p {
     text-align: center;
   }
-  .primaryButton {
+  .submit {
     width: 100%;
   }
   .candidate {

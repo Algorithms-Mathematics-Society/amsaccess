@@ -160,6 +160,18 @@ try {
     }
   }
 
+  // One main button: the same height, sides and text on every page that has one.
+  for (const [path, name] of [["/", "Plan a round"], ["/product", "Plan a round"], ["/use-cases/coding-contests", "Plan a contest"],
+    ["/about", "Plan a round"], ["/pricing", "Get a quote"], ["/contact", "Send message"], ["/security", "See assessment controls"]]) {
+    await page.goto(base + path, { waitUntil: "domcontentloaded" });
+    const buttons = page.locator("main").locator("a,button").filter({ hasText: name });
+    assert.ok(await buttons.count(), `${path} has its main button`);
+    for (const one of await buttons.all()) {
+      const shape = await one.evaluate((e) => { const s = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), s.paddingLeft, s.fontSize, s.fontWeight].join(" "); });
+      if (shape !== "48 22px 15px 500") wrong.push(`${path}: the button "${name}" is ${shape}, not 48 22px 15px 500`);
+    }
+  }
+
   assert.deepEqual(wrong, []);
   console.log(`PASS: layout of ${paths.length + 3} public pages at five widths, ${films.size} pause buttons beside their drawing`);
 } finally {

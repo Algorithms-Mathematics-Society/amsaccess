@@ -62,7 +62,7 @@
   min-height: 44px;
   margin-inline-end: var(--spacing-1);
 }
-.submit { min-height: 46px; }
+.submit { min-height: 48px; }
 .error { min-width: 0; overflow-wrap: anywhere; }
 .step { padding-inline: 0; }
 .candidateHelp {
