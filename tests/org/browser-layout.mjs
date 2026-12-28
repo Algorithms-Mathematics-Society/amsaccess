@@ -59,6 +59,30 @@ function rules({ path, width }) {
     const gap = box(heading).top - Math.max(...above.map((e) => box(e).bottom));
     if (above.length && Math.abs(gap) < 4) out.push(`${label(heading)} touches what is above it`);
   }
+
+  // Two lines across the page with nothing between them, and a list set in without marks.
+  const lines = all.filter((e) => box(e).width > screen / 2).flatMap((e) => {
+    const style = getComputedStyle(e), seen = (side) => parseFloat(style[`border${side}Width`]) > 0 && !/, 0\)|transparent/.test(style[`border${side}Color`]);
+    return [seen("Top") && box(e).top, seen("Bottom") && box(e).bottom].filter((y) => y !== false);
+  }).sort((a, b) => a - b);
+  const marked = all.filter((e) => e.matches("svg,img,video") || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+  for (let i = 1; i < lines.length; i++)
+    if (lines[i] - lines[i - 1] > 8 && !marked.some((e) => box(e).bottom > lines[i - 1] && box(e).top < lines[i]))
+      out.push(`an empty band of ${Math.round(lines[i] - lines[i - 1])} px between two lines at ${Math.round(lines[i])} px`);
+  for (const list of all.filter((e) => e.matches("ul") && e.children.length)) {
+    const style = getComputedStyle(list), item = list.children[0];
+    if (parseFloat(style.paddingLeft) >= 16 && style.listStyleType === "none" && getComputedStyle(item, "::before").content === "none" && !item.querySelector("svg"))
+      out.push(`the list "${item.textContent.trim().slice(0, 30)}" is set in but has no marks`);
+  }
+
+  // The link to all downloads, when it stands alone, lines up with its box.
+  const link = document.querySelector('main a[href="#all-downloads"]:only-child');
+  if (link) {
+    const text = document.createRange();
+    text.selectNodeContents(link);
+    const [inner, outer] = [text.getBoundingClientRect(), box(link.parentElement)];
+    if (Math.min(Math.abs(inner.left - outer.left), Math.abs(inner.right - outer.right)) > 2) out.push(`${label(link)} floats in its column`);
+  }
   return out;
 }
 
