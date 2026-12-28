@@ -80,6 +80,8 @@
 [data-org-theme] .bg-white {
   background-color: var(--org-card);
 }
+/* The shell is both the theme and the canvas, on one element. */
+[data-org-theme].bg-slate-50,
 [data-org-theme] .bg-slate-50 {
   background-color: var(--org-canvas);
 }

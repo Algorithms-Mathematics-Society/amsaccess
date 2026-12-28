@@ -109,6 +109,9 @@ try {
   assert.equal(tops.length, 5);
   if (new Set(tops).size > 1) wrong.push(`the labels of the live status start at ${tops.join(", ")} px`);
 
+  // The canvas has the colour of the palette, not the blue one of Tailwind.
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("[data-org-theme]")).backgroundColor), "rgb(250, 250, 250)");
+
   assert.deepEqual(wrong, []);
   console.log("PASS: layout of the console at three widths");
 } finally {
