@@ -147,3 +147,11 @@
     min-height: 44px;
   }
 }
+
+/* On a phone every field and choice is as high as a finger needs. */
+@media (max-width: 639px) {
+  [data-org-theme] select,
+  [data-org-theme] input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [class*="astryx"]) {
+    min-height: 44px;
+  }
+}

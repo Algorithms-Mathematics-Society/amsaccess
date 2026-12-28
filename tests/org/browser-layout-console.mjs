@@ -17,8 +17,8 @@ const contest = {
   starts_at: at(-30), ends_at: at(60), is_practice: false, invite_code: "CODE", problems: [], joined: false, frozen: false,
 };
 const student = {
-  uid: "s1", handle: "student-one", display_name: "Student One", email: "one@example.test", college: "", branch: "",
-  graduation_year: null, contests: 1, last_active: at(-500000), created_at: at(-900000),
+  uid: "s1", username: "student-one", display_name: "Student One", email: "one@example.test", mailable: true,
+  contests_entered: 1, problems_solved: 0, college: "", branch: "", contests: [],
 };
 const fleet = {
   workers: [], live: 0, stale: 0, running_jobs: 0, queued_jobs: 0, desired: 0, driver: "schedule", detail: "",
@@ -30,8 +30,8 @@ const answers = {
   "/api/org/problems": [problem],
   "/api/org/fleet": fleet,
   "/api/org/support": { items: [], has_more: false },
-  "/api/org/participants": { items: [student], students: [student], total: 1, has_more: false },
-  "/api/org/participants/facets": { total: 1, colleges: [], branches: [], graduation_years: [] },
+  "/api/org/students": [student],
+  "/api/org/students/facets": { total: 1, colleges: [], branches: [], graduation_years: [] },
   [root]: contest,
   [`${root}/submissions/summary`]: { total: 0, pending: 0, verdicts: {} },
   [`${root}/scoreboard`]: { frozen: false, rows: [] },
@@ -89,6 +89,13 @@ function cutNames() {
   return cut ? `"${cut.textContent.trim()}" has ${cut.clientWidth} px and needs ${cut.scrollWidth}` : "";
 }
 
+/** On a phone a field, a choice and the main button are at least 44 px high. */
+function lowControls() {
+  const low = [...document.querySelectorAll("#org-main :is(select, input:not([type=checkbox],[type=radio],[type=file]), button.bg-slate-900.px-4.py-2)")]
+    .find((e) => e.checkVisibility() && e.getBoundingClientRect().height < 43.5);
+  return low ? `${low.tagName.toLowerCase()} "${(low.textContent || low.placeholder || "").trim().slice(0, 30)}" is ${low.getBoundingClientRect().height} px high` : "";
+}
+
 try {
   for (const [path, ready] of Object.entries(screens)) {
     await open(path, ready);
@@ -98,6 +105,7 @@ try {
       const say = (text) => text && wrong.push(`${path} at ${width} px: ${text}`);
       say(await page.evaluate(edges));
       say(await page.evaluate(cutNames));
+      if (width === 390) say(await page.evaluate(lowControls));
     }
   }
 
