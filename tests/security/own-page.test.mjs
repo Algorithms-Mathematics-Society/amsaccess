@@ -78,6 +78,16 @@ test("a change asked for by another site never reaches the server", async () => 
   assert.deepEqual(calls, []);
 });
 
+test("only this site signs a person out", async () => {
+  const { POST } = app().load("app/api/auth/logout/route.ts");
+  const own = await POST(request({ origin: `https://${HOST}` }));
+  assert.equal(own.status, 200);
+  assert.match(own.headers.get("set-cookie"), /^ams_session=;.*Max-Age=0/);
+  const other = await POST(request({ origin: "https://evil.test" }));
+  assert.equal(other.status, 403);
+  assert.equal(other.headers.get("set-cookie"), null);
+});
+
 test("no file reads a cookie or a JSON body past the shared readers", () => {
   const past = (pattern, own) =>
     sources("").filter((file) => file !== own && file !== "middleware.ts" && pattern.test(readSource(file)));

@@ -2,8 +2,8 @@
  * Whether a page of another site made a request.
  *
  * The browser already keeps the sign-in cookies back then (SameSite). This is
- * the site's own check of the same thing. Every sign-in cookie (ownCookie.ts)
- * and every JSON body (body.ts) passes it.
+ * the site's own check of the same thing. Every sign-in cookie (ownCookie.ts),
+ * every JSON body (body.ts) and signing out pass it.
  */
 export function fromAnotherSite(given: Pick<Headers, "get">): boolean {
   // Written by the browser; no page can set it.
