@@ -836,7 +836,7 @@ function StudentCard({
 
         <span className="text-sm text-slate-500">
           {student.college || (
-            <span className="text-slate-300">no college</span>
+            <span className="text-slate-400">no college</span>
           )}
           {student.branch && ` · ${student.branch}`}
           {student.graduation_year ? ` · ${student.graduation_year}` : ""}
