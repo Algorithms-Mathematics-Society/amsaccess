@@ -84,6 +84,10 @@
 .primary:hover {
   background: #303030;
 }
+.notice h3 {
+  margin-top: 32px;
+  font-weight: 500;
+}
 .help {
   display: grid;
   grid-template-columns: 1fr auto;

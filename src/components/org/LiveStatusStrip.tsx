@@ -202,7 +202,7 @@ export function LiveStatusStrip({
         </button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <p className="text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-500 sm:mt-0">
           {!notificationsEnabled ? (
             "Room and issue counts require contest staff access."
           ) : feed.errors.length > 0 ? (

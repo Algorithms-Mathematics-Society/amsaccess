@@ -1,6 +1,6 @@
 // Layout of every public page, measured in the browser. Each rule is one that a
-// visitor would see broken: a page that scrolls sideways, a page that starts at
-// another left edge than the logo above it, or a button that lies on a drawing.
+// visitor would see broken: a page that scrolls sideways or starts at another left
+// edge than the logo above it, a heading without room, a button on a drawing.
 import assert from "node:assert/strict";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -44,6 +44,20 @@ function rules({ path, width }) {
     const first = Math.min(...words.map((e) => box(e).left)), edge = logo && box(logo).left;
     if (!logo) out.push("no logo found to compare with");
     else if (!(Math.abs(first - edge) <= 1)) out.push(`the page starts at ${Math.round(first)} px, its logo at ${Math.round(edge)} px`);
+  }
+
+  // A heading keeps a distance from what is above it in its own column.
+  const marks = "a,button,p,li,h1,h2,h3,input,select";
+  for (const heading of all.filter((e) => e.matches("h1,h2,h3,h4"))) {
+    let start = heading;
+    while (!start.previousElementSibling && start.parentElement?.tagName !== "MAIN"
+      && box(start.parentElement).top >= box(heading).top - 1) start = start.parentElement;
+    const before = start.previousElementSibling;
+    if (!before || !shown(before)) continue;
+    const above = [before, ...before.querySelectorAll(marks)]
+      .filter((e) => e.matches(marks) && shown(e) && box(e).right > box(heading).left && box(e).left < box(heading).right);
+    const gap = box(heading).top - Math.max(...above.map((e) => box(e).bottom));
+    if (above.length && Math.abs(gap) < 4) out.push(`${label(heading)} touches what is above it`);
   }
   return out;
 }
