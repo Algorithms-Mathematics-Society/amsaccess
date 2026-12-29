@@ -16,6 +16,8 @@
   --color-success: #00722f;
   --color-success-surface: #edf8ef;
   --color-accent-surface: #7c3aed0d;
+  /* Side margin of every page, its header and its footer. */
+  --page-gutter: 24px;
   --radius-element: 6px;
   --radius-container: 9px;
   --spacing-1: 4px;
@@ -29,6 +31,12 @@
   --spacing-12: 48px;
   --duration-fast: 120ms;
   --duration-medium: 200ms;
+}
+
+@media (max-width: 380px) {
+  [data-access-theme] {
+    --page-gutter: 20px;
+  }
 }
 
 [data-access-marketing] {

@@ -31,6 +31,7 @@ import {
   acknowledgeSupportReply,
 } from "@/lib/client/support-draft";
 import { OrgAstryxTheme } from "./OrgAstryxTheme";
+import { PAGE_GUTTER } from "./OrgShell";
 
 const messageError = (e: unknown) =>
   e instanceof Error ? e.message : "Unable to load support.";
@@ -219,7 +220,7 @@ function Inbox() {
     };
   }, [filter, cursor, refresh]);
   return (
-    <VStack gap={6} style={{ padding: "var(--spacing-6)", minWidth: 0 }}>
+    <VStack gap={6} className={PAGE_GUTTER} style={{ paddingBlock: "var(--spacing-6)", minWidth: 0 }}>
       <HStack justify="between" gap={4} align="center" wrap="wrap">
         <VStack gap={1}>
           <Heading level={1}>Participant support</Heading>

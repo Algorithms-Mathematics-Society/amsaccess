@@ -1,5 +1,8 @@
+import { fromAnotherSite } from "./otherSite.ts";
+
 /**
- * The JSON object a request carries, or null when it carries anything else.
+ * The JSON object a request carries, or null when it carries anything else or
+ * a page of another site sent it.
  *
  * `null`, a list and a bare word are all valid JSON, and reading a field of
  * the first one throws. What the fields hold is still up to the sender: use
@@ -8,6 +11,7 @@
 export async function readJsonObject(
   request: Request,
 ): Promise<Record<string, unknown> | null> {
+  if (fromAnotherSite(request.headers)) return null;
   const body: unknown = await request.json().catch(() => null);
   return body !== null && typeof body === "object" && !Array.isArray(body)
     ? (body as Record<string, unknown>)

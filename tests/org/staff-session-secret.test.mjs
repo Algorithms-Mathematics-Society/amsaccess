@@ -18,8 +18,7 @@ function session(env) {
     process: { env },
     require(name) {
       if (name === "crypto") return nodeRequire("node:crypto");
-      if (name === "next/headers")
-        return { cookies: async () => ({ get: () => undefined }) };
+      if (name === "@/lib/server/ownCookie") return { readOwnCookie: async () => undefined };
       throw Error(name);
     },
   };

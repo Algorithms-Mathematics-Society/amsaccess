@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/server/body";
 import {
   isFinalsDeskConfigured,
   isValidFinalsDeskCredential,
@@ -21,10 +22,7 @@ export async function POST(request: NextRequest) {
   if (!isFinalsDeskConfigured()) {
     return NextResponse.json({ error: "The finals desk is not configured." }, { status: 503 });
   }
-  const body = (await request.json().catch(() => null)) as {
-    user?: unknown;
-    password?: unknown;
-  } | null;
+  const body = await readJsonObject(request);
   if (
     typeof body?.user !== "string" ||
     typeof body.password !== "string" ||

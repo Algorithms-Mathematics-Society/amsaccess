@@ -21,10 +21,10 @@ function load(path, env, jar = new Map()) {
       if (name === "next/headers")
         return {
           cookies: async () => ({
-            get: (key) => (jar.has(key) ? { value: jar.get(key) } : undefined),
             set: (key, value) => jar.set(key, value),
           }),
         };
+      if (name === "@/lib/server/ownCookie") return { readOwnCookie: async (key) => jar.get(key) };
       throw Error(name);
     },
   };

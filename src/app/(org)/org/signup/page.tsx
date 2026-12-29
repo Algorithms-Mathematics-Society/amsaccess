@@ -102,7 +102,7 @@ export default function SignUpPage() {
             <button
               type="submit"
               disabled={busy || !email.trim() || password.length < 8}
-              className="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+              className="min-h-[44px] w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40 sm:min-h-0"
             >
               {busy ? "Creating…" : "Create account"}
             </button>
@@ -114,7 +114,7 @@ export default function SignUpPage() {
             <button
               type="submit"
               disabled={busy || !code.trim()}
-              className="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+              className="min-h-[44px] w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40 sm:min-h-0"
             >
               {busy ? "Confirming…" : "Confirm and sign in"}
             </button>
@@ -160,7 +160,7 @@ function Field({
         value={value}
         autoFocus={autoFocus}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+        className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900 sm:min-h-0"
       />
     </div>
   );

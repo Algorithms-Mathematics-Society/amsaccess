@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/server/body";
 import { callAmsApi } from "@/lib/server/amsApi";
 import { checkRequestRateLimitAsync } from "@/lib/server/rateLimit";
 import { finalistCookieOptions, mintFinalistValue, FINALIST_COOKIE } from "@/lib/server/finalsSession";
@@ -17,9 +18,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const body = (await request.json().catch(() => null)) as
-    | { login_id?: unknown; password?: unknown }
-    | null;
+  const body = await readJsonObject(request);
   const loginId = typeof body?.login_id === "string" ? body.login_id.trim() : "";
   const password = typeof body?.password === "string" ? body.password : "";
   if (!loginId || !password) {

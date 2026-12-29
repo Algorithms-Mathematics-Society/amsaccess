@@ -27,6 +27,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useBodyScrollLock } from "@/lib/client/useBodyScrollLock";
 import { useConfirm } from "./ConfirmDialog";
 import { AlertTriangle, Check, Loader2, Megaphone, X } from "lucide-react";
+import { MainButton } from "./MainButton";
 
 const TITLE_LIMIT = 120;
 const BODY_LIMIT = 4000;
@@ -440,14 +441,14 @@ function Compose({
           >
             Cancel
           </button>
-          <button
+          <MainButton
             type="button"
             onClick={onReview}
             disabled={!ready}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:opacity-40"
+            className="focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
           >
             Review
-          </button>
+          </MainButton>
         </div>
       </footer>
     </>
@@ -507,11 +508,11 @@ function Confirm({
         >
           Back
         </button>
-        <button
+        <MainButton
           type="button"
           onClick={onIssue}
           disabled={busy}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:opacity-40"
+          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -521,7 +522,7 @@ function Confirm({
             : sitting === null || sitting === 0
               ? "Issue announcement"
               : `Issue to ${count(sitting)} ${sitting === 1 ? "candidate" : "candidates"}`}
-        </button>
+        </MainButton>
       </footer>
     </>
   );

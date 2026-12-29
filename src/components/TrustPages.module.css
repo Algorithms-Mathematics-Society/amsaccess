@@ -23,7 +23,7 @@
   scroll-margin-top: 108px;
 }
 .container {
-  width: min(1160px, calc(100% - 80px));
+  width: min(1160px, calc(100% - 2 * var(--page-gutter)));
   margin-inline: auto;
 }
 .trustBar {
@@ -106,23 +106,6 @@
   flex-wrap: wrap;
   gap: 12px 24px;
   margin-top: 28px;
-}
-.primaryButton {
-  min-height: 46px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 12px 18px;
-  border-radius: var(--radius-element);
-  background: var(--color-background-inverted);
-  color: var(--color-background-card) !important;
-  font-size: 13px;
-  font-weight: 500;
-  transition: background var(--duration-fast);
-}
-.primaryButton:hover {
-  background: var(--color-text-accent);
 }
 .textLink {
   min-height: 40px;
@@ -712,9 +695,6 @@
     padding-top: 92px;
     padding-bottom: 60px;
   }
-  .container {
-    width: calc(100% - 48px);
-  }
   .trustBar {
     flex-direction: column;
     align-items: start;
@@ -845,9 +825,6 @@
   }
 }
 @media (max-width: 540px) {
-  .container {
-    width: calc(100% - 40px);
-  }
   .trustBar > span {
     font-size: 10px;
   }
@@ -988,10 +965,5 @@
   }
   .inlineNote {
     padding: 16px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .primaryButton {
-    transition: none;
   }
 }

@@ -14,6 +14,7 @@ import { StudentImportPanel } from "./StudentImportPanel";
 import { SkeletonText } from "@/components/org/Skeleton";
 import Link from "next/link";
 import { statusClass } from "@/lib/orgTypes";
+import { PageBody } from "./OrgShell";
 import {
   Download,
   Upload,
@@ -30,6 +31,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { Student } from "@/lib/orgTypes";
+import { MainButton } from "./MainButton";
 
 async function json<T>(res: Response): Promise<T> {
   reportOrgResponse(res.status);
@@ -415,7 +417,7 @@ export function StudentsView() {
   }
 
   return (
-    <div className="px-8 py-6">
+    <PageBody>
       {sessionActive && dialog}
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[240px]">
@@ -435,14 +437,13 @@ export function StudentsView() {
           <Upload className="h-4 w-4" />
           Import CSV
         </button>
-        <button
+        <MainButton
           type="button"
           onClick={() => setAdding((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
         >
           <Plus className="h-4 w-4" />
           Add student
-        </button>
+        </MainButton>
       </div>
 
       {facets && (
@@ -752,7 +753,7 @@ export function StudentsView() {
           ))}
         </div>
       )}
-    </div>
+    </PageBody>
   );
 }
 
@@ -835,7 +836,7 @@ function StudentCard({
 
         <span className="text-sm text-slate-500">
           {student.college || (
-            <span className="text-slate-300">no college</span>
+            <span className="text-slate-400">no college</span>
           )}
           {student.branch && ` · ${student.branch}`}
           {student.graduation_year ? ` · ${student.graduation_year}` : ""}
@@ -1145,13 +1146,12 @@ function AddStudent({ onDone }: { onDone: () => void }) {
       </div>
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       <div className="mt-3 flex gap-2">
-        <button
+        <MainButton
           type="submit"
           disabled={busy || !(draft.display_name ?? "").trim()}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
         >
           {busy ? "Adding…" : "Add student"}
-        </button>
+        </MainButton>
         <button
           type="button"
           onClick={onDone}

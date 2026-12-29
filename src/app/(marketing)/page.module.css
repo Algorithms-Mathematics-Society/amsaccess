@@ -48,7 +48,7 @@
 .hero {
   max-width: 1208px;
   margin-inline: auto;
-  padding: 72px 24px 96px;
+  padding: 72px var(--page-gutter) 96px;
   text-align: center;
 }
 .hero h1 {
@@ -72,36 +72,6 @@
   justify-content: center;
   gap: 12px;
   margin-top: 32px;
-}
-.primaryButton,
-.secondaryButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 12px 22px;
-  border: 1px solid var(--color-background-inverted);
-  border-radius: var(--radius-element);
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background-color 150ms, border-color 150ms;
-}
-.primaryButton {
-  color: #fff;
-  background: var(--color-background-inverted);
-}
-.primaryButton:hover {
-  background: var(--color-text-accent);
-  border-color: var(--color-text-accent);
-}
-.secondaryButton {
-  color: var(--color-text-primary);
-  background: var(--color-background-card);
-  border-color: var(--color-border);
-}
-.secondaryButton:hover {
-  border-color: var(--color-text-secondary);
 }
 .reassurance {
   margin-top: 16px !important;
@@ -165,7 +135,7 @@
 .section {
   max-width: 1208px;
   margin-inline: auto;
-  padding: 104px 24px;
+  padding: 104px var(--page-gutter);
 }
 .band {
   border-block: 1px solid var(--color-border);
@@ -346,44 +316,6 @@
   font-size: 16px;
   color: var(--color-text-secondary);
 }
-.faqList {
-  border-top: 1px solid var(--color-border);
-}
-.faqList details {
-  border-bottom: 1px solid var(--color-border);
-}
-.faqList summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 22px 0;
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.45;
-  letter-spacing: -0.015em;
-  cursor: pointer;
-  list-style: none;
-}
-.faqList summary::-webkit-details-marker {
-  display: none;
-}
-.faqList summary svg {
-  flex-shrink: 0;
-  color: var(--color-text-secondary);
-  transition: transform 150ms;
-}
-.faqList details[open] summary svg {
-  transform: rotate(180deg);
-}
-.faqAnswer {
-  max-width: 620px;
-  padding: 0 24px 24px 0;
-  font-size: 15px;
-  line-height: 1.7;
-  color: var(--color-text-secondary);
-}
-
 /* Closing */
 .closing {
   background: var(--color-background-inverted);
@@ -392,7 +324,7 @@
 .closing > div {
   max-width: 1208px;
   margin-inline: auto;
-  padding: 96px 24px;
+  padding: 96px var(--page-gutter);
 }
 .closing p {
   max-width: 520px;
@@ -400,18 +332,6 @@
   font-size: 18px;
   line-height: 1.6;
   color: #c9c9c9;
-}
-.closing .primaryButton {
-  color: #171717;
-  background: #fff;
-  border-color: #fff;
-}
-.closing .primaryButton:hover {
-  background: #e9e3f8;
-  border-color: #e9e3f8;
-}
-.closing .primaryButton:focus-visible {
-  outline-color: #fff;
 }
 
 @media (max-width: 1000px) {
@@ -453,7 +373,7 @@
 }
 @media (max-width: 700px) {
   .hero {
-    padding: 48px 24px 64px;
+    padding: 48px var(--page-gutter) 64px;
   }
   .heroCopy {
     margin-top: 20px !important;
@@ -486,9 +406,6 @@
   }
   .grid {
     gap: 44px;
-  }
-  .faqAnswer {
-    padding-right: 0;
   }
   .closing > div {
     padding-block: 72px;

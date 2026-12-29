@@ -82,6 +82,7 @@ import {
   readinessOf,
 } from "@/lib/client/problemReadiness.ts";
 import { SCORING_MODES, type ScoringMode } from "@/lib/orgTypes";
+import { MainButton } from "./MainButton";
 
 const loadTeamRound = () => import("./TeamRoundPanel");
 const TeamRoundPanel = dynamic(
@@ -1463,11 +1464,10 @@ function PublishButton({
 
   return (
     <div className="text-right">
-      <button
+      <MainButton
         type="button"
         onClick={publish}
         disabled={busy}
-        className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-40"
       >
         {busy ? (
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -1475,7 +1475,7 @@ function PublishButton({
           <Send className="h-4 w-4" />
         )}
         {busy ? "Publishing…" : "Publish"}
-      </button>
+      </MainButton>
       {error && (
         <p role="alert" className="mt-1 max-w-xs text-xs text-red-600">
           {error}
@@ -1894,7 +1894,7 @@ function AddProblemForm({
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <div className="flex gap-2">
-        <button
+        <MainButton
           type="submit"
           disabled={
             busy ||
@@ -1904,10 +1904,9 @@ function AddProblemForm({
             badLimit ||
             !usable(chosenState)
           }
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
         >
           {busy ? "Adding…" : "Add"}
-        </button>
+        </MainButton>
         <button
           type="button"
           onClick={onDone}

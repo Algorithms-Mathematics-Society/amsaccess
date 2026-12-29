@@ -1,0 +1,42 @@
+/* One short message in the middle of the page: an unknown address, or an error. */
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 96px var(--page-gutter) 80px;
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+  font-family: var(--font-geist), "Geist Sans", sans-serif;
+  line-height: 1.5;
+  text-align: center;
+}
+.page h1 {
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+.page h2,
+.card p {
+  margin-top: 8px;
+  font-size: 16px;
+  color: var(--color-text-secondary);
+}
+.card {
+  max-width: 448px;
+  padding: 24px;
+  border: 1px solid #f0b8b0;
+  border-radius: var(--radius-container);
+  background: #fff6f4;
+  overflow-wrap: anywhere;
+}
+.card h1 {
+  font-size: 18px;
+  letter-spacing: 0;
+}
+.card button {
+  margin-top: 20px;
+}
+.page :is(a, button):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}

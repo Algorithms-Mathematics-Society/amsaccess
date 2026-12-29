@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/server/body";
 import { callAmsApi, errorMessage } from "@/lib/server/amsApi";
 import { requireSubject } from "@/lib/server/session";
 
@@ -12,7 +13,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ uid: strin
   if (!subject) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
   const { uid } = await ctx.params;
-  const body = (await request.json().catch(() => null)) as { key?: unknown } | null;
+  const body = await readJsonObject(request);
   if (!body || typeof body.key !== "string") {
     return NextResponse.json({ error: "Missing upload key." }, { status: 400 });
   }

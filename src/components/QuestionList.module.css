@@ -1,0 +1,47 @@
+.list {
+  border-top: 1px solid var(--color-border);
+}
+.list details {
+  border-bottom: 1px solid var(--color-border);
+}
+.list summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+  list-style: none;
+}
+.list summary::-webkit-details-marker {
+  display: none;
+}
+.list summary svg {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  transition: transform 150ms;
+}
+.list details[open] summary svg {
+  transform: rotate(180deg);
+}
+.answer {
+  max-width: 620px;
+  padding: 0 24px 24px 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+@media (max-width: 700px) {
+  .answer {
+    padding-right: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .list summary svg {
+    transition: none;
+  }
+}

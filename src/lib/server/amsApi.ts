@@ -65,6 +65,15 @@ export function amsApiUrl(path: string): string | null {
   return `${baseUrl()}${path}`;
 }
 
+/**
+ * Every request to ams-api. It carries this site's credential, so it goes to
+ * that address only: an answer that points elsewhere is a failure, as if
+ * nothing had answered. ams-api never sends one.
+ */
+function ask(url: string, init: RequestInit): Promise<Response> {
+  return fetch(url, { ...init, cache: "no-store", redirect: "error" });
+}
+
 /** What a caller gets back for a path that was refused, and never sent. */
 function refusedAddress<T>(requestId: string): ApiResult<T> {
   return {
@@ -115,12 +124,11 @@ export async function callAmsApi<T = unknown>(
 
   let receivedHeaders = false;
   try {
-    const res = await fetch(url, {
+    const res = await ask(url, {
       method,
       headers,
       signal: controller.signal,
       body: body !== null ? JSON.stringify(body) : undefined,
-      cache: "no-store",
     });
     receivedHeaders = true;
     const data =
@@ -336,12 +344,11 @@ export async function uploadToAmsApi<T = unknown>(
 
   let res: Response;
   try {
-    res = await fetch(url, {
+    res = await ask(url, {
       method: "POST",
       headers,
       body: form,
       signal: controller.signal,
-      cache: "no-store",
     });
   } catch {
     const aborted = controller.signal.aborted;
@@ -403,10 +410,9 @@ export async function downloadFromAmsApi(
 
   let res: Response;
   try {
-    res = await fetch(url, {
+    res = await ask(url, {
       headers,
       signal: controller.signal,
-      cache: "no-store",
     });
   } catch {
     const aborted = controller.signal.aborted;
@@ -466,10 +472,9 @@ async function bytesFromAmsApi(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(url, {
+    const res = await ask(url, {
       headers,
       signal: controller.signal,
-      cache: "no-store",
     });
     if (!res.ok) return { ok: false, status: res.status, error: null };
     const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();

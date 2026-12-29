@@ -19,8 +19,10 @@ import {
   Send,
   Trash2,
 } from "lucide-react";
+import { PageBody } from "./OrgShell";
 import { formatWhen } from "@/lib/orgTypes";
 import type { Contest } from "@/lib/orgTypes";
+import { MainButton } from "./MainButton";
 
 /**
  * The mail console.
@@ -114,7 +116,7 @@ export function MailConsole() {
   const tabs = ["sends", "templates"] as const;
 
   return (
-    <div className="px-8 py-6">
+    <PageBody>
       <OrgTabs
         id={id}
         label="Mails"
@@ -131,7 +133,7 @@ export function MailConsole() {
       <OrgTabPanel id={id} value="templates" active={tab}>
         {tab === "templates" && <Templates />}
       </OrgTabPanel>
-    </div>
+    </PageBody>
   );
 }
 
@@ -185,14 +187,13 @@ function Sends() {
             }`
           )}
         </p>
-        <button
+        <MainButton
           type="button"
           onClick={() => setCreating((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
         >
           <Plus className="h-4 w-4" />
           New send
-        </button>
+        </MainButton>
       </div>
 
       {creating && (
@@ -467,11 +468,10 @@ function NewSend({
       )}
 
       <div className="mt-4 flex items-center gap-3">
-        <button
+        <MainButton
           type="button"
           onClick={submit}
           disabled={busy || !templateName || nobody}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -479,7 +479,7 @@ function NewSend({
             <Send className="h-4 w-4" />
           )}
           Queue send
-        </button>
+        </MainButton>
         <button
           type="button"
           onClick={onCancel}
@@ -811,14 +811,13 @@ function Templates() {
               Create the defaults
             </button>
           )}
-          <button
+          <MainButton
             type="button"
             onClick={() => setEditing("new")}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
           >
             <Plus className="h-4 w-4" />
             New template
-          </button>
+          </MainButton>
         </div>
       </div>
 
@@ -1051,7 +1050,7 @@ function TemplateEditor({
           )}
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <button
+            <MainButton
               type="button"
               onClick={save}
               disabled={
@@ -1061,7 +1060,6 @@ function TemplateEditor({
                 !text.trim() ||
                 (isCredentials && !hasPassphrase)
               }
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
             >
               {busy === "save" ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -1071,7 +1069,7 @@ function TemplateEditor({
                 <Save className="h-4 w-4" />
               )}
               {saved ? "Saved" : "Save"}
-            </button>
+            </MainButton>
             <button
               type="button"
               onClick={renderPreview}

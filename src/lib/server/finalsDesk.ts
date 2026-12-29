@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { readOwnCookie } from "@/lib/server/ownCookie";
 import { isConsoleToken, mintConsoleToken, safeEqual } from "@/lib/server/consoleToken";
 import { firstSetting } from "@/lib/server/env";
 
@@ -44,8 +45,7 @@ export function isFinalsDeskConfigured() {
 export async function isFinalsDeskAuthenticated() {
   const config = deskConfig();
   if (!config) return false;
-  const store = await cookies();
-  const token = store.get(COOKIE_NAME)?.value ?? "";
+  const token = (await readOwnCookie(COOKIE_NAME)) ?? "";
   return token !== "" && isConsoleToken("finals-desk", token, config);
 }
 

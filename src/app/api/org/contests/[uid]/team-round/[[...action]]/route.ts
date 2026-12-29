@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/server/body";
 import { teamAccess } from "@/lib/server/teamAccess";
 import { callAmsApi, uploadToAmsApi, errorMessage } from "@/lib/server/amsApi";
 import { boundedForm } from "@/lib/server/boundedUpload";
@@ -60,7 +61,7 @@ async function handle(request: Request, context: Context) {
     (request.method === "POST" && suffix === "/teams")
   ) {
     try {
-      body = validateTeamBody(suffix, await request.json());
+      body = validateTeamBody(suffix, await readJsonObject(request));
     } catch (e) {
       return NextResponse.json(
         { error: e instanceof Error ? e.message : "Invalid request." },

@@ -8,6 +8,7 @@ import { ReleaseRequirements } from "@/components/ReleaseRequirements";
 import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import { application, breadcrumbs, StructuredData } from "@/lib/structured-data";
 import type { ProductLoopKey } from "./product-loops";
+import button from "@/components/MainButton.module.css";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -237,7 +238,7 @@ export default function ProductPage() {
             before they enter.
           </p>
           <div className={styles.heroActions}>
-            <Link className={styles.heroButton} href="/contact" data-count="plan">
+            <Link className={button.main} href="/contact" data-count="plan">
               Plan a round
             </Link>
           </div>
@@ -343,7 +344,7 @@ export default function ProductPage() {
               about a problem format, a device or a review requirement.
             </p>
             <div className={styles.actions}>
-              <Link className={styles.button} href="/contact" data-count="plan">
+              <Link className={`${button.main} ${button.light}`} href="/contact" data-count="plan">
                 Plan a round
               </Link>
             </div>

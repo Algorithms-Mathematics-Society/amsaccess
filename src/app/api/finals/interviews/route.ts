@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/server/body";
 import { requireSubject } from "@/lib/server/session";
 import { checkRequestRateLimitAsync } from "@/lib/server/rateLimit";
 import { getAccess } from "@/lib/server/finalsAccess";
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
   const access = await who.access();
   if (!access?.eligible) return notFinalist();
 
-  const body = (await request.json().catch(() => null)) as { slotId?: unknown } | null;
+  const body = await readJsonObject(request);
   if (typeof body?.slotId !== "string") {
     return NextResponse.json({ error: "Invalid slot." }, { status: 400 });
   }

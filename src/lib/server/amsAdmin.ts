@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { readOwnCookie } from "@/lib/server/ownCookie";
 import { isConsoleToken, mintConsoleToken, safeEqual } from "@/lib/server/consoleToken";
 import { firstSetting } from "@/lib/server/env";
 
@@ -33,8 +34,7 @@ export async function isAmsAdminAuthenticated() {
   const config = adminConfig();
   if (!config) return false;
 
-  const store = await cookies();
-  const token = store.get(COOKIE_NAME)?.value ?? "";
+  const token = (await readOwnCookie(COOKIE_NAME)) ?? "";
   return token !== "" && isConsoleToken("ams-admin", token, config);
 }
 

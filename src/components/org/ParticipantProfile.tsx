@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { formatWhen, relativeWhen, statusClass } from "@/lib/orgTypes";
 import { verdictClassLight } from "@/lib/contestTypes";
+import { PAGE_GUTTER } from "./OrgShell";
 import {
   SubmissionSourceModal,
   type SubmissionRef,
@@ -137,7 +138,7 @@ export function ParticipantProfile({
   /** Rendered inside ParticipantModal: no back link, tighter padding. */
   inModal?: boolean;
 }) {
-  const pad = inModal ? "px-6 py-6" : "px-8 py-6";
+  const pad = inModal ? "px-6 py-6" : `${PAGE_GUTTER} py-6`;
   const [openSubmission, setOpenSubmission] = useState<SubmissionRef | null>(
     null,
   );

@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "crypto";
-import { cookies } from "next/headers";
+import { readOwnCookie } from "@/lib/server/ownCookie";
 
 /** A finalist's own session, separate from the staff one.
  *
@@ -94,6 +94,6 @@ export function finalistCookieOptions() {
 }
 
 export async function getFinalist(): Promise<Finalist | null> {
-  const raw = (await cookies()).get(FINALIST_COOKIE)?.value;
+  const raw = await readOwnCookie(FINALIST_COOKIE);
   return raw ? readFinalistValue(raw) : null;
 }

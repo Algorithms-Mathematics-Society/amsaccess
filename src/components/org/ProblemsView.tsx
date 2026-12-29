@@ -15,10 +15,12 @@ import {
 } from "lucide-react";
 import type { PackageInspection, Problem } from "@/lib/orgTypes";
 import { TopicPicker } from "./TopicPicker";
+import { PAGE_GUTTER } from "./OrgShell";
 import { ProblemPreviewModal } from "./ProblemPreviewModal";
 import { formatWhen } from "@/lib/orgTypes";
 import { CpVersionStatus } from "./CpVersionStatus";
 import { INSPECTABLE_BYTES, uploadPolygonPackage } from "@/lib/client/polygonUpload";
+import { MainButton } from "./MainButton";
 
 async function json<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({}));
@@ -50,7 +52,7 @@ export function ProblemsView({ embedded = false }: { embedded?: boolean } = {}) 
   return (
     // The tabs above already supply the page padding; doubling it here
     // would indent the catalogue relative to its own tab strip.
-    <div className={embedded ? "" : "px-8 py-6"}>
+    <div className={embedded ? "" : `${PAGE_GUTTER} py-6`}>
       <div className="mb-6 flex items-center justify-between">
         <p className="text-sm text-slate-500">
           {problems === null ? (
@@ -59,14 +61,13 @@ export function ProblemsView({ embedded = false }: { embedded?: boolean } = {}) 
             `${problems.length} problem${problems.length === 1 ? "" : "s"}`
           )}
         </p>
-        <button
+        <MainButton
           type="button"
           onClick={() => setCreating((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
         >
           <Plus className="h-4 w-4" />
           New problem
-        </button>
+        </MainButton>
       </div>
 
       {creating && (
@@ -145,13 +146,12 @@ function NewProblemForm({ onDone }: { onDone: () => void }) {
           autoFocus
           className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
         />
-        <button
+        <MainButton
           type="submit"
           disabled={busy || !title.trim()}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
         >
           {busy ? "Creating…" : "Create"}
-        </button>
+        </MainButton>
       </div>
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
     </form>
@@ -176,7 +176,8 @@ function ProblemCard({ problem, onChange }: { problem: Problem; onChange: () => 
         />
       )}
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
+        {/* With a minimum width the buttons move below a long name on a phone, instead of cutting it. */}
+        <div className="min-w-[min(12rem,100%)] flex-1">
           {latest ? (
             <button
               type="button"

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/server/body";
 import { isValidAmsAdminCredential, setAmsAdminSession } from "@/lib/server/amsAdmin";
 import { checkRequestRateLimitAsync } from "@/lib/server/rateLimit";
 
@@ -10,7 +11,7 @@ export async function POST(request: NextRequest) {
       { status: 429, headers: { "Retry-After": String(rl.retryAfter) } },
     );
   }
-  const body = (await request.json().catch(() => null)) as { user?: unknown; password?: unknown } | null;
+  const body = await readJsonObject(request);
   if (
     typeof body?.user !== "string" ||
     typeof body.password !== "string" ||

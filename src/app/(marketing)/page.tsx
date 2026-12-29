@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getImageProps } from "next/image";
 import Link from "next/link";
-import { Check, ChevronDown } from "lucide-react";
+import { Check } from "lucide-react";
 import { MarketingHeader } from "@/components/MarketingHeader";
 import { MarketingFooter } from "@/components/MarketingFooter";
+import { QuestionList } from "@/components/QuestionList";
 import { LiveWorkspace } from "@/components/live/LiveWorkspace";
 import { ProductLoop } from "@/components/ProductLoop";
 import { ProductShot } from "@/components/ProductShot";
@@ -13,6 +14,7 @@ import { ACCESS_DOWNLOAD_URL } from "@/lib/product-links";
 import { ASCENT_PROOF } from "@/lib/proof";
 import { application, questions, StructuredData, website } from "@/lib/structured-data";
 import type { ProductLoopKey } from "./product/product-loops";
+import button from "@/components/MainButton.module.css";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -323,10 +325,10 @@ export default function HomePage() {
             and reviews every submission.
           </p>
           <div className={styles.heroActions}>
-            <Link href="/contact" className={styles.primaryButton} data-count="plan">
+            <Link href="/contact" className={button.main} data-count="plan">
               Plan a round
             </Link>
-            <a href="#formats" className={styles.secondaryButton}>
+            <a href="#formats" className={button.second}>
               See the formats
             </a>
           </div>
@@ -552,17 +554,7 @@ export default function HomePage() {
               More answers are in <Link href="/docs">the guides</Link>.
             </p>
           </div>
-          <div className={styles.faqList}>
-            {faqs.map(({ question, answer }) => (
-              <details key={question}>
-                <summary>
-                  {question}
-                  <ChevronDown size={18} aria-hidden="true" />
-                </summary>
-                <div className={styles.faqAnswer}>{answer}</div>
-              </details>
-            ))}
-          </div>
+          <QuestionList questions={faqs} />
         </section>
 
         <section
@@ -576,7 +568,7 @@ export default function HomePage() {
               Send the date, the format and roughly how many candidates. We reply
               within 48 hours.
             </p>
-            <Link href="/contact" className={styles.primaryButton} data-count="plan">
+            <Link href="/contact" className={`${button.main} ${button.light}`} data-count="plan">
               Plan a round
             </Link>
           </div>

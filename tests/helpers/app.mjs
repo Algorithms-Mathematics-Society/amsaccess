@@ -64,10 +64,10 @@ function compiled(path) {
 /**
  * One fresh copy of the app's modules.
  *
- * `cookies` is the request's cookie jar as a plain object, and `modules`
- * replaces an import by the name the file uses for it.
+ * `cookies` is the request's cookie jar as a plain object, `headers` are its
+ * headers, and `modules` replaces an import by the name the file uses for it.
  */
-export function app({ cookies = {}, modules = {} } = {}) {
+export function app({ cookies = {}, headers = {}, modules = {} } = {}) {
   const jar = new Map(Object.entries(cookies));
   const store = {
     get: (name) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),
@@ -76,7 +76,7 @@ export function app({ cookies = {}, modules = {} } = {}) {
     delete: (name) => void jar.delete(name),
   };
   const outside = {
-    "next/headers": { cookies: async () => store, headers: async () => new Headers() },
+    "next/headers": { cookies: async () => store, headers: async () => new Headers(headers) },
     ...modules,
   };
   const loaded = new Map();

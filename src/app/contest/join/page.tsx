@@ -69,7 +69,7 @@ export default function JoinContestPage() {
               aria-describedby={error ? "code-error" : undefined}
               className="w-full rounded-lg border border-ams-border bg-ams-field px-4 py-4
                          text-center font-mono text-2xl tracking-[0.35em] text-ams-heading
-                         placeholder:text-ams-muted/40 focus:border-ams-accent focus:outline-none
+                         placeholder:text-ams-muted focus:border-ams-accent focus:outline-none
                          focus:ring-2 focus:ring-ams-accent/30"
             />
           </div>

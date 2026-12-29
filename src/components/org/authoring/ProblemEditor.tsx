@@ -183,7 +183,7 @@ export function ProblemEditor({ uid, onClose }: { uid: string; onClose: () => vo
 
   if (loadError) {
     return (
-      <div className="px-8 py-6">
+      <div>
         <button onClick={onClose} className="text-sm text-slate-500 hover:text-slate-900">
           Back to problems
         </button>
@@ -194,13 +194,14 @@ export function ProblemEditor({ uid, onClose }: { uid: string; onClose: () => vo
     );
   }
   if (!pkg || !draft) {
-    return <p className="px-8 py-6 text-sm text-slate-500">Loading the draft…</p>;
+    return <p className="text-sm text-slate-500">Loading the draft…</p>;
   }
 
   const current = STEPS[step];
 
   return (
-    <div className="px-4 py-6 sm:px-6 md:px-8">
+    // The page around the tabs already has the side margin.
+    <div>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <button
           onClick={onClose}

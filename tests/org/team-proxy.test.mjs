@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import * as body from "../../src/lib/server/body.ts";
 import * as rules from "../../src/lib/teamSetup.ts";
 const uid = "3fbf9cee-8b6e-4872-947f-c52b46bb572e";
 function compile(path, modules) {
@@ -26,6 +27,7 @@ function compile(path, modules) {
         return {
           NextResponse: { json: (data, options) => ({ data, ...options }) },
         };
+      if (name === "@/lib/server/body") return body;
       if (name in modules) return modules[name];
       throw Error(name);
     },

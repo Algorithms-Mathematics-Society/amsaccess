@@ -89,6 +89,8 @@ export async function POST(request: NextRequest) {
       resendResponse = await fetch("https://api.resend.com/emails", {
         signal: AbortSignal.timeout(12000),
         method: "POST",
+        // The request carries our key.
+        redirect: "error",
         headers: {
           Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
           "Content-Type": "application/json",

@@ -1,0 +1,59 @@
+/* The main button of a public page: 48 px high, 22 px at the sides, 15 px text.
+   The doubled class wins over the link styles that pages write for their own text. */
+.main.main,
+.second.second {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 12px 22px;
+  border: 1px solid var(--color-background-inverted);
+  border-radius: var(--radius-element);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  text-decoration: none;
+  transition: background-color 150ms, border-color 150ms;
+}
+.main.main {
+  background: var(--color-background-inverted);
+  color: #fff;
+}
+.main.main:hover {
+  background: var(--color-text-accent);
+  border-color: var(--color-text-accent);
+}
+.main.main:disabled {
+  background: var(--color-background-inverted);
+  border-color: var(--color-background-inverted);
+  opacity: 0.65;
+  cursor: wait;
+}
+.second.second {
+  background: var(--color-background-card);
+  border-color: var(--color-border);
+  color: var(--color-text-primary);
+}
+.second.second:hover {
+  border-color: var(--color-text-secondary);
+}
+/* On a black band the main button is white. */
+.main.light {
+  background: #fff;
+  border-color: #fff;
+  color: #171717;
+}
+.main.light:hover {
+  background: #e9e3f8;
+  border-color: #e9e3f8;
+}
+.main.light:focus-visible {
+  outline-color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .main.main,
+  .second.second {
+    transition: none;
+  }
+}

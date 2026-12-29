@@ -421,7 +421,7 @@ export function TeamRoundPanel({
     }
   }
   return (
-    <section className="space-y-6 p-6" aria-label="Team round setup">
+    <section className="space-y-6 px-4 py-6 sm:px-6 md:px-8" aria-label="Team round setup">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold">Team round</h2>

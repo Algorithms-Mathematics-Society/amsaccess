@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import * as body from "../../src/lib/server/body.ts";
 
 // The finalist sign-in is reachable by anyone. Whatever the API or the
 // network in front of it says on a failure, the page shows it verbatim, so
@@ -40,6 +41,7 @@ function route(result) {
           finalistCookieOptions: () => ({}),
           mintFinalistValue: () => "minted",
         };
+      if (name === "@/lib/server/body") return body;
       throw Error(name);
     },
   };
