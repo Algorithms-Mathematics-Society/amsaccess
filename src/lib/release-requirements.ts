@@ -70,6 +70,19 @@ export const packageRequirements: Record<
       "A tested Windows-version and Linux-distribution support list, and minimum memory/storage requirements, have not been published here. Confirm these before choosing a device for a round.",
     ],
   },
+  "v6.3.0": {
+    windows: "Intel / AMD 64-bit · EXE or MSI",
+    macos: "macOS 12 or later · Apple silicon or Intel",
+    linux: "Intel / AMD 64-bit · DEB, RPM or AppImage",
+    notes: [
+      "On Ubuntu or Debian, install all system updates first. The DEB asks for WebKitGTK 2.40 or newer, which Ubuntu 22.04 gets with its updates. If it says that something is missing, run: sudo apt update && sudo apt --fix-broken install",
+      "The Windows installers are not code-signed, so SmartScreen may show “Windows protected your PC”. Check the file’s SHA-256 first, then choose More info and Run anyway.",
+      "macOS 12 is the oldest version the app installs on. Installing does not mean the computer passes the round’s checks, so run the readiness check on Home.",
+      "The Windows installer may need internet access to install Microsoft Edge WebView2. Managed computers may need administrator assistance.",
+      "Linux package availability does not establish compatibility with every distribution or desktop environment. Confirm your distribution, version and display session with your organizer.",
+      "A tested Windows-version and Linux-distribution support list, and minimum memory/storage requirements, have not been published here. Confirm these before choosing a device for a round.",
+    ],
+  },
 };
 // Audited installer identities from docs/release-integrity-v2.3.1.json.
 // Only the compact facts needed for matching are part of the public bundle.
@@ -674,6 +687,72 @@ const reviewedV623Installers: readonly ReviewedInstaller[] = [
   },
 ];
 
+const reviewedV630Installers: readonly ReviewedInstaller[] = [
+  {
+    platform: "linux",
+    slot: "rpm",
+    id: 966394429,
+    label: "AMS.Access-6.3.0-1.x86_64.rpm",
+    size: 26128001,
+    sha256: "0b645c2156f3044c0cc624b12d4f5a441cab6f7243600d4880ee87baf304de87",
+    architecture: "x64",
+  },
+  {
+    platform: "macos",
+    slot: "arm64",
+    id: 966394428,
+    label: "AMS.Access_6.3.0_aarch64.dmg",
+    size: 26088597,
+    sha256: "a10911a5e8497d80bf58ad69b8b8f0bc8d8009d451e71a849c2cb385d1c6f264",
+    architecture: "arm64",
+  },
+  {
+    platform: "linux",
+    slot: "appimage",
+    id: 966394424,
+    label: "AMS.Access_6.3.0_amd64.AppImage",
+    size: 151804408,
+    sha256: "f8ff2a95df454a192832072c02eb30dd528a36b0c773e30164f8178232067135",
+    architecture: "x64",
+  },
+  {
+    platform: "linux",
+    slot: "deb",
+    id: 966394423,
+    label: "AMS.Access_6.3.0_amd64.deb",
+    size: 26116816,
+    sha256: "87753873ec156d76850164141ffd79bf15bf8fa039c0c6f760dfc6ef2921f55e",
+    architecture: "x64",
+  },
+  {
+    platform: "windows",
+    slot: "exe",
+    id: 966394426,
+    label: "AMS.Access_6.3.0_x64-setup.exe",
+    size: 23739273,
+    sha256: "b02c1317d0a28f9f0b3bbf4f9f5cc4f4f94508144cefb55adcd6d5395fb3b8ca",
+    architecture: "x64",
+  },
+  {
+    platform: "macos",
+    slot: "x64",
+    id: 966394433,
+    label: "AMS.Access_6.3.0_x64.dmg",
+    size: 26789668,
+    sha256: "3aa7bf1f6c3feb33b45a4fbfe4ebd4c38870f25151ab17cb95336c7b70262a5d",
+    architecture: "x64",
+  },
+  {
+    platform: "windows",
+    slot: "msi",
+    id: 966394427,
+    label: "AMS.Access_6.3.0_x64_en-US.msi",
+    size: 25624576,
+    sha256: "8defd4f2a45e649fa72b76e1f949f29d0f7e81dccf3cde5bf7351ae800e3ab0e",
+    architecture: "x64",
+  },
+];
+
 type ReviewedRelease = {
   releaseId: number;
   requirements: (typeof packageRequirements)[string];
@@ -734,6 +813,11 @@ const reviewedReleases: Readonly<Record<string, ReviewedRelease>> = {
     releaseId: 499504610,
     requirements: packageRequirements["v6.2.3"],
     installers: reviewedV623Installers,
+  },
+  "v6.3.0": {
+    releaseId: 502740447,
+    requirements: packageRequirements["v6.3.0"],
+    installers: reviewedV630Installers,
   },
 };
 
