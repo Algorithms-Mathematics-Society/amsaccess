@@ -684,13 +684,15 @@ function ContestContent({ contestUid }: { contestUid: string }) {
       <div aria-busy="true">
         <span className="sr-only">Loading contest</span>
         <div className="border-b border-slate-200 bg-white px-4 py-5 sm:px-6 md:px-8 md:py-6">
-          <div className="mb-3 h-5 w-20 animate-pulse rounded bg-slate-100" />
+          <div className="mb-3 h-5 w-20 animate-pulse rounded bg-slate-100 [@media(pointer:coarse)]:h-[44px]" />
+          {/* As wide as the real parts, so that a row breaks where theirs does.
+              The console keeps its text larger than its spacing: hence rem and px. */}
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="h-8 w-64 max-w-full animate-pulse rounded bg-slate-200" />
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <WindowShape />
-                {["w-[6.3rem]", "w-[6.5rem]", "w-[8.7rem]"].map((width) => (
+                {["w-[calc(2.3rem+64.5px)]", "w-[calc(2.25rem+68px)]", "w-[calc(2.25rem+103px)]"].map((width) => (
                   <div
                     key={width}
                     className={`h-[24px] animate-pulse rounded bg-slate-100 [@media(pointer:coarse)]:h-[44px] ${width}`}
@@ -700,9 +702,9 @@ function ContestContent({ contestUid }: { contestUid: string }) {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               {[
-                "h-11 w-[8.1rem]",
-                "h-9 w-[11.7rem]",
-                "h-[calc(4.5rem+2px)] w-[11.3rem] [@media(pointer:coarse)]:h-[calc(2.75rem+46px)] [@media(pointer:coarse)]:w-[calc(9.8rem+44px)]",
+                "h-11 w-[calc(4.6rem+56.5px)]",
+                "h-[calc(1.83rem+8.7px)] w-[calc(7.1rem+74px)] [@media(pointer:coarse)]:h-[44px]",
+                "h-[calc(3.42rem+19.3px)] w-[calc(9.7rem+26px)] [@media(pointer:coarse)]:h-[calc(1.75rem+62px)] [@media(pointer:coarse)]:w-[calc(9.7rem+46px)]",
               ].map((size) => (
                 <div
                   key={size}
