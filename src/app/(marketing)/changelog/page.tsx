@@ -16,6 +16,24 @@ export const metadata: Metadata = {
 
 // Reviewed against the desktop repository's CHANGELOG.md for that exact version.
 const highlights: Record<string, string[]> = {
+  "v6.3.0": [
+    "Run and Submit keep their place in the exam. Notices about your code stand below the toolbar and no longer lie over a button or over your code.",
+    "When you open a problem again, undo, the cursor and your place in the code are back.",
+    "The exam opens when the first problem is complete. Pictures of the other problems arrive afterwards, and a problem that still waits for one says so.",
+    "Lists in a problem statement show their numbers and marks.",
+    "The app asks before it deletes a kept copy of your code or a test case with content.",
+    "The problem list says “Saved” and “Not saved” only when it is so.",
+    "When you finish, the screen says that your session is over as soon as the server has answered. After that the app gives your computer back to you.",
+    "The face scan says when you are too near, too far away or beside the guide.",
+    "Home shows each device check as soon as it has a result. A device that nobody has checked is called “Not verified”.",
+    "In a small window, the camera picture comes into view and long names stay inside their cards.",
+    "The privacy, terms and licences pages of the app can be read in the dark theme.",
+    "The start waits for a shorter time on a slow network. When your sign-in has ended, the app says why.",
+    "A help request from the sign-in screen carries the app version, the time on your computer and the result of your last try. The privacy page of the app names them.",
+    "Windows: more system shortcuts stay closed during the exam.",
+    "Linux: the app uses only parts that come with the system or with the app itself.",
+    "Install this version by hand, as before. The app does not announce it by itself.",
+  ],
   "v6.2.3": [
     "The back and forward buttons of a mouse do nothing in the app. In setup, while you wait for the start and in the exam, the screen stays as it is.",
     "Linux: on some versions of WebKitGTK, such as those of Ubuntu 22.04, the exam page could end or stand still while the face and phone checks were starting. This is now much less likely.",
