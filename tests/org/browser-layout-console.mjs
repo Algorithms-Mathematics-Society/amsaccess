@@ -43,16 +43,21 @@ const browser = await chromium.launch({
   args: ["--no-sandbox"],
   executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH,
 });
-const context = await browser.newContext({ reducedMotion: "reduce" });
-await context.addCookies([{ name: "ams_session", value: `test.${Math.floor(now / 1000) + 3600}.test`, url: base }]);
-const page = await context.newPage();
-await page.route("**/*", (route) => {
-  const url = new URL(route.request().url());
-  if (url.origin !== base) return route.abort();
-  if (!url.pathname.startsWith("/api/")) return route.continue();
-  assert.equal(route.request().method(), "GET", "a layout check never writes");
-  return route.fulfill({ json: answers[url.pathname] ?? [] });
-});
+/** A console page that is signed in, with every read answered from above. */
+async function newPage(options = {}) {
+  const context = await browser.newContext({ reducedMotion: "reduce", ...options });
+  await context.addCookies([{ name: "ams_session", value: `test.${Math.floor(now / 1000) + 3600}.test`, url: base }]);
+  const page = await context.newPage();
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== base) return route.abort();
+    if (!url.pathname.startsWith("/api/")) return route.continue();
+    assert.equal(route.request().method(), "GET", "a layout check never writes");
+    return route.fulfill({ json: answers[url.pathname] ?? [] });
+  });
+  return page;
+}
+let page = await newPage();
 
 const wrong = [];
 async function open(path, ready) {
@@ -103,6 +108,14 @@ function lowControls() {
   return low ? `${low.tagName.toLowerCase()} "${(low.textContent || low.placeholder || "").trim().slice(0, 30)}" is ${low.getBoundingClientRect().height} px high` : "";
 }
 
+/** Under a finger a button is at least 44 px high. A day or a segment is part of a larger control.
+ *  Measured without the scale of a panel that is closed or opening. */
+function lowUnderFinger() {
+  const low = [...document.querySelectorAll("#org-main :is(button, a.inline-flex)")].filter((e) => e.checkVisibility() && e.offsetHeight && e.offsetHeight < 44
+    && !/calendar-day|segmented-control/.test(e.className));
+  return low.map((e) => `"${(e.getAttribute("aria-label") || e.textContent).trim().slice(0, 30)}" is ${e.offsetHeight} px high under a finger`).join("; ");
+}
+
 try {
   for (const [path, ready] of Object.entries(screens)) {
     await open(path, ready);
@@ -127,6 +140,13 @@ try {
 
   // The canvas has the colour of the palette, not the blue one of Tailwind.
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("[data-org-theme]")).backgroundColor), "rgb(250, 250, 250)");
+
+  page = await newPage({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  for (const [path, ready] of Object.entries(screens)) {
+    await open(path, ready);
+    const low = await page.evaluate(lowUnderFinger);
+    if (low) wrong.push(`${path}: ${low}`);
+  }
 
   assert.deepEqual(wrong, []);
   console.log("PASS: layout of the console at three widths");
