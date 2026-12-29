@@ -1368,7 +1368,8 @@ const RosterTable = memo(function RosterTable({
   const [teamFilter, setTeamFilter] = useState("");
   const [assignTo, setAssignTo] = useState("");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkJob, setBulkJob] = useState<"" | "email" | "revoke" | "move">("");
+  const bulkBusy = bulkJob !== "";
   const [bulkSummary, setBulkSummary] = useState("");
   const bulkLock = useRef(false);
   const mounted = useRef(true);
@@ -1725,7 +1726,7 @@ const RosterTable = memo(function RosterTable({
     });
     if (!ok || bulkLock.current) return;
     bulkLock.current = true;
-    setBulkBusy(true);
+    setBulkJob("email");
     setBulkSummary(`Queueing emails for ${recipients.length} participants…`);
     let index = 0;
     let queued = 0;
@@ -1778,7 +1779,7 @@ const RosterTable = memo(function RosterTable({
       );
     } finally {
       bulkLock.current = false;
-      setBulkBusy(false);
+      setBulkJob("");
       if (mounted.current) onChange();
     }
   };
@@ -1815,7 +1816,7 @@ const RosterTable = memo(function RosterTable({
     });
     if (!ok || bulkLock.current) return;
     bulkLock.current = true;
-    setBulkBusy(true);
+    setBulkJob("revoke");
     let index = 0;
     let done = 0;
     let skipped = 0;
@@ -1845,7 +1846,7 @@ const RosterTable = memo(function RosterTable({
       setSelected(failed); // keep only failures selected, ready to retry
     } finally {
       bulkLock.current = false;
-      setBulkBusy(false);
+      setBulkJob("");
       if (mounted.current) onChange();
     }
   };
@@ -1876,7 +1877,7 @@ const RosterTable = memo(function RosterTable({
     });
     if (!ok) return;
     bulkLock.current = true;
-    setBulkBusy(true);
+    setBulkJob("move");
     setBulkSummary("");
     try {
       const response = await fetch(
@@ -1902,7 +1903,7 @@ const RosterTable = memo(function RosterTable({
       setBulkSummary("Those people could not be moved.");
     } finally {
       bulkLock.current = false;
-      setBulkBusy(false);
+      setBulkJob("");
     }
   };
 
@@ -2155,7 +2156,7 @@ const RosterTable = memo(function RosterTable({
           onClick={() => void emailSelected()}
           className="min-h-8 rounded bg-slate-900 px-3 font-medium text-white disabled:opacity-50"
         >
-          {bulkBusy ? "Queueing selected…" : "Email selected"}
+          {bulkJob === "email" ? "Queueing selected…" : "Email selected"}
         </button>
         <button
           type="button"
@@ -2163,7 +2164,7 @@ const RosterTable = memo(function RosterTable({
           onClick={() => void revokeSelected()}
           className="min-h-8 rounded border border-red-300 px-3 font-medium text-red-700 disabled:opacity-50"
         >
-          Revoke selected
+          {bulkJob === "revoke" ? "Revoking selected…" : "Revoke selected"}
         </button>
         <button
           type="button"
@@ -2198,7 +2199,7 @@ const RosterTable = memo(function RosterTable({
               onClick={() => void assignSelected()}
               className="min-h-8 rounded bg-slate-900 px-3 font-medium text-white disabled:opacity-50"
             >
-              Move
+              {bulkJob === "move" ? "Moving…" : "Move"}
             </button>
           </span>
         )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useApiQuery, invalidate } from "@/lib/client/useApiQuery";
 import { SkeletonText } from "@/components/org/Skeleton";
 import {
@@ -10,10 +10,10 @@ import {
   AlertTriangle,
   Loader2,
   FileArchive,
-  Trash2,
   Eye,
 } from "lucide-react";
 import type { PackageInspection, Problem } from "@/lib/orgTypes";
+import { RemoveButton } from "./RemoveButton";
 import { TopicPicker } from "./TopicPicker";
 import { PAGE_GUTTER } from "./OrgShell";
 import { ProblemPreviewModal } from "./ProblemPreviewModal";
@@ -30,6 +30,7 @@ async function json<T>(res: Response): Promise<T> {
 
 export function ProblemsView({ embedded = false }: { embedded?: boolean } = {}) {
   const [creating, setCreating] = useState(false);
+  const count = useRef<HTMLParagraphElement>(null);
 
   const url = "/api/org/problems";
   const { data: problems, error, refresh } = useApiQuery<Problem[]>(url, () =>
@@ -54,7 +55,7 @@ export function ProblemsView({ embedded = false }: { embedded?: boolean } = {}) 
     // would indent the catalogue relative to its own tab strip.
     <div className={embedded ? "" : `${PAGE_GUTTER} py-6`}>
       <div className="mb-6 flex items-center justify-between">
-        <p className="text-sm text-slate-500">
+        <p ref={count} tabIndex={-1} className="text-sm text-slate-500">
           {problems === null ? (
             <SkeletonText className="w-24" />
           ) : (
@@ -99,7 +100,7 @@ export function ProblemsView({ embedded = false }: { embedded?: boolean } = {}) 
 
       <div className="space-y-4">
         {problems?.map((p) => (
-          <ProblemCard key={p.uid} problem={p} onChange={load} />
+          <ProblemCard key={p.uid} problem={p} onChange={load} list={count} />
         ))}
       </div>
     </div>
@@ -158,16 +159,31 @@ function NewProblemForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-function ProblemCard({ problem, onChange }: { problem: Problem; onChange: () => void }) {
+function ProblemCard({
+  problem,
+  onChange,
+  list,
+}: {
+  problem: Problem;
+  onChange: () => Promise<void>;
+  list: RefObject<HTMLElement | null>;
+}) {
+  const card = useRef<HTMLDivElement>(null);
   const latest = problem.versions[0];
   // Which version the preview opens on. A string opens the modal; null closes
   // it. The card itself stays a plain container -- it holds a topic picker, an
   // uploader and two delete buttons, so making the whole thing one click
   // target would swallow all of them.
   const [previewing, setPreviewing] = useState<string | null>(null);
+  const [refused, setRefused] = useState("");
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
+    <div
+      ref={card}
+      data-row
+      tabIndex={-1}
+      className="rounded-xl border border-slate-200 bg-white p-5"
+    >
       {previewing && (
         <ProblemPreviewModal
           problem={problem}
@@ -208,13 +224,45 @@ function ProblemCard({ problem, onChange }: { problem: Problem; onChange: () => 
         </div>
         <div className="flex items-start gap-2">
           <PackageUploader problemUid={problem.uid} onUploaded={onChange} />
-          <DeleteButton
+          <RemoveButton
             label={`Delete “${problem.title}”`}
+            question={{
+              title: `Delete “${problem.title}”?`,
+              body: (
+                <>
+                  <p>
+                    {problem.versions.length === 0
+                      ? "It has no package yet."
+                      : problem.versions.length === 1
+                        ? "Its only version is deleted with it."
+                        : `All ${problem.versions.length} versions are deleted with it.`}{" "}
+                    This cannot be undone.
+                  </p>
+                  {problem.versions.length > 0 && (
+                    <p>
+                      If a contest or an imported project uses it, the server
+                      refuses and nothing is deleted.
+                    </p>
+                  )}
+                </>
+              ),
+              confirmLabel: "Delete problem",
+            }}
             url={`/api/org/problems/${problem.uid}`}
             onDone={onChange}
+            onRefused={setRefused}
+            list={list}
+            // The words below it clear the taller button beside it.
+            className="p-2 [&>span]:top-full"
+            iconClassName="h-4 w-4"
           />
         </div>
       </div>
+      {refused && (
+        <p role="alert" className="mt-2 text-right text-xs text-amber-700">
+          {refused}
+        </p>
+      )}
 
       {problem.versions.length === 0 ? (
         <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
@@ -225,6 +273,8 @@ function ProblemCard({ problem, onChange }: { problem: Problem; onChange: () => 
           {problem.versions.map((v) => (
             <div
               key={v.uid}
+              data-row
+              tabIndex={-1}
               className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm"
             >
               <span className="font-medium text-slate-700">v{v.version}</span>
@@ -252,11 +302,30 @@ function ProblemCard({ problem, onChange }: { problem: Problem; onChange: () => 
               >
                 <Eye className="h-3.5 w-3.5" />
               </button>
-              <DeleteButton
+              <RemoveButton
                 label={`Delete v${v.version}`}
+                question={{
+                  title: `Delete v${v.version} of “${problem.title}”?`,
+                  body: (
+                    <>
+                      <p>
+                        {problem.versions.length === 1
+                          ? "It is the only version, so the problem cannot be added to a contest until you upload another package."
+                          : "Only this version is deleted. The others stay."}{" "}
+                        This cannot be undone.
+                      </p>
+                      <p>
+                        If a contest or an imported project uses it, the server
+                        refuses and nothing is deleted.
+                      </p>
+                    </>
+                  ),
+                  confirmLabel: "Delete version",
+                }}
                 url={`/api/org/problems/${problem.uid}/versions/${v.uid}`}
                 onDone={onChange}
-                compact
+                list={card}
+                className="p-1.5"
               />
               {v.judge_kind === "cp" && (
                 <CpVersionStatus problemUid={problem.uid} version={v} onChange={onChange} />
@@ -509,89 +578,5 @@ function Fact({ label, value }: { label: string; value: string }) {
       <dt className="text-slate-400">{label}</dt>
       <dd className="font-medium text-slate-700">{value}</dd>
     </>
-  );
-}
-
-
-/** Destructive actions confirm in place rather than through `window.confirm`.
- *
- * The server refuses anything still in use and says why, so the danger here
- * is a mis-click rather than data loss — a two-step button is proportionate,
- * and the refusal message is worth showing rather than swallowing.
- */
-function DeleteButton({
-  label,
-  url,
-  onDone,
-  compact = false,
-}: {
-  label: string;
-  url: string;
-  onDone: () => void;
-  compact?: boolean;
-}) {
-  const [armed, setArmed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  async function remove() {
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch(url, { method: "DELETE" });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error((data as { error?: string }).error ?? "Could not delete.");
-      }
-      onDone();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete.");
-      setArmed(false);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (error) {
-    return (
-      <span className="max-w-xs text-xs text-amber-700" title={error}>
-        {error}
-      </span>
-    );
-  }
-
-  if (!armed) {
-    return (
-      <button
-        type="button"
-        onClick={() => setArmed(true)}
-        title={label}
-        className={`inline-grid min-h-[24px] min-w-[24px] place-items-center rounded text-slate-500 transition hover:bg-red-50 hover:text-red-600 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] ${
-          compact ? "p-1.5" : "p-2"
-        }`}
-      >
-        <Trash2 className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
-      </button>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1">
-      <button
-        type="button"
-        onClick={remove}
-        disabled={busy}
-        className="min-h-[24px] rounded bg-red-600 px-2 py-1 text-xs font-medium text-white disabled:opacity-40 [@media(pointer:coarse)]:min-h-[44px]"
-      >
-        {busy ? "Deleting…" : "Confirm"}
-      </button>
-      <button
-        type="button"
-        onClick={() => setArmed(false)}
-        className="min-h-[24px] rounded px-1.5 py-1 text-xs text-slate-600 [@media(pointer:coarse)]:min-h-[44px]"
-      >
-        Cancel
-      </button>
-    </span>
   );
 }

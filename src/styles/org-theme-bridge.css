@@ -156,6 +156,18 @@
   }
 }
 
+/* A finger needs 44 px, whatever the width of the screen. `:where` weighs nothing, so
+   a control with a height of its own keeps it. Days and segments stand side by side in
+   parts that are sized as a whole. */
+@media (pointer: coarse) {
+  :where([data-org-theme]) :where(button, a.inline-flex, summary):where(:not([class*="calendar-day"], [class*="segmented-control"])) {
+    min-height: 44px;
+  }
+  :where([data-org-theme]) :where(button):where(:not([class*="calendar-day"], [class*="segmented-control"])) {
+    min-width: 44px;
+  }
+}
+
 /* From 1024 px the root font is 85% to keep the console compact. Spaces and boxes
    may shrink with it, words may not: 12 px is the smallest text, 13 px the normal one. */
 @media (min-width: 1024px) {

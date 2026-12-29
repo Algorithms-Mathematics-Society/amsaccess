@@ -1,8 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Pencil, Plus, Trash2, UserMinus, X } from "lucide-react";
-import type { MonitorTeam } from "@/lib/teamMonitor";
+import { useEffect, useRef, useState } from "react";
+import {
+  Check,
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+  UserMinus,
+  X,
+} from "lucide-react";
+import type { MonitorMember, MonitorTeam } from "@/lib/teamMonitor";
+import { useConfirm } from "./ConfirmDialog";
 
 /**
  * Editing a drawn round, rather than reading it.
@@ -43,6 +52,9 @@ export function TeamEditor({
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [newName, setNewName] = useState("");
+  const [dialog, confirm] = useConfirm();
+  const section = useRef<HTMLHeadingElement>(null);
+  const card = useRef<HTMLElement | null>(null);
 
   const locked = Boolean(frozenReason) || !canWrite;
 
@@ -68,6 +80,8 @@ export function TeamEditor({
         setError(
           (data as { error?: string } | null)?.error ?? "That did not work.",
         );
+        // Somebody else was faster, so the teams shown here are out of date.
+        if (response.status === 404) await onChanged();
         return false;
       }
       await onChanged();
@@ -80,11 +94,67 @@ export function TeamEditor({
     }
   }
 
+  async function takeOff(
+    team: MonitorTeam,
+    person: MonitorMember,
+    button: HTMLElement,
+  ) {
+    if (busy) return;
+    // Safari does not focus a button that is pressed with the mouse, and the
+    // dialog gives the focus back to whatever had it.
+    button.focus();
+    const ok = await confirm({
+      title: `Take ${person.display_name} off ${team.name}?`,
+      body: (
+        <>
+          <p>
+            They stay in this contest, on no team. Until someone claims a part,
+            you can add them again: select them on the Participants tab and use
+            Move to team. Their rank here can change when you do.
+          </p>
+          <p>
+            To put them on another team, use Move to team instead. That keeps
+            their rank.
+          </p>
+        </>
+      ),
+      confirmLabel: "Take off team",
+      danger: true,
+    });
+    if (!ok) return;
+    card.current = button.closest("article");
+    await call(
+      `${team.uid}:${person.user_uid}`,
+      `/teams/${team.uid}/members/${person.user_uid}`,
+      { method: "DELETE" },
+    );
+  }
+
+  const leaving = (team: MonitorTeam, person: MonitorMember) =>
+    busy === `${team.uid}:${person.user_uid}`;
+
+  // The pressed button leaves with the person: go on from the team's name, or
+  // from the field that name is edited in, or from the section when the team
+  // has gone too.
+  useEffect(() => {
+    if (busy || !card.current) return;
+    const team = card.current;
+    card.current = null;
+    if (document.activeElement !== document.body) return;
+    const name = team.isConnected
+      ? team.querySelector<HTMLElement>("h4, input")
+      : null;
+    (name ?? section.current)?.focus();
+  }, [busy]);
+
   return (
     <section className="space-y-3" aria-label="Team composition">
+      {dialog}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-semibold">Teams</h3>
+          <h3 ref={section} tabIndex={-1} className="font-semibold">
+            Teams
+          </h3>
           <p className="text-sm text-slate-600">
             {teams.length} {teams.length === 1 ? "team" : "teams"} · every team
             needs {teamSize} to publish.
@@ -186,13 +256,19 @@ export function TeamEditor({
                   </form>
                 ) : (
                   <div>
-                    <h4 className="font-medium text-slate-900">
+                    <h4 tabIndex={-1} className="font-medium text-slate-900">
                       {team.name} · Rank sum {rankSum}
                     </h4>
                     <p
                       className={`text-xs ${short ? "text-amber-700" : "text-slate-500"}`}
                     >
                       Team #{team.number} · {team.members.length} of {teamSize}
+                      {team.members.some((m) => leaving(team, m)) && (
+                        // Out of the flow, so nothing moves for it.
+                        <span className="absolute whitespace-pre">
+                          {" · Removing…"}
+                        </span>
+                      )}
                     </p>
                   </div>
                 )}
@@ -243,19 +319,18 @@ export function TeamEditor({
                     {!locked && (
                       <button
                         type="button"
-                        aria-label={`Remove ${m.display_name} from ${team.name}`}
-                        title={`Remove ${m.display_name} from ${team.name}`}
-                        disabled={Boolean(busy)}
-                        onClick={() =>
-                          void call(
-                            `${team.uid}:${m.user_uid}`,
-                            `/teams/${team.uid}/members/${m.user_uid}`,
-                            { method: "DELETE" },
-                          )
-                        }
-                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                        aria-label={`${leaving(team, m) ? "Removing" : "Remove"} ${m.display_name} from ${team.name}`}
+                        title={`${leaving(team, m) ? "Removing" : "Remove"} ${m.display_name} from ${team.name}`}
+                        // Not `disabled`: that would drop keyboard focus.
+                        aria-disabled={Boolean(busy)}
+                        onClick={(e) => void takeOff(team, m, e.currentTarget)}
+                        className="grid min-h-[24px] min-w-[24px] place-items-center rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 aria-disabled:opacity-40 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px]"
                       >
-                        <UserMinus className="h-3.5 w-3.5" />
+                        {leaving(team, m) ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <UserMinus className="h-3.5 w-3.5" />
+                        )}
                       </button>
                     )}
                   </li>
