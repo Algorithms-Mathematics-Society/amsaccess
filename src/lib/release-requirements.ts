@@ -69,7 +69,8 @@ export const packageRequirements: Record<
       "Linux package availability does not establish compatibility with every distribution or desktop environment. Confirm your distribution, version and display session with your organizer.",
       "A tested Windows-version and Linux-distribution support list, and minimum memory/storage requirements, have not been published here. Confirm these before choosing a device for a round.",
     ],
-  },  "v6.3.0": {
+  },
+  "v6.3.0": {
     windows: "Intel / AMD 64-bit · EXE or MSI",
     macos: "macOS 12 or later · Apple silicon or Intel",
     linux: "Intel / AMD 64-bit · DEB, RPM or AppImage",

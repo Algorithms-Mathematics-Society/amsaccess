@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 // Reviewed against the desktop repository's CHANGELOG.md for that exact version.
 const highlights: Record<string, string[]> = {
   "v6.3.0": [
-    "Run and Submit keep their place in the exam. Notices about your code stand below the toolbar and no longer lie over a button or over your code.",
+    "Run and Submit keep their place in the exam. Notices about your code and your submission stand below the toolbar and no longer move or cover the buttons.",
     "When you open a problem again, undo, the cursor and your place in the code are back.",
     "The exam opens when the first problem is complete. Pictures of the other problems arrive afterwards, and a problem that still waits for one says so.",
     "Lists in a problem statement show their numbers and marks.",
@@ -25,13 +25,13 @@ const highlights: Record<string, string[]> = {
     "The problem list says “Saved” and “Not saved” only when it is so.",
     "When you finish, the screen says that your session is over as soon as the server has answered. After that the app gives your computer back to you.",
     "The face scan says when you are too near, too far away or beside the guide.",
-    "Home shows each device check as soon as it has a result. A device that nobody has checked is called “Not verified”.",
-    "In a small window, the camera picture comes into view and long names stay inside their cards.",
+    "Home shows each device check as soon as it has a result. A device that nobody has checked is called “Not verified on this device”.",
+    "In a low window, the camera picture comes into view. Before a team round, a long name stays inside its card.",
     "The privacy, terms and licences pages of the app can be read in the dark theme.",
     "The start waits for a shorter time on a slow network. When your sign-in has ended, the app says why.",
-    "A help request from the sign-in screen carries the app version, the time on your computer and the result of your last try. The privacy page of the app names them.",
-    "Windows: more system shortcuts stay closed during the exam.",
-    "Linux: the app uses only parts that come with the system or with the app itself.",
+    "A help request from the sign-in screen carries the app version, the time on your computer and the result of your last try. The privacy page of the app names them, and what you enter in the form.",
+    "Windows: Alt+Esc stays closed during the exam, also while you write code.",
+    "Linux: the app no longer starts add-ons that are set up for all programs of your account. Where an X11 desktop still loads one into the page of the app, the Device screen says so.",
     "Install this version by hand, as before. The app does not announce it by itself.",
   ],
   "v6.2.3": [
