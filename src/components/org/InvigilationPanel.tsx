@@ -9,6 +9,8 @@ import { useOrgReadTask } from "@/lib/client/useOrgReadTask";
 import { readWholeList, totalCount } from "@/lib/client/wholeList";
 import {
   ROWS_AT_ONCE,
+  SETUP_CHECKS,
+  stoppedInSetup,
   UNREAD_GATE,
   WAIVERS_AT_ONCE,
   type EntryGate,
@@ -498,6 +500,29 @@ export function InvigilationPanel({
     [overrides],
   );
 
+  const inSetup = useMemo(
+    () => stoppedInSetup(sessions, { readiness: gate.readiness }),
+    [sessions, gate.readiness],
+  );
+  /** For a candidate stopped in setup, whose app has not sent a report yet. */
+  const setupWaiver = (row: SessionRow) =>
+    row.device_fingerprint &&
+    inSetup.has(row.uid) && (
+      <GrantWaiver
+        checks={SETUP_CHECKS}
+        device={row.device_fingerprint}
+        busy={busy === row.uid}
+        onGrant={(checkKind, reason) =>
+          act(row.uid, `${base}?action=grant-override`, {
+            device_fingerprint: row.device_fingerprint,
+            check_kind: checkKind,
+            reason,
+            minutes: 120,
+          })
+        }
+      />
+    );
+
   return (
     <div className="space-y-5 pb-20">
       <ParticipantModal
@@ -711,6 +736,7 @@ export function InvigilationPanel({
                         </span>
                       )}
                     </div>
+                    <div className="mt-2 empty:hidden">{setupWaiver(row)}</div>
                   </div>
                 </li>
               );
@@ -774,27 +800,32 @@ export function InvigilationPanel({
                         />
                       </td>
                       <td className="px-4 py-2.5">
-                        {row.user_uid ? (
-                          <button
-                            type="button"
-                            onClick={() => setOpenParticipant(row.user_uid)}
-                            className="break-words text-left font-medium text-slate-900 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                          >
-                            {row.display_name || "Unknown"}
-                          </button>
-                        ) : (
-                          <span className="font-medium text-slate-900">
-                            {row.display_name || "Unknown"}
-                          </span>
-                        )}{" "}
-                        <span className="mt-1 block break-all font-mono text-xs text-slate-500">
-                          {row.login_id}
-                        </span>
-                        {late > 0 && (
-                          <span className="block text-xs text-slate-500">
-                            started {late} min late
-                          </span>
-                        )}
+                        <div className="flex items-start gap-3">
+                          <div className="min-w-0 flex-1">
+                            {row.user_uid ? (
+                              <button
+                                type="button"
+                                onClick={() => setOpenParticipant(row.user_uid)}
+                                className="break-words text-left font-medium text-slate-900 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                              >
+                                {row.display_name || "Unknown"}
+                              </button>
+                            ) : (
+                              <span className="font-medium text-slate-900">
+                                {row.display_name || "Unknown"}
+                              </span>
+                            )}{" "}
+                            <span className="mt-1 block break-all font-mono text-xs text-slate-500">
+                              {row.login_id}
+                            </span>
+                            {late > 0 && (
+                              <span className="block text-xs text-slate-500">
+                                started {late} min late
+                              </span>
+                            )}
+                          </div>
+                          {setupWaiver(row)}
+                        </div>
                       </td>
                       <td className="px-4 py-2.5 text-slate-700">
                         <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700">
