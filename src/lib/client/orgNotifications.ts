@@ -50,6 +50,8 @@ export type SessionRow = {
   // an hour out would otherwise paint the whole room as stalled.
   idle_seconds: number | null;
   resume_pending: boolean;
+  /** The computer the session was opened on. Empty when the app sent none. */
+  device_fingerprint?: string;
   // Presence, not the image. The roster is polled every ten seconds by every
   // open console, so the photographs themselves are fetched one at a time,
   // for the candidate actually being looked at.
