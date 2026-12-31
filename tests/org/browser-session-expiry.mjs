@@ -85,7 +85,7 @@ await page.route("**/*", async (route) => {
     return ok([
       {
         uid: "ready-1",
-        device_fingerprint: "test-device",
+        device_fingerprint: "device-1-test",
         os_name: "Linux",
         app_version: "1",
         passed: false,
