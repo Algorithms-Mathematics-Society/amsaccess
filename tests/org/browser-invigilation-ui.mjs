@@ -7,7 +7,7 @@ const context = await browser.newContext({viewport:{width:1440,height:1000}});
 await context.addCookies([{name:'ams_session',value:`test.${Math.floor(Date.now()/1000)+3600}.test`,url:base}]);
 const page = await context.newPage(), errors=[], writes=[];
 page.on('pageerror',e=>errors.push(e.message));
-const now = new Date().toISOString();
+const now = new Date().toISOString(), tomorrow = new Date(Date.now()+86_400_000).toISOString();
 const session = (uid,status,idle_seconds) => ({uid,user_uid:uid,login_id:`${uid}-long-readable-handle`,display_name:`Candidate ${uid}`,status,started_at:now,last_seen_at:now,violation_count:uid==='quiet'?3:0,resume_count:0,idle_seconds,resume_pending:false,has_entry_photo:uid==='quiet',has_exit_photo:false,entry_photo_at:now,exit_photo_at:null});
 let overrides=[];
 await page.route('**/*',async route=>{
@@ -17,21 +17,22 @@ await page.route('**/*',async route=>{
  const ok=data=>route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
  if(url.pathname==='/api/auth/me')return ok({role:'admin'});
  if(url.pathname==='/api/org/support')return ok({items:[],has_more:false});
- if(url.pathname==='/api/org/contests/a')return ok({uid:'a',title:'Invigilation UI fixture',status:'running',starts_at:'2026-01-01',ends_at:'2027-01-01',is_practice:false,problems:[],frozen:false});
+ if(url.pathname==='/api/org/contests/a')return ok({uid:'a',title:'Invigilation UI fixture',status:'running',starts_at:'2026-01-01',ends_at:tomorrow,is_practice:false,problems:[],frozen:false});
  if(url.pathname.endsWith('/submissions/summary'))return ok({total:0,pending:0,verdicts:{}});
+ if(url.pathname.endsWith('/participants'))return ok([]);
  if(url.pathname.includes('/invigilation/photo/'))return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7XkAAAAASUVORK5CYII=','base64')});
  if(url.pathname.endsWith('/invigilation')){
   if(req.method()==='POST'){
    const action=url.searchParams.get('action'); writes.push({action,body:req.postDataJSON()});
    if(action==='grant-override'){
-    assert.deepEqual(req.postDataJSON(),{device_fingerprint:'device-full-fingerprint-for-fixture',check_kind:'camera',reason:'Verified in person',minutes:120});
-    overrides=[{uid:'grant',device_fingerprint:'device-full-fingerprint-for-fixture',check_kind:'camera',reason:'Verified in person',expires_at:'2027-01-01T00:00:00Z',revoked:false,granted_by:'fixture'}];
+    assert.deepEqual(req.postDataJSON(),{device_fingerprint:'3f2b8c1e-9a4d-4e7f-8b6a-0123456789ab',check_kind:'camera',reason:'Verified in person',minutes:120});
+    overrides=[{uid:'grant',device_fingerprint:'3f2b8c1e-9a4d-4e7f-8b6a-0123456789ab',check_kind:'camera',reason:'Verified in person',expires_at:tomorrow,revoked:false,granted_by:'fixture'}];
    }else {assert.equal(action,'revoke-override');assert.equal(url.searchParams.get('uid'),'grant');overrides=overrides.map(o=>({...o,revoked:true}));}
    return ok({});
   }
   switch(url.searchParams.get('view')){
    case 'sessions':return ok([session('quiet','active',25000),session('finished','submitted',25000),session('recent','active',10)]);
-   case 'readiness':return ok([{uid:'device',device_fingerprint:'device-full-fingerprint-for-fixture',os_name:'macos',app_version:'1',passed:false,failed_checks:['camera'],display_name:'Candidate quiet',created_at:now}]);
+   case 'readiness':return ok([{uid:'device',device_fingerprint:'3f2b8c1e-9a4d-4e7f-8b6a-0123456789ab',os_name:'macos',app_version:'1',passed:false,failed_checks:['camera'],display_name:'Candidate quiet',created_at:now}]);
    case 'overrides':return ok(overrides);
    case 'incidents':case 'resume-requests':return ok([]);
   }
@@ -56,6 +57,7 @@ try{
  const reports=page.getByRole('table',{name:'Entry-gate device reports'});
  await reports.getByRole('button',{name:'Waive…',exact:true}).click();
  await page.getByRole('textbox',{name:'Reason for waiver'}).fill('Verified in person');
+ await reports.getByRole('combobox',{name:'How long'}).selectOption({label:'2 hours'});
  await page.getByRole('button',{name:'Grant',exact:true}).click();
  await page.getByRole('table',{name:'Device check waivers'}).waitFor();
  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));

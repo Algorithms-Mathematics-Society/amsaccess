@@ -22,7 +22,7 @@ const session = (name, extra = {}) => ({
   status: "active",
   started_at: now,
   last_seen_at: now,
-  device_fingerprint: `${name.toLowerCase()}-0f1e-4d2c-8b3a-full-fingerprint`,
+  device_fingerprint: `device-1798700000000-${name.toLowerCase()}`,
   violation_count: 0,
   resume_count: 0,
   idle_seconds: 20,
@@ -222,7 +222,7 @@ try {
         {
           query: "?action=grant-override",
           body: {
-            device_fingerprint: "waiting-0f1e-4d2c-8b3a-full-fingerprint",
+            device_fingerprint: "device-1798700000000-waiting",
             check_kind: "external_display",
             reason: "Verified in person",
             minutes: 120,

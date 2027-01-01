@@ -32,7 +32,20 @@ import {
   type Override,
   type ReadinessRow,
 } from "@/lib/client/issuesInbox";
-import { AlertTriangle, MonitorCheck, ShieldOff, Users, X } from "lucide-react";
+import {
+  COMPUTER_NOT_KNOWN,
+  minutesFor,
+  serverAhead,
+  waiverBody,
+  withOwnGrants,
+  type WaiverLength,
+} from "@/lib/client/cameraWaivers";
+import { useOrgSessions } from "@/lib/client/useOrgSessions";
+import { useColleges } from "@/lib/client/useColleges";
+import { GrantWaiver } from "@/components/org/GrantWaiver";
+import { WaiversList } from "@/components/org/WaiversList";
+import { WaiveSeveral } from "@/components/org/WaiveSeveral";
+import { AlertTriangle, MonitorCheck, Users, X } from "lucide-react";
 
 /** How long a session may go unheard from before it is worth looking at. */
 const QUIET_AFTER_SECONDS = 120;
@@ -329,17 +342,22 @@ function IdentityDialog({
 export function InvigilationPanel({
   contestUid,
   startsAt,
+  endsAt,
   notificationsEnabled = true,
   active = true,
 }: {
   contestUid: string;
   /** Left out for a practice contest, where nobody can be late. */
   startsAt?: string;
+  /** Left out for a practice contest, which has no end. */
+  endsAt?: string;
   notificationsEnabled?: boolean;
   active?: boolean;
 }) {
   const notifications = useOrgNotifications(contestUid, notificationsEnabled);
   const { sessions } = notifications.raw;
+  // The same source as `sessions`, for how sure it is that they are all.
+  const room = useOrgSessions(contestUid, false);
   const desktop = useOrgDesktopLayout();
   // Which candidate's photos are open, by session uid. Held here rather than
   // in the row so the dialog survives the ten-second roster refresh --
@@ -350,7 +368,39 @@ export function InvigilationPanel({
   const [openParticipant, setOpenParticipant] = useState<string | null>(null);
   const [gate, setGate] = useState(UNREAD_GATE);
   const readiness = gate.readiness.rows;
-  const overrides = gate.overrides.rows;
+  // A waiver's minutes count by the server's clock; this laptop's can be wrong.
+  const ahead = useRef(0);
+  const serverNow = useCallback(() => Date.now() + ahead.current, []);
+  /** Whether the server sends every waiver, page by page. */
+  const listsAll = useRef(false);
+  const mostListed = useCallback(
+    () => (listsAll.current ? Infinity : WAIVERS_AT_ONCE),
+    [],
+  );
+  // The server lists only the newest waivers. The ones given here stay known.
+  const [own, setOwn] = useState<Override[]>([]);
+  const known = useMemo(
+    (): EntryGate => ({
+      ...gate,
+      overrides: {
+        ...gate.overrides,
+        rows: withOwnGrants(gate.overrides.rows, own, serverNow()),
+      },
+    }),
+    [gate, own, serverNow],
+  );
+  const overrides = known.overrides.rows;
+  const [waiveSeveral, setWaiveSeveral] = useState(false);
+  const colleges = useColleges(
+    !active || !notificationsEnabled
+      ? "no"
+      : waiveSeveral
+        ? "current"
+        : overrides.length > 0
+          ? "once"
+          : "no",
+    sessions,
+  );
   const pagedReports = usePagedRows(readiness);
   // Resolved from the live list rather than copied on click, so an open
   // dialog picks up the exit photo the moment that candidate finishes
@@ -420,8 +470,13 @@ export function InvigilationPanel({
                 { cache: "no-store", signal },
               );
               const rows = await json<Row[]>(response, signal);
+              ahead.current =
+                serverAhead(response.headers.get("Date"), Date.now()) ??
+                ahead.current;
               if (!Array.isArray(rows)) throw new Error("Invalid list.");
-              return { rows, total: totalCount(response) };
+              const total = totalCount(response);
+              if (name === "overrides") listsAll.current = total !== null;
+              return { rows, total };
             },
             { what: WHAT[name], most, known },
           );
@@ -472,8 +527,10 @@ export function InvigilationPanel({
         }),
       );
       await refreshAfterWrite();
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "That did not work.");
+      return false;
     } finally {
       setBusy(null);
     }
@@ -495,9 +552,49 @@ export function InvigilationPanel({
     );
   };
   const base = `/api/org/contests/${contestUid}/invigilation`;
-  const liveOverrides = useMemo(
-    () => overrides.filter((o) => !o.revoked),
-    [overrides],
+  const grant = (row: { uid: string; device_fingerprint?: string }) =>
+    (checkKind: string, reason: string, length: WaiverLength) => {
+      const minutes = minutesFor(length, endsAt, serverNow());
+      const body = waiverBody(
+        row.device_fingerprint,
+        checkKind,
+        reason,
+        minutes,
+      );
+      if (body) void act(row.uid, `${base}?action=grant-override`, body);
+      else setError(COMPUTER_NOT_KNOWN);
+    };
+  /** The list as the server has it now, apart from the one on screen. */
+  const readWaivers = useCallback(async () => {
+    try {
+      return await readWholeList<Override>(
+        async (offset) => {
+          const response = await fetch(
+            `${base}?view=overrides&limit=${ROWS_AT_ONCE}${offset ? `&offset=${offset}` : ""}`,
+            { cache: "no-store", signal: AbortSignal.timeout(30_000) },
+          );
+          const rows = await json<Override[]>(response);
+          if (!Array.isArray(rows)) throw new Error("Invalid list.");
+          return { rows, total: totalCount(response) };
+        },
+        { what: WHAT.overrides, most: WAIVERS_AT_ONCE },
+      );
+    } catch {
+      return null;
+    }
+  }, [base]);
+  const keepGrant = useCallback(
+    (given: Override) => setOwn((before) => [...before, given]),
+    [],
+  );
+  const forgetGrant = useCallback(
+    (uid: string) =>
+      setOwn((before) =>
+        before.map((given) =>
+          given.uid === uid ? { ...given, revoked: true } : given,
+        ),
+      ),
+    [],
   );
 
   const inSetup = useMemo(
@@ -512,14 +609,9 @@ export function InvigilationPanel({
         checks={SETUP_CHECKS}
         device={row.device_fingerprint}
         busy={busy === row.uid}
-        onGrant={(checkKind, reason) =>
-          act(row.uid, `${base}?action=grant-override`, {
-            device_fingerprint: row.device_fingerprint,
-            check_kind: checkKind,
-            reason,
-            minutes: 120,
-          })
-        }
+        endsAt={endsAt}
+        serverNow={serverNow}
+        onGrant={grant(row)}
       />
     );
 
@@ -559,7 +651,7 @@ export function InvigilationPanel({
         contestUid={contestUid}
         enabled={notificationsEnabled}
         active={active}
-        gate={gate}
+        gate={known}
         renderPerson={renderPerson}
         renderEntryAction={(row) =>
           row.failed_checks.length > 0 && (
@@ -567,14 +659,9 @@ export function InvigilationPanel({
               checks={row.failed_checks}
               device={row.device_fingerprint}
               busy={busy === row.uid}
-              onGrant={(checkKind, reason) =>
-                act(row.uid, `${base}?action=grant-override`, {
-                  device_fingerprint: row.device_fingerprint,
-                  check_kind: checkKind,
-                  reason,
-                  minutes: 120,
-                })
-              }
+              endsAt={endsAt}
+              serverNow={serverNow}
+              onGrant={grant(row)}
             />
           )
         }
@@ -584,15 +671,34 @@ export function InvigilationPanel({
           a session going quiet used to be invisible until the candidate found
           somebody to tell — and the reaper marked rows nobody could see. */}
       <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-        <h3 className="mb-2 flex flex-wrap items-center gap-2 text-base font-semibold text-slate-900">
-          <Users className="h-4 w-4" />
-          Live sessions
-          {filterCounts.quiet > 0 && (
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-              {filterCounts.quiet} quiet
-            </span>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex flex-wrap items-center gap-2 text-base font-semibold text-slate-900">
+            <Users className="h-4 w-4" />
+            Live sessions
+            {filterCounts.quiet > 0 && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                {filterCounts.quiet} quiet
+              </span>
+            )}
+          </h3>
+          {notificationsEnabled && (
+            <WaiveSeveral
+              base={base}
+              sessions={sessions}
+              room={room}
+              gate={known}
+              mostListed={mostListed}
+              colleges={colleges}
+              endsAt={endsAt}
+              serverNow={serverNow}
+              readWaivers={readWaivers}
+              onGranted={keepGrant}
+              afterRun={refreshAfterWrite}
+              open={waiveSeveral}
+              onOpen={setWaiveSeveral}
+            />
           )}
-        </h3>
+        </div>
         <p className="mb-4 max-w-4xl text-sm leading-relaxed text-slate-500">
           The longest silent sessions appear first. Quiet means no check-in
           yet, or no contact for at least 2 minutes while active or pending:
@@ -927,14 +1033,9 @@ export function InvigilationPanel({
                     checks={row.failed_checks}
                     device={row.device_fingerprint}
                     busy={busy === row.uid}
-                    onGrant={(checkKind, reason) =>
-                      act(row.uid, `${base}?action=grant-override`, {
-                        device_fingerprint: row.device_fingerprint,
-                        check_kind: checkKind,
-                        reason,
-                        minutes: 120,
-                      })
-                    }
+                    endsAt={endsAt}
+                    serverNow={serverNow}
+                    onGrant={grant(row)}
                   />
                 )}
               </li>
@@ -1000,14 +1101,9 @@ export function InvigilationPanel({
                           checks={row.failed_checks}
                           device={row.device_fingerprint}
                           busy={busy === row.uid}
-                          onGrant={(checkKind, reason) =>
-                            act(row.uid, `${base}?action=grant-override`, {
-                              device_fingerprint: row.device_fingerprint,
-                              check_kind: checkKind,
-                              reason,
-                              minutes: 120,
-                            })
-                          }
+                          endsAt={endsAt}
+                          serverNow={serverNow}
+                          onGrant={grant(row)}
                         />
                       )}
                     </td>
@@ -1019,198 +1115,25 @@ export function InvigilationPanel({
         ) : null}
       </section>
 
-      {/* Waivers currently in force. */}
       {overrides.length > 0 && (
-        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <h3 className="mb-3 flex flex-wrap items-center gap-2 text-base font-semibold text-slate-900">
-            <ShieldOff className="h-4 w-4" />
-            Waivers
-            {liveOverrides.length > 0 && (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-                {liveOverrides.length} active
-              </span>
-            )}
-          </h3>
-          {!desktop && (
-            <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white xl:hidden">
-              {overrides.map((grant) => (
-                <li
-                  key={grant.uid}
-                  className={`flex items-center justify-between gap-3 px-4 py-3 ${grant.revoked ? "opacity-50" : ""}`}
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900">
-                      {gateCheckLabel(grant.check_kind)}
-                    </p>
-                    <p className="break-all font-mono text-xs text-slate-600">
-                      {grant.device_fingerprint.slice(0, 20)}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {grant.revoked
-                        ? "Revoked"
-                        : `Expires ${new Date(grant.expires_at).toLocaleTimeString()}`}
-                    </p>
-                  </div>
-                  {!grant.revoked && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        act(
-                          grant.uid,
-                          `${base}?action=revoke-override&uid=${grant.uid}`,
-                        )
-                      }
-                      disabled={busy === grant.uid}
-                      className="flex-shrink-0 rounded-lg border border-red-200 px-3 py-2.5 text-xs text-red-600 hover:bg-red-50 disabled:opacity-40"
-                    >
-                      Revoke
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {desktop && (
-            <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white xl:block">
-              <table
-                aria-label="Device check waivers"
-                className="w-full min-w-[640px] text-sm"
-              >
-                <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th scope="col" className="px-4 py-2.5">
-                      Check
-                    </th>
-                    <th scope="col" className="px-4 py-2.5">
-                      Device
-                    </th>
-                    <th scope="col" className="px-4 py-2.5">
-                      Expires
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-right"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {overrides.map((grant) => (
-                    <tr
-                      key={grant.uid}
-                      className={grant.revoked ? "opacity-50" : undefined}
-                    >
-                      <td className="px-4 py-2.5 font-medium text-slate-900">
-                        {gateCheckLabel(grant.check_kind)}
-                      </td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-slate-600">
-                        {grant.device_fingerprint.slice(0, 20)}
-                      </td>
-                      <td className="px-4 py-2.5 text-slate-500">
-                        {grant.revoked
-                          ? "—"
-                          : new Date(grant.expires_at).toLocaleTimeString()}
-                      </td>
-                      <td className="px-4 py-2.5 text-right">
-                        {!grant.revoked && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              act(
-                                grant.uid,
-                                `${base}?action=revoke-override&uid=${grant.uid}`,
-                              )
-                            }
-                            disabled={busy === grant.uid}
-                            className="rounded px-2 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-40"
-                          >
-                            Revoke
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      )}
-    </div>
-  );
-}
-
-/** Waiving a check is a judgement an invigilator makes in person, so the
- * reason is asked for rather than optional-and-forgotten. */
-function GrantWaiver({
-  checks,
-  device,
-  busy,
-  onGrant,
-}: {
-  checks: string[];
-  device: string;
-  busy: boolean;
-  onGrant: (checkKind: string, reason: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [checkKind, setCheckKind] = useState(checks[0] ?? "");
-  const [reason, setReason] = useState("");
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="min-h-11 xl:min-h-0 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-xs text-slate-700 hover:border-slate-900 xl:w-auto xl:py-1.5"
-      >
-        Waive…
-      </button>
-    );
-  }
-
-  return (
-    <div className="ml-auto space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-left xl:max-w-xs">
-      <select
-        aria-label="Check to waive"
-        value={checkKind}
-        onChange={(e) => setCheckKind(e.target.value)}
-        className="min-h-11 xl:min-h-0 w-full rounded border border-slate-300 px-2 py-2 text-base xl:py-1 xl:text-xs"
-      >
-        {checks.map((check) => (
-          <option key={check} value={check}>
-            {gateCheckLabel(check)}
-          </option>
-        ))}
-      </select>
-      <input
-        aria-label="Reason for waiver"
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-        placeholder="Why — e.g. verified in person"
-        className="min-h-11 xl:min-h-0 w-full rounded border border-slate-300 px-2 py-2 text-base xl:py-1 xl:text-xs"
-      />
-      <p className="text-[11px] text-slate-500">
-        Valid 2 hours, for {device.slice(0, 12)}… only.
-      </p>
-      <div className="flex gap-2 xl:gap-1">
-        <button
-          type="button"
-          onClick={() => {
-            onGrant(checkKind, reason);
-            setOpen(false);
-            setReason("");
+        <WaiversList
+          base={base}
+          overrides={overrides}
+          cut={gate.overrides.cut}
+          sessions={sessions}
+          colleges={colleges}
+          serverNow={serverNow}
+          desktop={desktop}
+          busy={busy}
+          onRevoke={async (uid) => {
+            if (await act(uid, `${base}?action=revoke-override&uid=${uid}`))
+              forgetGrant(uid);
           }}
-          disabled={busy || !reason.trim()}
-          title={reason.trim() ? undefined : "Give a reason"}
-          className="min-h-11 xl:min-h-0 flex-1 rounded bg-slate-900 px-2.5 py-2 text-xs font-medium text-white disabled:opacity-40 xl:flex-none xl:py-1"
-        >
-          Grant
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="min-h-11 xl:min-h-0 flex-1 rounded px-2 py-2 text-xs text-slate-500 xl:flex-none xl:py-1"
-        >
-          Cancel
-        </button>
-      </div>
+          readWaivers={readWaivers}
+          onRevoked={forgetGrant}
+          afterRun={refreshAfterWrite}
+        />
+      )}
     </div>
   );
 }
